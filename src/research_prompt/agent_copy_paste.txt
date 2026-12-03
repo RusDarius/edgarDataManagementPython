@@ -1023,6 +1023,22 @@ No canvas unless this block also says canvas output.
 No logs/_tmp_*.py. No blended discount score.
 
 
+--- STORAGE PRUNE (cap stored scan runs per day, month by month; estimate first) ---
+Maintenance, not a market scan. No canvas.
+Flows: all-fields day files (full export_all_tradingview_fields_duckdb + export_focused_tradingview_fields_duckdb:
+max 3 runs per day, max 2 full), edge (run_upside_opportunity_scan.py --full-flow), mtp (run_market_timing_policy.py),
+finproj (run_financial_projection.py): max 3 run folders per scan day. After the rules, US open-hours (cash session)
+runs fill the free slots first.
+Months: <all | YYYY-MM,YYYY-MM | --from YYYY-MM --to YYYY-MM>
+1. python src/run_storage_prune.py [--months ...]   (estimate; writes logs/tradingview_analysis/storage_prune/<stamp>_estimate/)
+2. Read its report.md: per month now / to free per flow, days over the rule, open-order swaps, already freed (logged).
+3. Only when the user said apply: python src/run_storage_prune.py --months YYYY-MM --apply, one month at a time,
+   oldest first. Each month: temporary backups, the tools' checks, backups deleted when every check passed.
+   Stop at the first failed check and report it (that month's backup stays for rollback).
+Never on today, never rerun a producer, never delete a run folder or a .prune.bak by hand.
+Ask before --keep-backups, --no-prefer-open, --keep or --max-full other than the defaults.
+
+
 --- OVERRIDES (append, keep blank lines unused) ---
 @src/research_prompt/overrides_template.txt
 Fill only what differs: scan day, force-include names, shorts-on/off, earnings 0-14d, max new names.

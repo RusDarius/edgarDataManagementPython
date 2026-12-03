@@ -65,6 +65,15 @@
       "patterns": ["\\.canvas\\.tsx"],
       "allow": ["CLAUDE.md", ".claude/skills/", ".cursor/rules/", "src/research_prompt/", "documentation/", "src/generic_utils/canvas_page.py"],
       "guard": false
+    },
+    {
+      "names": ["focus_book_scans"],
+      "kind": "page",
+      "status": "on_demand",
+      "patch": "0004",
+      "replaced_by": "focus_book (tv_scan_cli.py focus-book data + the lean template) for the default page",
+      "note": "Holds the one-off scan tabs that sat on the focus book until this patch (Two weeks, Month lanes, Bounce tiers, Up-slope, Media protocol, Unpriced, Selloff and bottoms, Memory and NASDAQ:MU, AI lane, Rules, Sources and the 2 Dec scan tabs). Not in templates_all: render with page --template focus_book_scans; each table reads a recorded scan in PACK/analysis_scans and is a note when that scan did not run.",
+      "guard": false
     }
   ]
 }

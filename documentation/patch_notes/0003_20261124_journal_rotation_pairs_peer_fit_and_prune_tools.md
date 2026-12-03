@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Date | 2026-11-24 |
-| Commit | pending; base `bb7e9f3` |
+| Commit | `8f760cb`; base `bb7e9f3` |
 | Change set | Working tree vs HEAD before the note: 44 files, +5,900 / -54 (15 added, 29 modified, none deleted), including patch 0002's commit row and the regenerated files |
 | Scan | `logs/patch_notes/20261124_1026_working-tree-vs-head/inventory.md` (first pass `20261124_1018_...`: one lint finding, fixed) |
 | Tests | 954 passed, 8 skipped without the two baseline B6 files; B6 `test_scan_period_close_forward_predictor_tracking` still fails (DuckDB `AVG` binder error, unchanged) |

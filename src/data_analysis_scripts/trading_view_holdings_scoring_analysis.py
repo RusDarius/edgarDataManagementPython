@@ -2998,6 +2998,7 @@ def _write_shortlist_log(
     source: MovePredictionSource | None = None,
     etf_source: MovePredictionSource | None = None,
     generated_at: datetime | None = None,
+    extra_sections: Sequence[str] = (),
 ) -> None:
     lines = _build_shortlist_lines(
         run_id=run_id,
@@ -3008,7 +3009,55 @@ def _write_shortlist_log(
         etf_source=etf_source,
         generated_at=generated_at,
     )
+    if extra_sections:
+        at = lines.index("LEGEND") if "LEGEND" in lines else len(lines)
+        lines[at:at] = list(extra_sections)
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def _export_add_pricing(
+    output_dir: Path,
+    summary_rows: Sequence[dict[str, Any]],
+    cash_position: CashPositionConfig | None,
+    *,
+    pack_dir: str | Path | None = None,
+) -> tuple[dict[str, Any], list[str]]:
+    """Add pricing per line (generic_utils.add_pricing): the add at the close / the band after which the street,
+    forward-value and first targets return break-even / the cash rate / +10% on the whole line, and the risk caps.
+
+    Levels come from the newest briefing pack (or ``pack_dir``); the line's close is this scan's. Arithmetic only:
+    an error is recorded and the holdings scan stands without it.
+    """
+    from generic_utils.add_pricing import add_pricing_text, holdings_add_pricing
+
+    cash_usd: float | None = None
+    if cash_position is not None:
+        cash_usd = (
+            cash_position.value_in_portfolio_currency
+            if cash_position.value_in_portfolio_currency is not None
+            else cash_position.value
+        )
+    try:
+        payload = holdings_add_pricing(
+            summary_rows,
+            cash_usd=cash_usd,
+            pack_dir=pack_dir,
+            out_dir=output_dir / "add_pricing",
+        )
+    except Exception as exc:  # noqa: BLE001 - an add-on read; the holdings exports must not fail on it
+        return {"error": f"{type(exc).__name__}: {exc}"}, []
+    spec = payload.get("spec") or {}
+    exported = payload.get("exported") or {}
+    info = {
+        "out_dir": exported.get("out_dir"),
+        "duckdb": exported.get("duckdb"),
+        "levels_pack": (spec.get("sources") or {}).get("levels_pack"),
+        "n_lines": spec.get("n_lines"),
+        "nav_usd": spec.get("nav_usd"),
+        "cash_room_usd": spec.get("cash_room_usd"),
+        "missing_levels": spec.get("missing_levels"),
+    }
+    return info, add_pricing_text(payload)
 
 
 def _build_sleeve_rollups(summary_rows: Sequence[dict[str, Any]]) -> list[str]:
@@ -3202,11 +3251,18 @@ def run_holdings_scoring_analysis(
     etf_database_path: str | Path | None = None,
     etf_run_id: str | None = None,
     etf_duckdb_runs_root: str | Path | None = None,
+    add_pricing: bool = True,
+    add_pricing_pack_dir: str | Path | None = None,
 ) -> dict[str, Any]:
     """Run holdings scoring exports for the configured current holdings.
 
     Stocks join the latest move-prediction DuckDB. Holdings with
     ``instrument_type: "etf"`` join the latest ETF analysis DuckDB.
+    ``add_pricing`` also writes ``add_pricing/`` (generic_utils.add_pricing): per
+    line, the add at the close and at the band after which the analysts' target,
+    our forward-value price or the first structure target returns break-even, the
+    cash rate or +10% on the whole line, with the risk caps at the kill, on the
+    newest briefing pack's levels (or ``add_pricing_pack_dir``).
     """
     resolved_config_path = Path(holdings_config_path)
     holdings_payload, holdings, cash_position = load_holdings_config(resolved_config_path)
@@ -3373,6 +3429,16 @@ def run_holdings_scoring_analysis(
     )
     all_matched_count = sum(result.matched_count for result in scan_results)
 
+    add_pricing_info: dict[str, Any] | None = None
+    add_pricing_lines: list[str] = []
+    if add_pricing:
+        add_pricing_info, add_pricing_lines = _export_add_pricing(
+            resolved_output,
+            summary_rows,
+            cash_position,
+            pack_dir=add_pricing_pack_dir,
+        )
+
     manifest = {
         "run_id": holdings_run_id,
         "created_at_utc": created_at.astimezone(timezone.utc).isoformat(),
@@ -3405,6 +3471,7 @@ def run_holdings_scoring_analysis(
             }
             for result in scan_results
         ],
+        "add_pricing": add_pricing_info,
     }
     manifest_path = resolved_output / "holdings_scoring__manifest.json"
     manifest_path.write_text(
@@ -3438,6 +3505,7 @@ def run_holdings_scoring_analysis(
         source=source,
         etf_source=etf_source,
         generated_at=created_at,
+        extra_sections=add_pricing_lines,
     )
 
     return {
@@ -3474,4 +3542,5 @@ def run_holdings_scoring_analysis(
         "matched_count": all_matched_count,
         "unmatched_tickers": all_unmatched,
         "scan_results": [asdict(result) for result in scan_results],
+        "add_pricing": add_pricing_info,
     }

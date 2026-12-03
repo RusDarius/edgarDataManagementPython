@@ -214,6 +214,14 @@
       "read": "Binary."
     },
     {
+      "date": "2026-11-25",
+      "kind": "macro",
+      "event": "October PCE (headline and core), Q3 GDP second estimate, weekly jobless claims (day before Thanksgiving)",
+      "status": "confirmed",
+      "source": "CNBC economic calendar, read 2026-11-23",
+      "read": "Last inflation print the Fed sees before 9 Dec besides CPI; a hot core keeps a second hike (January) in play."
+    },
+    {
       "date": "2026-11-26",
       "kind": "market",
       "event": "US Thanksgiving: markets closed (27 Nov half day)",
@@ -263,12 +271,77 @@
       "read": "Pipeline expansion; small for a large cap."
     },
     {
+      "date": "2026-12-02",
+      "kind": "market",
+      "event": "NASDAQ:MRVL to buy NASDAQ:LITE in an all-stock deal of about $115bn; MRVL -6%, LITE -6%, Jefferies cut its MRVL target to $250 from $450",
+      "status": "confirmed",
+      "source": "Bloomberg / 24/7 Wall St, read 2026-12-02",
+      "symbols": [
+        "NASDAQ:MRVL",
+        "NASDAQ:LITE"
+      ],
+      "read": "Dilution and regulatory hurdles: the optical / custom-silicon names reprice on deal terms, not on the quarter."
+    },
+    {
+      "date": "2026-12-02",
+      "kind": "commodity",
+      "event": "Three oil tankers struck mines leaving the Strait of Hormuz (Iran's IRGC navy); crude up more than $4 on 1 Dec, about $87 on 2 Dec",
+      "status": "confirmed",
+      "source": "Yahoo Finance live, read 2026-12-02",
+      "read": "Escalation, not de-escalation: energy led the S&P; oil-cost names and rate expectations take the hit."
+    },
+    {
+      "date": "2026-12-03",
+      "kind": "policy",
+      "event": "NVIDIA's Jensen Huang before the Senate Banking Committee on AI chip exports to China (after House testimony; DOJ subpoenas in chip-smuggling probes, NVIDIA a witness)",
+      "status": "confirmed",
+      "source": "TipRanks / Yahoo Finance live, read 2026-12-02",
+      "symbols": [
+        "NASDAQ:NVDA",
+        "NASDAQ:AMD",
+        "NASDAQ:AVGO",
+        "NASDAQ:MU",
+        "NASDAQ:SNDK"
+      ],
+      "read": "Export-control headline risk on the AI chip crowd; a tighter-rules read hits the China-exposed names first."
+    },
+    {
       "date": "2026-12-04",
       "kind": "macro",
       "event": "November jobs report",
       "status": "estimated",
       "source": "first-Friday pattern; BLS schedule not checked",
       "read": "Last labour read before the December FOMC."
+    },
+    {
+      "date": "2026-12-04",
+      "kind": "regulatory",
+      "event": "NVIDIA fiscal Q3 10-Q due (quarter ended 25 Oct, 40-day deadline); filing held behind the board's internal investigation tied to Huang",
+      "status": "confirmed",
+      "source": "investinglive / FourWeekMBA / The Dig, read 2026-11-24",
+      "symbols": [
+        "NASDAQ:NVDA"
+      ],
+      "read": "Binary for the AI bellwether: a clean, timely 10-Q removes the governance overhang; an NT 10-Q or restatement language reprices the AI crowd.",
+      "exposure": {
+        "either": [
+          "ai_core",
+          "ai_peers"
+        ]
+      },
+      "binary": true
+    },
+    {
+      "date": "2026-12-04",
+      "kind": "index",
+      "event": "Rocket Companies joins the S&P 500 before the open, replacing Bio-Techne (being bought by Merck KGaA for $11.3bn)",
+      "status": "confirmed",
+      "source": "S&P DJI via Yahoo Finance live, read 2026-12-02",
+      "symbols": [
+        "NYSE:RKT",
+        "NASDAQ:TECH"
+      ],
+      "read": "Index buying lands at the 3 Dec close; the add is in the price after that."
     },
     {
       "date": "2026-12-09",
@@ -301,6 +374,14 @@
         "NYSE:MOH"
       ],
       "read": "A credit extension in the deal helps hospitals and exchange insurers; a lapse is the risk."
+    },
+    {
+      "date": "2026-12-18",
+      "kind": "index",
+      "event": "Quad witching; S&P 500 quarterly rebalance effective after the close",
+      "status": "confirmed",
+      "source": "S&P DJI quarterly schedule (third Friday of the quarter's last month), read 2026-11-24",
+      "read": "Index flows and option expiry: volume, not direction."
     }
   ]
 }

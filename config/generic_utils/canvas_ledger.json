@@ -195,7 +195,9 @@
     "det_seen": "ERCS?",
     "pat_up": "OBIDHVCL",
     "pat_dn": "XYZ",
-    "Letters": "OBIDHVCLXYZ"
+    "Letters": "OBIDHVCLXYZ",
+    "lens": "QPVRTMC",
+    "stretch": "SHXAEW"
   },
   "entries": [
     {
@@ -1267,6 +1269,14 @@
       ],
       "group": "Actions",
       "meaning": "Keep the line as sized. No new dollars."
+    },
+    {
+      "key": "PARK",
+      "aliases": [
+        "PARK"
+      ],
+      "group": "Actions",
+      "meaning": "A place for cash that must work: a long that beats the 4.75% cash rate in every ticket-odds frame, but only by a few dollars per $2.5k. Not alpha and not a NEW slot; sized like a starter when used."
     },
     {
       "key": "HOLD_NO_ADD",
@@ -9349,6 +9359,1521 @@
       ],
       "group": "Break-even",
       "meaning": "Euro: prices of XETR lines are in EUR."
+    },
+    {
+      "key": "p_fill",
+      "aliases": [
+        "p_fill",
+        "p_fill_14",
+        "p_fill_28",
+        "p_fill_56"
+      ],
+      "group": "Ticket odds",
+      "meaning": "Ticket odds (tv_scan_cli.py ticket-odds): % of analog paths (complete windows) on which the ticket filled inside the horizon. A mark order always fills (100); a limit fills on the first close through its price. _14 / _28 / _56 = the horizon in days."
+    },
+    {
+      "key": "p_run",
+      "aliases": [
+        "p_run",
+        "p_run_14",
+        "p_run_28",
+        "p_run_56",
+        "rc_p_run_14",
+        "rc_p_run_28",
+        "rc_p_run_56"
+      ],
+      "group": "Ticket odds",
+      "meaning": "Ticket odds (tv_scan_cli.py ticket-odds): % of analog paths on which the target printed before the limit filled: the win missed by waiting. A mark order reads 0. rc_ = the recent check frame."
+    },
+    {
+      "key": "p_win",
+      "aliases": [
+        "p_win",
+        "p_win_14",
+        "p_win_28",
+        "p_win_56",
+        "rc_p_win_14",
+        "rc_p_win_28",
+        "rc_p_win_56"
+      ],
+      "group": "Ticket odds",
+      "meaning": "Ticket odds (tv_scan_cli.py ticket-odds): % of analog paths that filled and then closed through the target before the kill, inside the horizon. rc_ = the recent check frame (same cluster, the last 60 days of complete starts)."
+    },
+    {
+      "key": "p_loss",
+      "aliases": [
+        "p_loss",
+        "p_loss_14",
+        "p_loss_28",
+        "p_loss_56",
+        "rc_p_loss_14",
+        "rc_p_loss_28",
+        "rc_p_loss_56"
+      ],
+      "group": "Ticket odds",
+      "meaning": "Ticket odds (tv_scan_cli.py ticket-odds): % of analog paths that filled and then closed through the kill before the target, inside the horizon. rc_ = the recent check frame."
+    },
+    {
+      "key": "p_open",
+      "aliases": [
+        "p_open",
+        "p_open_14",
+        "p_open_28",
+        "p_open_56"
+      ],
+      "group": "Ticket odds",
+      "meaning": "Ticket odds (tv_scan_cli.py ticket-odds): % of analog paths that filled and touched neither the target nor the kill inside the horizon (read at the horizon's last close)."
+    },
+    {
+      "key": "win_pct",
+      "aliases": [
+        "win_pct",
+        "win_pct_14",
+        "win_pct_28",
+        "win_pct_56"
+      ],
+      "group": "Ticket odds",
+      "meaning": "Ticket odds (tv_scan_cli.py ticket-odds): Mean return from the fill on the winning paths, %, at the close that crossed the target (it can land beyond the target)."
+    },
+    {
+      "key": "loss_pct",
+      "aliases": [
+        "loss_pct",
+        "loss_pct_14",
+        "loss_pct_28",
+        "loss_pct_56"
+      ],
+      "group": "Ticket odds",
+      "meaning": "Ticket odds (tv_scan_cli.py ticket-odds): Mean return from the fill on the losing paths, %, at the close that crossed the kill: a gap through the kill counts in full."
+    },
+    {
+      "key": "open_pct",
+      "aliases": [
+        "open_pct",
+        "open_pct_14",
+        "open_pct_28",
+        "open_pct_56"
+      ],
+      "group": "Ticket odds",
+      "meaning": "Ticket odds (tv_scan_cli.py ticket-odds): Mean return from the fill on the open paths (neither level) at the horizon's last close, %."
+    },
+    {
+      "key": "run_pct",
+      "aliases": [
+        "run_pct",
+        "run_pct_14",
+        "run_pct_28",
+        "run_pct_56"
+      ],
+      "group": "Ticket odds",
+      "meaning": "Ticket odds (tv_scan_cli.py ticket-odds): Mean return from the mark on the paths where the target printed before the limit filled, %: the size of the missed win."
+    },
+    {
+      "key": "q10_pct_h",
+      "aliases": [
+        "q10_pct_14",
+        "q10_pct_28",
+        "q10_pct_56"
+      ],
+      "group": "Ticket odds",
+      "meaning": "Ticket odds (tv_scan_cli.py ticket-odds): 10th percentile of the outcome from the fill over every filled path, % (the bad case, gaps included)."
+    },
+    {
+      "key": "win_usd",
+      "aliases": [
+        "win_usd",
+        "win_usd_14",
+        "win_usd_28",
+        "win_usd_56"
+      ],
+      "group": "Ticket odds",
+      "meaning": "Ticket odds (tv_scan_cli.py ticket-odds): win_pct on the ticket's size, USD."
+    },
+    {
+      "key": "loss_usd",
+      "aliases": [
+        "loss_usd",
+        "loss_usd_14",
+        "loss_usd_28",
+        "loss_usd_56"
+      ],
+      "group": "Ticket odds",
+      "meaning": "Ticket odds (tv_scan_cli.py ticket-odds): loss_pct on the ticket's size, USD (negative)."
+    },
+    {
+      "key": "open_usd",
+      "aliases": [
+        "open_usd",
+        "open_usd_14",
+        "open_usd_28",
+        "open_usd_56"
+      ],
+      "group": "Ticket odds",
+      "meaning": "Ticket odds (tv_scan_cli.py ticket-odds): open_pct on the ticket's size, USD."
+    },
+    {
+      "key": "run_usd",
+      "aliases": [
+        "run_usd",
+        "run_usd_14",
+        "run_usd_28",
+        "run_usd_56"
+      ],
+      "group": "Ticket odds",
+      "meaning": "Ticket odds (tv_scan_cli.py ticket-odds): run_pct on the ticket's size, USD: the win a resting limit misses when the target prints first."
+    },
+    {
+      "key": "ev_pct",
+      "aliases": [
+        "ev_pct",
+        "ev_pct_14",
+        "ev_pct_28",
+        "ev_pct_56"
+      ],
+      "group": "Ticket odds",
+      "meaning": "Ticket odds (tv_scan_cli.py ticket-odds): Mean outcome over every path, %: filled paths at their outcome (win, loss or open), unfilled paths at the cash rate."
+    },
+    {
+      "key": "ev_usd",
+      "aliases": [
+        "ev_usd",
+        "ev_usd_14",
+        "ev_usd_28",
+        "ev_usd_56"
+      ],
+      "group": "Ticket odds",
+      "meaning": "Ticket odds (tv_scan_cli.py ticket-odds): ev_pct on the ticket's size, USD."
+    },
+    {
+      "key": "cash_pct",
+      "aliases": [
+        "cash_pct",
+        "cash_pct_14",
+        "cash_pct_28",
+        "cash_pct_56"
+      ],
+      "group": "Ticket odds",
+      "meaning": "Ticket odds (tv_scan_cli.py ticket-odds): The cash alternative: cash_rate_pct (4.75% a year, brokerage cash) x horizon / 365, %."
+    },
+    {
+      "key": "cash_usd",
+      "aliases": [
+        "cash_usd",
+        "cash_usd_14",
+        "cash_usd_28",
+        "cash_usd_56"
+      ],
+      "group": "Ticket odds",
+      "meaning": "Ticket odds (tv_scan_cli.py ticket-odds): cash_pct on the ticket's size, USD: what the money earns if the ticket is not placed."
+    },
+    {
+      "key": "ev_cash_pct",
+      "aliases": [
+        "ev_cash_pct",
+        "ev_cash_pct_14",
+        "ev_cash_pct_28",
+        "ev_cash_pct_56"
+      ],
+      "group": "Ticket odds",
+      "meaning": "Ticket odds (tv_scan_cli.py ticket-odds): EV over cash, %: ev_pct minus cash_pct. Positive = the ticket beat leaving the money in cash on these paths."
+    },
+    {
+      "key": "ev_cash_usd",
+      "aliases": [
+        "ev_cash_usd",
+        "ev_cash_usd_14",
+        "ev_cash_usd_28",
+        "ev_cash_usd_56",
+        "rc_ev_cash_usd_14",
+        "rc_ev_cash_usd_28",
+        "rc_ev_cash_usd_56"
+      ],
+      "group": "Ticket odds",
+      "meaning": "Ticket odds (tv_scan_cli.py ticket-odds): EV over cash on the ticket's size, USD (ev_usd minus cash_usd). On a held line: what holding earns over cash; negative = selling helps. rc_ = the recent check frame. Dollars within one frame; never added to rr, bo, the model or a peer gap."
+    },
+    {
+      "key": "missed_usd",
+      "aliases": [
+        "missed_usd",
+        "missed_usd_14",
+        "missed_usd_28",
+        "missed_usd_56",
+        "rc_missed_usd_14",
+        "rc_missed_usd_28",
+        "rc_missed_usd_56"
+      ],
+      "group": "Ticket odds",
+      "meaning": "Ticket odds (tv_scan_cli.py ticket-odds): The missed win, USD: a mark order = p_win x win_usd (what skipping it gives up when it works); a limit = p_run x run_usd (what waiting for the limit gives up); a held line = what selling gives up."
+    },
+    {
+      "key": "loss_risk_usd",
+      "aliases": [
+        "loss_risk_usd",
+        "loss_risk_usd_14",
+        "loss_risk_usd_28",
+        "loss_risk_usd_56"
+      ],
+      "group": "Ticket odds",
+      "meaning": "Ticket odds (tv_scan_cli.py ticket-odds): p_loss x loss_usd, USD: the expected dollars lost at the kill; on a held line, what selling avoids."
+    },
+    {
+      "key": "days_win_med",
+      "aliases": [
+        "days_win_med",
+        "days_win_med_14",
+        "days_win_med_28",
+        "days_win_med_56"
+      ],
+      "group": "Ticket odds",
+      "meaning": "Ticket odds (tv_scan_cli.py ticket-odds): Median calendar days from the start to the winning close."
+    },
+    {
+      "key": "days_loss_med",
+      "aliases": [
+        "days_loss_med",
+        "days_loss_med_14",
+        "days_loss_med_28",
+        "days_loss_med_56"
+      ],
+      "group": "Ticket odds",
+      "meaning": "Ticket odds (tv_scan_cli.py ticket-odds): Median calendar days from the start to the close through the kill."
+    },
+    {
+      "key": "rc_n",
+      "aliases": [
+        "rc_n_14",
+        "rc_n_28",
+        "rc_n_56"
+      ],
+      "group": "Ticket odds",
+      "meaning": "Ticket odds (tv_scan_cli.py ticket-odds): Analog paths counted in the recent check frame at that horizon."
+    },
+    {
+      "key": "fill_px",
+      "aliases": [
+        "fill_px"
+      ],
+      "group": "Ticket odds",
+      "meaning": "Ticket odds (tv_scan_cli.py ticket-odds): The ticket's fill price: its limit when the limit sits under the mark (a long) or over it (a short), else the mark."
+    },
+    {
+      "key": "fill_vs_mark_pct",
+      "aliases": [
+        "fill_vs_mark_pct"
+      ],
+      "group": "Ticket odds",
+      "meaning": "Ticket odds (tv_scan_cli.py ticket-odds): The limit against the mark, % (0 = a mark order)."
+    },
+    {
+      "key": "target_from_fill_pct",
+      "aliases": [
+        "target_from_fill_pct"
+      ],
+      "group": "Ticket odds",
+      "meaning": "Ticket odds (tv_scan_cli.py ticket-odds): Distance from the fill price to the target, %."
+    },
+    {
+      "key": "kill_from_fill_pct",
+      "aliases": [
+        "kill_from_fill_pct"
+      ],
+      "group": "Ticket odds",
+      "meaning": "Ticket odds (tv_scan_cli.py ticket-odds): Distance from the fill price to the kill, % (for a short, the stop above)."
+    },
+    {
+      "key": "target_sig / kill_sig",
+      "aliases": [
+        "target_sig",
+        "kill_sig"
+      ],
+      "group": "Ticket odds",
+      "meaning": "Ticket odds (tv_scan_cli.py ticket-odds): Distance from the fill to the target / the kill in units of the ticket's daily volatility (log move / vol_pct). The analogs are read at the same stretch in their own volatility."
+    },
+    {
+      "key": "vol_pct",
+      "aliases": [
+        "vol_pct"
+      ],
+      "group": "Ticket odds",
+      "meaning": "Ticket odds (tv_scan_cli.py ticket-odds): The ticket's daily volatility today: rvol_20, the standard deviation of the daily change over the last 20 store rows, %."
+    },
+    {
+      "key": "size_usd",
+      "aliases": [
+        "size_usd"
+      ],
+      "group": "Ticket odds",
+      "meaning": "Ticket odds (tv_scan_cli.py ticket-odds): The ticket's size in USD (a held line: its value)."
+    },
+    {
+      "key": "mark",
+      "aliases": [
+        "mark"
+      ],
+      "group": "Ticket odds",
+      "meaning": "The ticket's reference price: the US premarket price at scan time when the day file has one, else the last store close."
+    },
+    {
+      "key": "cluster",
+      "aliases": [
+        "cluster"
+      ],
+      "group": "Ticket odds",
+      "meaning": "The name's cluster for the read: ai = the AI build-out cluster (themes ai_buildout and hyperscalers, GOOG, plus stated overrides), rest = every other name. Suite pages may split ai into AI_BUILD / AI_SOFT."
+    },
+    {
+      "key": "h",
+      "aliases": [
+        "h"
+      ],
+      "group": "Ticket odds",
+      "meaning": "Horizon in calendar days."
+    },
+    {
+      "key": "first_start / last_start",
+      "aliases": [
+        "first_start",
+        "last_start"
+      ],
+      "group": "Ticket odds",
+      "meaning": "The first and last analog start date counted in the cell (complete windows only, so the last start sits one horizon before the store's newest day)."
+    },
+    {
+      "key": "equity_usd",
+      "aliases": [
+        "equity_usd"
+      ],
+      "group": "Ticket odds",
+      "meaning": "Capital plan: the Book's equity mark before the plan, USD (NAV minus cash)."
+    },
+    {
+      "key": "n_buys / n_sells",
+      "aliases": [
+        "n_buys",
+        "n_sells"
+      ],
+      "group": "Ticket odds",
+      "meaning": "Capital plan: the buy rows (NEW / ADD) and the sell rows (EXIT / TRIM) the plan filled; shorts are not counted."
+    },
+    {
+      "key": "seg",
+      "aliases": [
+        "seg"
+      ],
+      "group": "Focus book",
+      "meaning": "Segment of the name (recipe segments, first match): CHIPS, DC_INFRA, HYPERSCALER or OUTSIDE. AI is kept in as its own lane; it is never a cap."
+    },
+    {
+      "key": "CHIPS",
+      "aliases": [
+        "CHIPS"
+      ],
+      "group": "Focus book",
+      "meaning": "seg value: Semiconductors, or a chip-equipment maker filed elsewhere (theme chips_semicap)."
+    },
+    {
+      "key": "DC_INFRA",
+      "aliases": [
+        "DC_INFRA"
+      ],
+      "group": "Focus book",
+      "meaning": "seg value: the data-center business outside the chips: Electronic Components or theme datacenter_infra ids (servers, storage, networking, optics, power and cooling, builders, neoclouds)."
+    },
+    {
+      "key": "HYPERSCALER",
+      "aliases": [
+        "HYPERSCALER"
+      ],
+      "group": "Focus book",
+      "meaning": "seg value: the AI capex buyers (theme hyperscalers plus NASDAQ:GOOG). Checked first."
+    },
+    {
+      "key": "OUTSIDE",
+      "aliases": [
+        "OUTSIDE"
+      ],
+      "group": "Focus book",
+      "meaning": "seg value: everything outside chips, data centers and the hyperscalers (theme solar_clean is checked before CHIPS and lands here)."
+    },
+    {
+      "key": "oil",
+      "aliases": [
+        "oil"
+      ],
+      "group": "Focus book",
+      "meaning": "1 = an oil-linked industry or id (recipe profile.oil_industries / oil_ids): listed, never in a lane tab or the long set while profile.no_oil is on; 0 = not."
+    },
+    {
+      "key": "n_lens",
+      "aliases": [
+        "n_lens"
+      ],
+      "group": "Focus book",
+      "meaning": "Count of lens letters on (0-7): a filter (Lens 5+), not a score and not a size."
+    },
+    {
+      "key": "stretch",
+      "aliases": [
+        "stretch"
+      ],
+      "group": "Focus book",
+      "meaning": "Short-side letters in the order S H X A E W, only the ones on; '-' = none (recipe focus_book.json stretch). S stretched: RSI >= 70 or 20%+ over the 50-day. H within 3% of the 52-week high. X 25%+ richer than its profile vs peers (peer_gap_pct <= -25). A at or above the street target. E 3-month EPS revision negative. W model decile 3 or lower."
+    },
+    {
+      "key": "n_stretch",
+      "aliases": [
+        "n_stretch"
+      ],
+      "group": "Focus book",
+      "meaning": "Count of stretch letters on (0-6), for filtering. The measured short cells are in the Short lab, not this count."
+    },
+    {
+      "key": "qv_lane",
+      "aliases": [
+        "qv_lane"
+      ],
+      "group": "Focus book",
+      "meaning": "Today's quality-value lane: quintiles of p_dvc, p_recov and fcf_yield on the newest store file (US $2B+). LONG_DEEP_QV / LONG_MID_QV / QV_NEAR_HIGH = top quintile on 2+ of the three, 30%+ / 15-30% / under 15% below the 52-week high; SHORT_BOTTOM_3 / SHORT_BOTTOM_2 = bottom quintile on 3 / 2 of them."
+    },
+    {
+      "key": "LONG_DEEP_QV",
+      "aliases": [
+        "LONG_DEEP_QV"
+      ],
+      "group": "Focus book",
+      "meaning": "qv_lane value: top quintile on 2+ of p_dvc, p_recov, fcf_yield and 30%+ under the 52-week high."
+    },
+    {
+      "key": "LONG_MID_QV",
+      "aliases": [
+        "LONG_MID_QV"
+      ],
+      "group": "Focus book",
+      "meaning": "qv_lane value: top quintile on 2+ of the three, 15-30% under the high."
+    },
+    {
+      "key": "QV_NEAR_HIGH",
+      "aliases": [
+        "QV_NEAR_HIGH"
+      ],
+      "group": "Focus book",
+      "meaning": "qv_lane value: top quintile on 2+ of the three, within 15% of the high (the defensive lane)."
+    },
+    {
+      "key": "SHORT_BOTTOM_3",
+      "aliases": [
+        "SHORT_BOTTOM_3"
+      ],
+      "group": "Focus book",
+      "meaning": "qv_lane value: bottom quintile on all three quality-value reads."
+    },
+    {
+      "key": "SHORT_BOTTOM_2",
+      "aliases": [
+        "SHORT_BOTTOM_2"
+      ],
+      "group": "Focus book",
+      "meaning": "qv_lane value: bottom quintile on two of the three."
+    },
+    {
+      "key": "best_lane",
+      "aliases": [
+        "best_lane"
+      ],
+      "group": "Focus book",
+      "meaning": "The lane book's best long lane the name sits in today (lane_book names)."
+    },
+    {
+      "key": "lanes",
+      "aliases": [
+        "lanes"
+      ],
+      "group": "Focus book",
+      "meaning": "Every focus-book lane the name sits in, as [lane_key] tokens in lane order (the Lanes tab lists the keys). Type [key] in the column filter, or click a Lane screen."
+    },
+    {
+      "key": "since_prev_pct",
+      "aliases": [
+        "since_prev_pct"
+      ],
+      "group": "Focus book",
+      "meaning": "Close now vs the previous store file's close, %."
+    },
+    {
+      "key": "since_low_pct",
+      "aliases": [
+        "since_low_pct"
+      ],
+      "group": "Focus book",
+      "meaning": "Close now vs the close on the market's washout day (focus-book spec LOW_DAY: the newest file in the last 30 days with the lowest median vs50, US $2B+), %."
+    },
+    {
+      "key": "close_low_day",
+      "aliases": [
+        "close_low_day"
+      ],
+      "group": "Focus book",
+      "meaning": "Close on the market's washout day (LOW_DAY in PACK/focus_book/spec.json)."
+    },
+    {
+      "key": "d_rsi",
+      "aliases": [
+        "d_rsi"
+      ],
+      "group": "Focus book",
+      "meaning": "RSI now minus RSI at the previous store file."
+    },
+    {
+      "key": "d_vs50",
+      "aliases": [
+        "d_vs50"
+      ],
+      "group": "Focus book",
+      "meaning": "vs50 now minus vs50 at the previous store file, points."
+    },
+    {
+      "key": "d_eps_rev_1m",
+      "aliases": [
+        "d_eps_rev_1m"
+      ],
+      "group": "Focus book",
+      "meaning": "eps_rev_3m now minus eps_rev_3m about a month ago, points (the 3-month window rolls)."
+    },
+    {
+      "key": "d_street_1m_pct",
+      "aliases": [
+        "d_street_1m_pct"
+      ],
+      "group": "Focus book",
+      "meaning": "The street target now vs about a month ago (close x (1 + pt_up / 100) on both dates), %: negative = targets cut."
+    },
+    {
+      "key": "dec_prev",
+      "aliases": [
+        "dec_prev"
+      ],
+      "group": "Focus book",
+      "meaning": "The alpha model's 28-day decile at the name's last journal snapshot before the scan day."
+    },
+    {
+      "key": "d_dec",
+      "aliases": [
+        "d_dec"
+      ],
+      "group": "Focus book",
+      "meaning": "dec_28d now minus dec_prev."
+    },
+    {
+      "key": "gap_prev",
+      "aliases": [
+        "gap_prev"
+      ],
+      "group": "Focus book",
+      "meaning": "peer_gap_pct at the last journal snapshot before the scan day."
+    },
+    {
+      "key": "d_gap",
+      "aliases": [
+        "d_gap"
+      ],
+      "group": "Focus book",
+      "meaning": "peer_gap_pct now minus gap_prev, points."
+    },
+    {
+      "key": "call_day",
+      "aliases": [
+        "call_day"
+      ],
+      "group": "Focus book",
+      "meaning": "Day of the journal's last call on the name before the scan day."
+    },
+    {
+      "key": "call_course",
+      "aliases": [
+        "call_course"
+      ],
+      "group": "Focus book",
+      "meaning": "Course of that last call."
+    },
+    {
+      "key": "call_px",
+      "aliases": [
+        "call_px"
+      ],
+      "group": "Focus book",
+      "meaning": "Price recorded with that last call."
+    },
+    {
+      "key": "call_kill",
+      "aliases": [
+        "call_kill"
+      ],
+      "group": "Focus book",
+      "meaning": "Kill recorded with that last call."
+    },
+    {
+      "key": "call_target",
+      "aliases": [
+        "call_target"
+      ],
+      "group": "Focus book",
+      "meaning": "Target recorded with that last call."
+    },
+    {
+      "key": "since_call_pct",
+      "aliases": [
+        "since_call_pct"
+      ],
+      "group": "Focus book",
+      "meaning": "Close now vs call_px, %."
+    },
+    {
+      "key": "vs20",
+      "aliases": [
+        "vs20"
+      ],
+      "group": "Focus book",
+      "meaning": "Close vs the 20-day average, % (panel store)."
+    },
+    {
+      "key": "atrp_now",
+      "aliases": [
+        "atrp_now"
+      ],
+      "group": "Focus book",
+      "meaning": "Average true range as % of the close, today (panel store)."
+    },
+    {
+      "key": "sma20",
+      "aliases": [
+        "sma20"
+      ],
+      "group": "Focus book",
+      "meaning": "20-day average today, from the store's close and vs20 (close / (1 + vs20 / 100)); sma50 / sma200 the same way."
+    },
+    {
+      "key": "low_4w",
+      "aliases": [
+        "low_4w"
+      ],
+      "group": "Focus book",
+      "meaning": "Lowest close of the last 28 days on the store (closes only)."
+    },
+    {
+      "key": "high_4w",
+      "aliases": [
+        "high_4w"
+      ],
+      "group": "Focus book",
+      "meaning": "Highest close of the last 28 days on the store (closes only)."
+    },
+    {
+      "key": "entry_lvl",
+      "aliases": [
+        "entry_lvl"
+      ],
+      "group": "Focus book",
+      "meaning": "The resting level of the swing ticket: long = the highest of the 20-day, the bounce band top and the 50-day between 2% and 15% under the close; short = the 4-week high 2-12% over it."
+    },
+    {
+      "key": "lvl_from_mark_pct",
+      "aliases": [
+        "lvl_from_mark_pct"
+      ],
+      "group": "Focus book",
+      "meaning": "entry_lvl against the close, %."
+    },
+    {
+      "key": "swing_tgt",
+      "aliases": [
+        "swing_tgt"
+      ],
+      "group": "Focus book",
+      "meaning": "The swing ticket at the mark: target +10% (shorts -10%) from the fill."
+    },
+    {
+      "key": "swing_stop",
+      "aliases": [
+        "swing_stop"
+      ],
+      "group": "Focus book",
+      "meaning": "The swing ticket at the mark: stop -7% on a close (shorts +7%)."
+    },
+    {
+      "key": "play",
+      "aliases": [
+        "play"
+      ],
+      "group": "Focus book",
+      "meaning": "How to take the name from its levels (a label, not a score): SHORT_ZONE, SHORT_RALLY, WAIT_PULLBACK, BUY_ZONE, BUY_AT_SUPPORT, BASE_200, RECLAIM_50 (rules on each value). The Swing lab tab measures the states."
+    },
+    {
+      "key": "SHORT_ZONE",
+      "aliases": [
+        "SHORT_ZONE"
+      ],
+      "group": "Focus book",
+      "meaning": "play value: a short-set name that is stretched (S): short at the mark or at the 4-week high."
+    },
+    {
+      "key": "SHORT_RALLY",
+      "aliases": [
+        "SHORT_RALLY"
+      ],
+      "group": "Focus book",
+      "meaning": "play value: a short-set name that is not stretched: short into a rally to the 20- or 50-day."
+    },
+    {
+      "key": "WAIT_PULLBACK",
+      "aliases": [
+        "WAIT_PULLBACK"
+      ],
+      "group": "Focus book",
+      "meaning": "play value: RSI 70+ or 20%+ over the 50-day: do not chase; rest the buy at entry_lvl."
+    },
+    {
+      "key": "BUY_ZONE",
+      "aliases": [
+        "BUY_ZONE"
+      ],
+      "group": "Focus book",
+      "meaning": "play value: over the 50-day and inside the bounce band (to 1% over its top) or within 2% of the 20-day: the level is here."
+    },
+    {
+      "key": "BUY_AT_SUPPORT",
+      "aliases": [
+        "BUY_AT_SUPPORT"
+      ],
+      "group": "Focus book",
+      "meaning": "play value: over the 50-day, more than 2% over the 20-day and over the band: rest the buy at entry_lvl."
+    },
+    {
+      "key": "BASE_200",
+      "aliases": [
+        "BASE_200"
+      ],
+      "group": "Focus book",
+      "meaning": "play value: under the 50-day, over the 200-day: buy at the bounce band; the 50-day is the first target."
+    },
+    {
+      "key": "RECLAIM_50",
+      "aliases": [
+        "RECLAIM_50"
+      ],
+      "group": "Focus book",
+      "meaning": "play value: under the 50- and 200-day: the beaten-down state; a starter only in the band with the kill, or on the 50-day reclaim."
+    },
+    {
+      "key": "own_p_up10_14d",
+      "aliases": [
+        "own_p_up10_14d"
+      ],
+      "group": "Focus book",
+      "meaning": "The name's own record over the recipe's own_window_days (about 3 months): share of start days whose close touched +10% within 14 days."
+    },
+    {
+      "key": "own_p_dn10_14d",
+      "aliases": [
+        "own_p_dn10_14d"
+      ],
+      "group": "Focus book",
+      "meaning": "The same record for -10% within 14 days."
+    },
+    {
+      "key": "swings_up10_since",
+      "aliases": [
+        "swings_up10_since"
+      ],
+      "group": "Focus book",
+      "meaning": "Times since the recipe's regime_split (config/generic_utils/focus_book.json store.regime_split, 2026-10-01: the store's AI cluster rose into late September and fell from October) the close went 10%+ over the lowest close of the 10 files before it."
+    },
+    {
+      "key": "swings_dn10_since",
+      "aliases": [
+        "swings_dn10_since"
+      ],
+      "group": "Focus book",
+      "meaning": "Times since the regime split the close went 10%+ under the highest close of the 10 files before it."
+    },
+    {
+      "key": "max_rally10_since",
+      "aliases": [
+        "max_rally10_since"
+      ],
+      "group": "Focus book",
+      "meaning": "Largest rise since the regime split from a 10-file low, %."
+    },
+    {
+      "key": "last_up10_day",
+      "aliases": [
+        "last_up10_day"
+      ],
+      "group": "Focus book",
+      "meaning": "Last day a +10% swing from the 10-file low turned on."
+    },
+    {
+      "key": "sm_p_win_28",
+      "aliases": [
+        "sm_p_win_28"
+      ],
+      "group": "Focus book",
+      "meaning": "Swing ticket at the mark: odds the +10% target closes first within 28 days (ticket-odds, same-vol frame of its cluster)."
+    },
+    {
+      "key": "sm_p_loss_28",
+      "aliases": [
+        "sm_p_loss_28"
+      ],
+      "group": "Focus book",
+      "meaning": "Swing ticket at the mark: odds the -7% stop closes first within 28 days."
+    },
+    {
+      "key": "sm_ev28",
+      "aliases": [
+        "sm_ev28"
+      ],
+      "group": "Focus book",
+      "meaning": "Swing ticket at the mark: dollars over cash per $2.5k at 28 days, same-vol frame of its cluster (ticket-odds 'cluster x vol band')."
+    },
+    {
+      "key": "sm_ev28_recent",
+      "aliases": [
+        "sm_ev28_recent"
+      ],
+      "group": "Focus book",
+      "meaning": "The same, starts of the last 60 days ('cluster x recent')."
+    },
+    {
+      "key": "sm_ev28_pre",
+      "aliases": [
+        "sm_ev28_pre"
+      ],
+      "group": "Focus book",
+      "meaning": "The same, starts before the recipe's regime_split (config/generic_utils/focus_book.json store.regime_split, 2026-10-01: the store's AI cluster rose into late September and fell from October)."
+    },
+    {
+      "key": "sm_ev28_post",
+      "aliases": [
+        "sm_ev28_post"
+      ],
+      "group": "Focus book",
+      "meaning": "The same, starts since the regime split."
+    },
+    {
+      "key": "sm_p_need",
+      "aliases": [
+        "sm_p_need"
+      ],
+      "group": "Focus book",
+      "meaning": "Confidence needed that the before-split regime returns for the ticket to break even against cash: -post / (pre - post), %; empty when both frames agree."
+    },
+    {
+      "key": "sm_days_win",
+      "aliases": [
+        "sm_days_win"
+      ],
+      "group": "Focus book",
+      "meaning": "Median days to the swing target when it was hit."
+    },
+    {
+      "key": "ss_p_fill_28",
+      "aliases": [
+        "ss_p_fill_28"
+      ],
+      "group": "Focus book",
+      "meaning": "Swing ticket resting at entry_lvl: odds the level fills within 28 days."
+    },
+    {
+      "key": "ss_p_win_28",
+      "aliases": [
+        "ss_p_win_28"
+      ],
+      "group": "Focus book",
+      "meaning": "Resting swing ticket: odds the target closes first after the fill."
+    },
+    {
+      "key": "ss_p_loss_28",
+      "aliases": [
+        "ss_p_loss_28"
+      ],
+      "group": "Focus book",
+      "meaning": "Resting swing ticket: odds the stop closes first after the fill."
+    },
+    {
+      "key": "ss_ev28",
+      "aliases": [
+        "ss_ev28"
+      ],
+      "group": "Focus book",
+      "meaning": "Resting swing ticket: dollars over cash per $2.5k at 28 days, same-vol frame (an unfilled order earns cash)."
+    },
+    {
+      "key": "ss_ev28_post",
+      "aliases": [
+        "ss_ev28_post"
+      ],
+      "group": "Focus book",
+      "meaning": "Resting swing ticket, starts since the regime split."
+    },
+    {
+      "key": "ss_missed_28",
+      "aliases": [
+        "ss_missed_28"
+      ],
+      "group": "Focus book",
+      "meaning": "Resting swing ticket: dollars of the win given up when the level never filled and the target printed (the cost of waiting)."
+    },
+    {
+      "key": "t1_ev28",
+      "aliases": [
+        "t1_ev28"
+      ],
+      "group": "Focus book",
+      "meaning": "House ticket mark to T1 (kill = the bounce kill) per $2.5k at 28 days, same-vol frame; shorts: short to the 50-day with a +10% stop."
+    },
+    {
+      "key": "t1_ev28_pre",
+      "aliases": [
+        "t1_ev28_pre"
+      ],
+      "group": "Focus book",
+      "meaning": "House ticket to T1, starts before the regime split."
+    },
+    {
+      "key": "t1_ev28_post",
+      "aliases": [
+        "t1_ev28_post"
+      ],
+      "group": "Focus book",
+      "meaning": "House ticket to T1, starts since the regime split."
+    },
+    {
+      "key": "t1_p_need",
+      "aliases": [
+        "t1_p_need"
+      ],
+      "group": "Focus book",
+      "meaning": "House ticket to T1: confidence needed that the before-split regime returns to break even against cash, %."
+    },
+    {
+      "key": "st_ev56",
+      "aliases": [
+        "st_ev56"
+      ],
+      "group": "Focus book",
+      "meaning": "Street leg (buy at the mark, target the street price, the bounce kill): dollars over cash per $2.5k at 56 days, same-vol frame."
+    },
+    {
+      "key": "st_ev56_post",
+      "aliases": [
+        "st_ev56_post"
+      ],
+      "group": "Focus book",
+      "meaning": "Street leg at 56 days, starts since the regime split."
+    },
+    {
+      "key": "street_tgt",
+      "aliases": [
+        "street_tgt"
+      ],
+      "group": "Focus book",
+      "meaning": "The street price used as the plan row's far target."
+    },
+    {
+      "key": "ev28",
+      "aliases": [
+        "ev28"
+      ],
+      "group": "Focus book",
+      "meaning": "Plan row: the near leg's dollars over cash at 28 days on the plan size, same-vol frame."
+    },
+    {
+      "key": "ev28_recent",
+      "aliases": [
+        "ev28_recent"
+      ],
+      "group": "Focus book",
+      "meaning": "Plan row: the near leg in the recent frame (last 60 days of starts)."
+    },
+    {
+      "key": "ev28_pre",
+      "aliases": [
+        "ev28_pre"
+      ],
+      "group": "Focus book",
+      "meaning": "Plan row / short ticket: the near leg, starts before the regime split."
+    },
+    {
+      "key": "ev28_post",
+      "aliases": [
+        "ev28_post"
+      ],
+      "group": "Focus book",
+      "meaning": "Plan row / short ticket: the near leg, starts since the regime split."
+    },
+    {
+      "key": "ev56",
+      "aliases": [
+        "ev56"
+      ],
+      "group": "Focus book",
+      "meaning": "Dollars over cash at 56 days per $2.5k, same-vol frame."
+    },
+    {
+      "key": "lane_no",
+      "aliases": [
+        "lane_no"
+      ],
+      "group": "Focus book",
+      "meaning": "The lane's order: tabbed lanes first in tab order (custom, segment, priced up, measured, unpriced), then the rest."
+    },
+    {
+      "key": "tab",
+      "aliases": [
+        "tab"
+      ],
+      "group": "Focus book",
+      "meaning": "true = the lane has its own tab on the page."
+    },
+    {
+      "key": "SEGMENT",
+      "aliases": [
+        "SEGMENT"
+      ],
+      "group": "Focus book",
+      "meaning": "kind value: a recipe segment lane (AI kept in beside everything outside it); always a tab."
+    },
+    {
+      "key": "PRICED_UP",
+      "aliases": [
+        "PRICED_UP"
+      ],
+      "group": "Focus book",
+      "meaning": "kind value: an industry the day prices up: median month over the floor's and 60%+ of names over the 50-day (T), with at least one support letter (R M Q V C)."
+    },
+    {
+      "key": "PRICED_UP_PRICE_ONLY",
+      "aliases": [
+        "PRICED_UP_PRICE_ONLY"
+      ],
+      "group": "Focus book",
+      "meaning": "kind value: tape (T) with no support letter: price only; listed, never tabbed."
+    },
+    {
+      "key": "UNPRICED",
+      "aliases": [
+        "UNPRICED"
+      ],
+      "group": "Focus book",
+      "meaning": "kind value: estimates rising (R) while the industry's month lags the floor: fundamentals ahead of the price."
+    },
+    {
+      "key": "MEASURED",
+      "aliases": [
+        "MEASURED"
+      ],
+      "group": "Focus book",
+      "meaning": "kind value: a lane book long lane whose 28-day record beats the median name (recipe min xs / t / live count), names live today."
+    },
+    {
+      "key": "lane_label",
+      "aliases": [
+        "lane_label"
+      ],
+      "group": "Focus book",
+      "meaning": "The lane's name (industry, segment, lane-book label or the custom label)."
+    },
+    {
+      "key": "med_m1",
+      "aliases": [
+        "med_m1"
+      ],
+      "group": "Focus book",
+      "meaning": "Median 1-month return of the lane's names, %."
+    },
+    {
+      "key": "mkt_m1",
+      "aliases": [
+        "mkt_m1"
+      ],
+      "group": "Focus book",
+      "meaning": "Median 1-month return of the floor (US $3B+), %."
+    },
+    {
+      "key": "xs_m1",
+      "aliases": [
+        "xs_m1"
+      ],
+      "group": "Focus book",
+      "meaning": "med_m1 minus mkt_m1, points: the order inside PRICED_UP."
+    },
+    {
+      "key": "share_over50",
+      "aliases": [
+        "share_over50"
+      ],
+      "group": "Focus book",
+      "meaning": "Share of the lane's names over their 50-day."
+    },
+    {
+      "key": "share_rev_up",
+      "aliases": [
+        "share_rev_up"
+      ],
+      "group": "Focus book",
+      "meaning": "Share of the lane's names with a 3-month EPS revision of +3% or more."
+    },
+    {
+      "key": "share_print_21d",
+      "aliases": [
+        "share_print_21d"
+      ],
+      "group": "Focus book",
+      "meaning": "Share of the lane's names printing within 21 days."
+    },
+    {
+      "key": "med_dec_28d",
+      "aliases": [
+        "med_dec_28d"
+      ],
+      "group": "Focus book",
+      "meaning": "Median alpha-model 28-day decile of the lane."
+    },
+    {
+      "key": "med_fcf_margin",
+      "aliases": [
+        "med_fcf_margin"
+      ],
+      "group": "Focus book",
+      "meaning": "Median FCF margin of the lane, %."
+    },
+    {
+      "key": "med_opm",
+      "aliases": [
+        "med_opm"
+      ],
+      "group": "Focus book",
+      "meaning": "Median operating margin of the lane, %."
+    },
+    {
+      "key": "med_peer_gap",
+      "aliases": [
+        "med_peer_gap"
+      ],
+      "group": "Focus book",
+      "meaning": "Median peer_gap_pct of the lane (positive = cheaper than peers with the same profile)."
+    },
+    {
+      "key": "med_rev_yoy",
+      "aliases": [
+        "med_rev_yoy"
+      ],
+      "group": "Focus book",
+      "meaning": "Median revenue growth year over year of the lane, %."
+    },
+    {
+      "key": "xs_28",
+      "aliases": [
+        "xs_28"
+      ],
+      "group": "Focus book",
+      "meaning": "Lane book record: mean excess over the median name at 28 days, points."
+    },
+    {
+      "key": "t_28",
+      "aliases": [
+        "t_28"
+      ],
+      "group": "Focus book",
+      "meaning": "Lane book record: block t of xs_28 (non-overlapping blocks)."
+    },
+    {
+      "key": "hit_28",
+      "aliases": [
+        "hit_28"
+      ],
+      "group": "Focus book",
+      "meaning": "Lane book record: % of rows beating the median name at 28 days."
+    },
+    {
+      "key": "top_names",
+      "aliases": [
+        "top_names"
+      ],
+      "group": "Focus book",
+      "meaning": "The lane's first names by the 28-day forecast (lane book: its live top)."
+    },
+    {
+      "key": "why_text",
+      "aliases": [
+        "why_text"
+      ],
+      "group": "Focus book",
+      "meaning": "The lane's numbers in one sentence (generated from the row; letters as on the why column)."
+    },
+    {
+      "key": "cut",
+      "aliases": [
+        "cut"
+      ],
+      "group": "Focus book",
+      "meaning": "Split of a swing-lab state: all; vol <2.5 / 2.5-4 / 4+ (ATR % of price); AI cluster (recipe ai_cluster) / outside AI."
+    },
+    {
+      "key": "p_up10",
+      "aliases": [
+        "p_up10"
+      ],
+      "group": "Focus book",
+      "meaning": "Share of starts whose close touched +10% within 28 days."
+    },
+    {
+      "key": "p_up10_14d",
+      "aliases": [
+        "p_up10_14d"
+      ],
+      "group": "Focus book",
+      "meaning": "Share of starts whose close touched +10% within 14 days."
+    },
+    {
+      "key": "p_up10_first",
+      "aliases": [
+        "p_up10_first"
+      ],
+      "group": "Focus book",
+      "meaning": "Share where +10% closed before -7% (within 28 days)."
+    },
+    {
+      "key": "p_dn7_first",
+      "aliases": [
+        "p_dn7_first"
+      ],
+      "group": "Focus book",
+      "meaning": "Share where -7% closed first."
+    },
+    {
+      "key": "p_up10_before_atr",
+      "aliases": [
+        "p_up10_before_atr"
+      ],
+      "group": "Focus book",
+      "meaning": "Share where +10% came before a 2.5 x ATR stop."
+    },
+    {
+      "key": "p_atr_stop",
+      "aliases": [
+        "p_atr_stop"
+      ],
+      "group": "Focus book",
+      "meaning": "Share where the 2.5 x ATR stop printed within 28 days."
+    },
+    {
+      "key": "days_up10_med",
+      "aliases": [
+        "days_up10_med"
+      ],
+      "group": "Focus book",
+      "meaning": "Median days to +10% when it came."
+    },
+    {
+      "key": "long_ret",
+      "aliases": [
+        "long_ret"
+      ],
+      "group": "Focus book",
+      "meaning": "The +10% / -7% long ticket's average return per start, % (target or stop when touched, else the 28-day end)."
+    },
+    {
+      "key": "short_ret",
+      "aliases": [
+        "short_ret"
+      ],
+      "group": "Focus book",
+      "meaning": "The -10% / +7% short ticket's average return per start, %."
+    },
+    {
+      "key": "r_28d",
+      "aliases": [
+        "r_28d"
+      ],
+      "group": "Focus book",
+      "meaning": "Mean raw return over the next 28 days, %."
+    },
+    {
+      "key": "mfe_med",
+      "aliases": [
+        "mfe_med"
+      ],
+      "group": "Focus book",
+      "meaning": "Median best close within 28 days against the start, %."
+    },
+    {
+      "key": "mae_med",
+      "aliases": [
+        "mae_med"
+      ],
+      "group": "Focus book",
+      "meaning": "Median worst close within 28 days against the start, %."
+    },
+    {
+      "key": "p_dn10",
+      "aliases": [
+        "p_dn10"
+      ],
+      "group": "Focus book",
+      "meaning": "Share that touched -10% within 28 days."
+    },
+    {
+      "key": "p_dn10_first",
+      "aliases": [
+        "p_dn10_first"
+      ],
+      "group": "Focus book",
+      "meaning": "Share that touched -10% before +7%."
+    },
+    {
+      "key": "r_7d",
+      "aliases": [
+        "r_7d"
+      ],
+      "group": "Focus book",
+      "meaning": "Mean raw return over the next 7 days, %."
+    },
+    {
+      "key": "r_56d",
+      "aliases": [
+        "r_56d"
+      ],
+      "group": "Focus book",
+      "meaning": "Mean raw return over the next 56 days, %."
+    },
+    {
+      "key": "med_28d",
+      "aliases": [
+        "med_28d"
+      ],
+      "group": "Focus book",
+      "meaning": "Median raw 28-day return, %."
+    },
+    {
+      "key": "x_28d",
+      "aliases": [
+        "x_28d"
+      ],
+      "group": "Focus book",
+      "meaning": "Mean 28-day excess over the median name of the same start day, points."
+    },
+    {
+      "key": "p_down_28d",
+      "aliases": [
+        "p_down_28d"
+      ],
+      "group": "Focus book",
+      "meaning": "Share that fell over the next 28 days."
+    },
+    {
+      "key": "p_dn10_28d",
+      "aliases": [
+        "p_dn10_28d"
+      ],
+      "group": "Focus book",
+      "meaning": "Share down 10%+ at the 28-day close."
+    },
+    {
+      "key": "p_up10_28d",
+      "aliases": [
+        "p_up10_28d"
+      ],
+      "group": "Focus book",
+      "meaning": "Share up 10%+ at the 28-day close."
+    },
+    {
+      "key": "r_28d_before",
+      "aliases": [
+        "r_28d_before"
+      ],
+      "group": "Focus book",
+      "meaning": "Mean raw 28-day return for starts before the regime split, %."
+    },
+    {
+      "key": "r_28d_since",
+      "aliases": [
+        "r_28d_since"
+      ],
+      "group": "Focus book",
+      "meaning": "Mean raw 28-day return for starts since the regime split, %."
+    },
+    {
+      "key": "Bar / odds",
+      "aliases": [
+        "Bar / odds"
+      ],
+      "group": "Focus book",
+      "meaning": "The beat bar or the ticket odds the event row leans on (judgment, from the pack)."
+    },
+    {
+      "key": "Data check",
+      "aliases": [
+        "Data check"
+      ],
+      "group": "Focus book",
+      "meaning": "What the pack's data says about the outside item."
+    },
+    {
+      "key": "Item",
+      "aliases": [
+        "Item"
+      ],
+      "group": "Focus book",
+      "meaning": "Outside topic or name."
+    },
+    {
+      "key": "Play",
+      "aliases": [
+        "Play"
+      ],
+      "group": "Focus book",
+      "meaning": "A play label (see play) the how-to row covers."
+    },
+    {
+      "key": "Record (swing lab, US $3B+)",
+      "aliases": [
+        "Record (swing lab, US $3B+)"
+      ],
+      "group": "Focus book",
+      "meaning": "The swing lab's measured record for that state: ticket return per start, target-first and stop-first shares."
+    },
+    {
+      "key": "What to do",
+      "aliases": [
+        "What to do"
+      ],
+      "group": "Focus book",
+      "meaning": "The action for names in that play (judgment from the record beside it)."
+    },
+    {
+      "key": "Focus names now",
+      "aliases": [
+        "Focus names now"
+      ],
+      "group": "Focus book",
+      "meaning": "Focus-set names in that play today (Key levels lists them all)."
+    },
+    {
+      "key": "Size and stop",
+      "aliases": [
+        "Size and stop"
+      ],
+      "group": "Focus book",
+      "meaning": "Size and stop for a ticket in that play (advice: starter about $5k, split tickets $2.5k)."
+    },
+    {
+      "key": "Stop",
+      "aliases": [
+        "Stop"
+      ],
+      "group": "Focus book",
+      "meaning": "The short's stop: a close above this price ends the ticket."
     }
   ]
 }

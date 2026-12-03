@@ -1,0 +1,5234 @@
+{
+ "name": "focus-book-scans-{DAY}",
+ "page_key": "focus_book",
+ "requires": "{PACK}/board/board.duckdb",
+ "title": "Focus book scans",
+ "sources_extra": [
+  "lanes {PACK}/analysis_scans/*.csv (tv_scan_cli.py focus on {PACK}/board/board.duckdb; argv in the judgment scans, replayed on UPDATE)",
+  "board {PACK}/board (bounce band, model, peers, letters, beat bar); cycle {PACK}/cycle_scenarios; recovery clock {PACK}/recovery_clock",
+  "capital {PACK}/capital_plan, capital_plan_queue, capital_plan_catalyst (tv_scan_cli.py capital-plan)"
+ ],
+ "tone_map": {
+  "NEW": "good",
+  "NEW (queue)": "good",
+  "NEW (event)": "good",
+  "ADD": "good",
+  "ADD (queue)": "good",
+  "BUY_PRE": "good",
+  "HOLD": "info",
+  "HOLD_THROUGH": "info",
+  "HOLD_NO_ADD": "warning",
+  "WAIT": "info",
+  "WATCH": "neutral",
+  "PASS": "neutral",
+  "TRIM": "warning",
+  "TRIM (queue)": "warning",
+  "DERISK": "warning",
+  "EXIT": "bad",
+  "SHORT_WAIT": "bad",
+  "SHORT_PRE": "bad"
+ },
+ "tabs": [
+  {
+   "label": "Plan",
+   "blocks": [
+    {
+     "type": "callout",
+     "from": "update.banner"
+    },
+    {
+     "type": "stats",
+     "from": "pages.focus_book.blocks.stats"
+    },
+    {
+     "type": "callout",
+     "from": "pages.focus_book.blocks.read"
+    },
+    {
+     "type": "callout",
+     "from": "pages.focus_book.blocks.market"
+    },
+    {
+     "type": "table",
+     "title": "Where the free cash goes: each sleeve, its record in this regime, the names and the trigger (judgment; one budget)",
+     "headers": [
+      "Sleeve",
+      "Record (this regime)",
+      "Names and levels",
+      "Size",
+      "Trigger",
+      "Status now"
+     ],
+     "from": "pages.focus_book.blocks.allocation"
+    },
+    {
+     "type": "table",
+     "title": "Focus book: the trades, in reading order (judgment; one budget)",
+     "headers": [
+      "#",
+      "Symbol",
+      "Lane",
+      "Course",
+      "When",
+      "Buy band",
+      "Kill (close)",
+      "Target",
+      "Up %",
+      "Risk %",
+      "Up / risk",
+      "Size",
+      "Catalyst",
+      "Why (data)"
+     ],
+     "from": "pages.focus_book.blocks.focus"
+    },
+    {
+     "type": "table",
+     "title": "The Book: each line's course and levels (judgment)",
+     "headers": [
+      "Symbol",
+      "Value",
+      "P&L",
+      "Course",
+      "Add band",
+      "Kill / cut",
+      "Trim / target",
+      "Why (data)"
+     ],
+     "from": "pages.focus_book.blocks.book"
+    },
+    {
+     "type": "list",
+     "from": "pages.focus_book.blocks.stages"
+    },
+    {
+     "type": "table",
+     "title": "Capital by catalyst: what each event spends or frees, each way (judgment; cash from the capital plans)",
+     "headers": [
+      "When",
+      "Catalyst",
+      "If it lands",
+      "If it fails",
+      "Cash in play",
+      "Cash after",
+      "Why (data)"
+     ],
+     "from": "pages.focus_book.blocks.capital_ladder"
+    },
+    {
+     "type": "table",
+     "title": "Cash after today's tickets (capital-plan)",
+     "optional": true,
+     "source": {
+      "duckdb": "{PACK}/capital_plan/capital_plan.duckdb",
+      "sql": "SELECT cash_start_usd, cash_from_sells_usd, cash_to_buys_usd, cash_end_usd, cash_end_pct, starters_left_at_hint FROM summary"
+     }
+    },
+    {
+     "type": "table",
+     "title": "Cash after the two-week queue (capital-plan)",
+     "optional": true,
+     "source": {
+      "duckdb": "{PACK}/capital_plan_queue/capital_plan.duckdb",
+      "sql": "SELECT cash_start_usd, cash_from_sells_usd, cash_to_buys_usd, cash_end_usd, cash_end_pct, starters_left_at_hint FROM summary"
+     }
+    },
+    {
+     "type": "table",
+     "title": "Cash after the month (all stages, capital-plan)",
+     "optional": true,
+     "source": {
+      "duckdb": "{PACK}/capital_plan_catalyst/capital_plan.duckdb",
+      "sql": "SELECT cash_start_usd, cash_from_sells_usd, cash_to_buys_usd, cash_end_usd, cash_end_pct, starters_left_at_hint FROM summary"
+     }
+    },
+    {
+     "type": "table",
+     "title": "Focus names on the board (data)",
+     "ids_from": "pages.focus_book.ids",
+     "optional": true,
+     "judgment_only": true,
+     "source": {
+      "duckdb": "{PACK}/board/board.duckdb",
+      "drop_missing_columns": true,
+      "sql": "SELECT symbol, ind, mcap_b, close, day, m1, bounce_low, bounce_high, bounce_kill, to_band_high_pct, kill_dist_pct, street_px, b28d_q20, b28d_q80, dec_28d, pred_28d, dd, det, cnt_fx_28d_mean, cnt_p_dn_28d, peer_gap_pct, mos_peer_pct, pe_nfy, fv_upside_pct, eps_rev_3m, beta, rvol_20, warn_level, earn_date, earn_days FROM names"
+     },
+     "extra_columns": [
+      "Course",
+      "Reason"
+     ],
+     "extra_from": "courses",
+     "tone_field": "Course"
+    }
+   ]
+  },
+  {
+   "label": "AI trade",
+   "blocks": [
+    {
+     "type": "callout",
+     "from": "pages.focus_book.blocks.ai_trade_read"
+    },
+    {
+     "type": "stats",
+     "from": "pages.focus_book.blocks.ai_stats"
+    },
+    {
+     "type": "table",
+     "title": "AI tickets, staged (judgment; one budget per day; AI cluster cap 25% of NAV; a limit price, never the mark on a gap)",
+     "headers": [
+      "Stage",
+      "Layer",
+      "Symbol",
+      "Course",
+      "Entry (limit)",
+      "Kill (close)",
+      "Street",
+      "Fair (ours)",
+      "Up % street from entry",
+      "Risk % to kill",
+      "May allocate (1% NAV at kill)",
+      "Size",
+      "When / catalyst",
+      "Why"
+     ],
+     "from": "pages.focus_book.blocks.ai_tickets"
+    },
+    {
+     "type": "list",
+     "from": "pages.focus_book.blocks.ai_rules"
+    },
+    {
+     "type": "table",
+     "title": "AI universe, $5B+ by layer: entry = the lower of the close and the band top; street / fair upside and risk to the kill from that entry; model decile, peers, own-history and cycle reads side by side (separate orders, never summed)",
+     "optional": true,
+     "source": {
+      "csv": "{PACK}/analysis_scans/ai_universe.csv"
+     },
+     "sort": "layer,-street_payoff",
+     "columns": [
+      "symbol",
+      "company",
+      "layer",
+      "mcap_b",
+      "close",
+      "pre_chg",
+      "entry_px",
+      "street_px",
+      "street_up_pct",
+      "fv_base_px",
+      "fair_up_pct",
+      "month_up_pct",
+      "risk_pct",
+      "street_payoff",
+      "month_payoff",
+      "dec_28d",
+      "pred_28d",
+      "peer_gap_pct",
+      "pe_nfy",
+      "pe_nfy_vs_own",
+      "mos_own_med_pct",
+      "fcf_margin",
+      "eps_rev_3m",
+      "rev_rev_3m",
+      "dd",
+      "to_hi52_pct",
+      "det",
+      "warn_level",
+      "earn_date",
+      "drop_in_k0",
+      "drop_in_k1",
+      "pe_need_k0_d50"
+     ]
+    },
+    {
+     "type": "table",
+     "title": "Add pricing per AI name (generic_utils.add_pricing; new lines unless held): live premarket price, band, kill, a new dollar's upside from the close and from the band to each target, and the largest add whose own loss at the kill is 0.5% / 1% of NAV",
+     "optional": true,
+     "source": {
+      "csv": "{PACK}/analysis_scans/ai_add_pricing/lines.csv"
+     },
+     "sort": "-up_street_band_pct",
+     "columns": [
+      "symbol",
+      "held",
+      "close",
+      "live_px",
+      "live_vs_close_pct",
+      "band_px",
+      "band_vs_close_pct",
+      "kill",
+      "kill_dist_pct",
+      "street_px",
+      "up_street_pct",
+      "up_street_band_pct",
+      "fair_px",
+      "up_fair_band_pct",
+      "peer_px",
+      "up_peer_band_pct",
+      "first_px",
+      "up_first_band_pct",
+      "risk_cap_0p5_band_usd",
+      "risk_cap_1_usd",
+      "risk_cap_1_band_usd",
+      "dec_28d",
+      "warn_level",
+      "det",
+      "earn_date"
+     ]
+    },
+    {
+     "type": "table",
+     "title": "Buy-in-red bands for the AI candidates (name-levels safety band): bounce band and kill, first target, add on the 50-day reclaim, trim zone, discount to own and peer multiples, de-rating vs estimates",
+     "optional": true,
+     "source": {
+      "csv": "{PACK}/analysis_scans/ai_levels/safety_band/safety_band.csv"
+     },
+     "sort": "symbol",
+     "columns": [
+      "symbol",
+      "close",
+      "bounce_low",
+      "bounce_high",
+      "bounce_kill",
+      "bounce_kill_pct",
+      "first_target",
+      "rr_bounce",
+      "add_trigger_low",
+      "add_trigger_high",
+      "trim_zone",
+      "trim_zone_state",
+      "pe_nfy",
+      "pe_nfy_seat",
+      "mos_own_med_pct",
+      "mos_peer_pct",
+      "derate_pct",
+      "eps_fc_pct"
+     ]
+    },
+    {
+     "type": "table",
+     "title": "What followed AI thrust days (the AI cluster up about 6% in a day; 3 episodes on the store): by distance to the high, fundamentals and the day's move, 7 and 28 days raw and vs the median name",
+     "optional": true,
+     "source": {
+      "csv": "{PACK}/analysis_scans/ai_thrust_cells.csv"
+     },
+     "sort": "split,cell",
+     "columns": [
+      "split",
+      "cell",
+      "n",
+      "n_days",
+      "n_names",
+      "day_move",
+      "fwd_7d",
+      "xs_7d",
+      "beat_7d",
+      "n_28",
+      "fwd_28d",
+      "med_28d",
+      "xs_28d",
+      "beat_28d",
+      "p_up10_28d",
+      "p_dn10_28d"
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Add pricing",
+   "blocks": [
+    {
+     "type": "callout",
+     "from": "pages.focus_book.blocks.add_read"
+    },
+    {
+     "type": "table",
+     "title": "How much to add, per Book line (judgment on the arithmetic below)",
+     "headers": [
+      "Symbol",
+      "Now",
+      "Line at street",
+      "Add for break-even / cash / +10% at street (close · band)",
+      "Add for +10% at the first target (close · band)",
+      "May allocate (1% NAV at kill)",
+      "Verdict",
+      "Why"
+     ],
+     "from": "pages.focus_book.blocks.add_tickets"
+    },
+    {
+     "type": "table",
+     "title": "Add pricing per Book line (holdings scan lines on the pack's levels): the line's return at each target as it stands, the add at the close / the band after which the target returns break-even (be), the cash rate (cash) or +10% (r10) on the whole line, and the risk caps",
+     "optional": true,
+     "source": {
+      "csv": "{PACK}/add_pricing/lines.csv"
+     },
+     "sort": "-value_usd",
+     "columns": [
+      "symbol",
+      "ccy",
+      "close",
+      "live_px",
+      "avg_px",
+      "value_usd",
+      "pnl_pct",
+      "be_from_close_pct",
+      "band_level",
+      "band_px",
+      "kill",
+      "kill_dist_pct",
+      "line_kill_usd",
+      "street_px",
+      "ret_street_pct",
+      "up_street_pct",
+      "add_be_street_usd",
+      "add_cash_street_usd",
+      "add_r10_street_usd",
+      "add_r10_street_band_usd",
+      "fair_px",
+      "ret_fair_pct",
+      "add_be_fair_usd",
+      "add_cash_fair_usd",
+      "first_px",
+      "ret_first_pct",
+      "add_be_first_usd",
+      "add_cash_first_usd",
+      "add_r10_first_usd",
+      "add_r10_first_band_usd",
+      "risk_cap_0p5_usd",
+      "risk_cap_1_usd",
+      "risk_cap_1_band_usd"
+     ]
+    },
+    {
+     "type": "table",
+     "title": "Every solve: line x target x entry level x hurdle (status, the add in USD and shares, the new average, the add's own upside, its loss at the kill, the line's return at the target after it)",
+     "optional": true,
+     "source": {
+      "csv": "{PACK}/add_pricing/solve.csv"
+     },
+     "sort": "symbol,target,entry,hurdle_pct",
+     "columns": [
+      "symbol",
+      "target",
+      "target_px",
+      "entry",
+      "entry_px",
+      "hurdle",
+      "hurdle_pct",
+      "status",
+      "add_usd",
+      "add_shares",
+      "new_avg",
+      "add_up_pct",
+      "add_nav_pct",
+      "add_kill_usd",
+      "line_ret_after_pct"
+     ]
+    },
+    {
+     "type": "table",
+     "title": "Fixed add sizes: what $1,000 / $2,500 / $5,000 / $10,000 at each level does to the average and to the line's return at each target",
+     "optional": true,
+     "source": {
+      "csv": "{PACK}/add_pricing/sizes.csv"
+     },
+     "sort": "symbol,entry,add_usd",
+     "columns": [
+      "symbol",
+      "entry",
+      "entry_px",
+      "add_usd",
+      "new_avg",
+      "avg_cut_pct",
+      "be_from_entry_pct",
+      "ret_street_after_pct",
+      "ret_fair_after_pct",
+      "ret_first_after_pct",
+      "ret_peer_after_pct",
+      "add_nav_pct",
+      "kill",
+      "add_kill_usd",
+      "line_kill_usd"
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Upside lanes",
+   "blocks": [
+    {
+     "type": "callout",
+     "from": "pages.focus_book.blocks.upside_read"
+    },
+    {
+     "type": "table",
+     "title": "Tickets that clear the cash hurdle: longs from the deep quality-value lane, shorts from the bottom-quality lane (judgment; one budget, staged by day)",
+     "headers": [
+      "Side",
+      "Symbol",
+      "Lane",
+      "Course",
+      "Entry",
+      "Band",
+      "Kill / stop",
+      "Target",
+      "Up %",
+      "Risk %",
+      "Up / risk",
+      "Size",
+      "When",
+      "Why"
+     ],
+     "from": "pages.focus_book.blocks.upside_tickets"
+    },
+    {
+     "type": "table",
+     "title": "What beat cash on the store: quality-value lanes by depth, raw and against the median name (US $2B+, Jun-Oct 2026; cash 4.75% a year = 0.36% per 28 days)",
+     "optional": true,
+     "source": {
+      "csv": "{PACK}/analysis_scans/metric_lab.csv"
+     },
+     "columns": [
+      "side",
+      "bucket",
+      "n_obs",
+      "n_days",
+      "n_names",
+      "r_28d",
+      "med_28d",
+      "x_28d",
+      "hit_28d",
+      "vs_cash_28d",
+      "r_56d",
+      "med_56d",
+      "x_56d",
+      "p_up20_56d",
+      "p_dn20_56d",
+      "q10_56d",
+      "q90_56d",
+      "vs_cash_56d",
+      "r_91d",
+      "x_91d",
+      "p_up25_91d",
+      "p_dn25_91d",
+      "vs_cash_91d",
+      "mkt_28d",
+      "mkt_56d"
+     ]
+    },
+    {
+     "type": "table",
+     "title": "Month by month and by market direction: the long lane, the short lane and the pair (raw % per 28 / 56 days)",
+     "optional": true,
+     "source": {
+      "csv": "{PACK}/analysis_scans/metric_lab_months.csv"
+     },
+     "columns": [
+      "month",
+      "n_days",
+      "top_28d",
+      "deep_28d",
+      "bot_28d",
+      "bot3_28d",
+      "mkt_28d",
+      "ls_28d",
+      "ls_deep_28d",
+      "top_x_28d",
+      "deep_x_28d",
+      "short_raw_28d",
+      "short3_raw_28d",
+      "top_56d",
+      "deep_56d",
+      "bot_56d",
+      "bot3_56d",
+      "mkt_56d",
+      "ls_56d",
+      "n_days_56d"
+     ]
+    },
+    {
+     "type": "table",
+     "title": "Long lane today: top quintile on 2+ of the three, 30%+ under the high, $5B+ (gold miners are one crowd; AI names count toward the 25% cap)",
+     "optional": true,
+     "source": {
+      "csv": "{PACK}/analysis_scans/qv_live.csv"
+     },
+     "where": "lane==LONG_DEEP_QV,mcap_b>=5",
+     "sort": "-n_top,-up_half_pct",
+     "columns": [
+      "symbol",
+      "ind",
+      "ai",
+      "mcap_b",
+      "n_top",
+      "n_bot",
+      "q_dvc",
+      "q_recov",
+      "q_fcf",
+      "dd_pct",
+      "close",
+      "bounce_low",
+      "bounce_high",
+      "bounce_kill",
+      "risk_pct",
+      "up_half_pct",
+      "pt_up",
+      "fv_upside_pct",
+      "peer_gap_pct",
+      "pe_nfy",
+      "fcf_yield",
+      "dec_28d",
+      "pred_28d",
+      "det",
+      "r_12m",
+      "m3",
+      "beta",
+      "warn_level",
+      "earn_date",
+      "in_book"
+     ]
+    },
+    {
+     "type": "table",
+     "title": "Short lane today: bottom quintile on all three, $5B+ (shorts need limited leftover: read pt_up; street upside itself has no measured edge)",
+     "optional": true,
+     "source": {
+      "csv": "{PACK}/analysis_scans/qv_live.csv"
+     },
+     "where": "lane==SHORT_BOTTOM_3,mcap_b>=5",
+     "sort": "pred_28d",
+     "columns": [
+      "symbol",
+      "ind",
+      "ai",
+      "mcap_b",
+      "n_top",
+      "n_bot",
+      "q_dvc",
+      "q_recov",
+      "q_fcf",
+      "dd_pct",
+      "close",
+      "bounce_low",
+      "bounce_high",
+      "bounce_kill",
+      "risk_pct",
+      "up_half_pct",
+      "pt_up",
+      "fv_upside_pct",
+      "peer_gap_pct",
+      "pe_nfy",
+      "fcf_yield",
+      "dec_28d",
+      "pred_28d",
+      "det",
+      "r_12m",
+      "m3",
+      "beta",
+      "warn_level",
+      "earn_date",
+      "in_book"
+     ]
+    },
+    {
+     "type": "table",
+     "title": "Below the hurdle: quality near its high (the defensive lane, -0.35% per 28 days on the store), $5B+",
+     "optional": true,
+     "source": {
+      "csv": "{PACK}/analysis_scans/qv_live.csv"
+     },
+     "where": "lane==QV_NEAR_HIGH,mcap_b>=5",
+     "sort": "-mcap_b",
+     "limit": 40,
+     "columns": [
+      "symbol",
+      "ind",
+      "ai",
+      "mcap_b",
+      "n_top",
+      "n_bot",
+      "q_dvc",
+      "q_recov",
+      "q_fcf",
+      "dd_pct",
+      "close",
+      "bounce_low",
+      "bounce_high",
+      "bounce_kill",
+      "risk_pct",
+      "up_half_pct",
+      "pt_up",
+      "fv_upside_pct",
+      "peer_gap_pct",
+      "pe_nfy",
+      "fcf_yield",
+      "dec_28d",
+      "pred_28d",
+      "det",
+      "r_12m",
+      "m3",
+      "beta",
+      "warn_level",
+      "earn_date",
+      "in_book"
+     ]
+    },
+    {
+     "type": "table",
+     "title": "Key-metric rankings: top 8 per metric, US $10B+, under 2 letters (each metric its own order; the label says whether it paid on the store)",
+     "optional": true,
+     "source": {
+      "csv": "{PACK}/analysis_scans/metric_ranks.csv"
+     },
+     "sort": "metric,rk",
+     "columns": [
+      "metric",
+      "rk",
+      "symbol",
+      "value",
+      "ind",
+      "mcap_b",
+      "close",
+      "p_dvc",
+      "p_recov",
+      "fcf_yield",
+      "pt_up",
+      "fv_upside_pct",
+      "peer_gap_pct",
+      "dec_28d",
+      "pred_28d",
+      "det",
+      "to_hi52_pct",
+      "bounce_high",
+      "bounce_kill",
+      "first_target",
+      "up_band_pct",
+      "risk_band_pct",
+      "warn_level",
+      "earn_date"
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Global",
+   "blocks": [
+    {
+     "type": "callout",
+     "from": "pages.focus_book.blocks.global_read"
+    },
+    {
+     "type": "table",
+     "title": "Global tickets for today (Europe live) and the rest of the week (Asia Fri session, US half day Fri 27): judgment, one budget",
+     "headers": [
+      "Market",
+      "Symbol",
+      "Lane",
+      "Course",
+      "Entry",
+      "Stop",
+      "Target",
+      "Up %",
+      "Risk %",
+      "Size",
+      "When",
+      "Why"
+     ],
+     "from": "pages.focus_book.blocks.global_tickets"
+    },
+    {
+     "type": "table",
+     "title": "Session tape by market (all-fields scan; Asia closed, Europe intraday, US = the last cash close), US $2B+ equivalents",
+     "optional": true,
+     "source": {
+      "csv": "{PACK}/analysis_scans/global_tape.csv"
+     },
+     "sort": "-cw_today",
+     "columns": [
+      "region",
+      "n_2b",
+      "cw_today",
+      "med_today",
+      "pct_up",
+      "ai_hw_today",
+      "cw_week",
+      "cw_1m",
+      "cw_3m",
+      "med_dd_pct",
+      "pct_above_50d",
+      "leaders_20b",
+      "laggards_20b",
+      "run_ts"
+     ]
+    },
+    {
+     "type": "table",
+     "title": "Does the quality-value lens travel? Top / bottom quintile on 2+ of FCF yield, earnings yield and ROE, by region and depth ($5B+, local currency, Jun-Oct 2026, raw % and vs the region's median name)",
+     "optional": true,
+     "source": {
+      "csv": "{PACK}/analysis_scans/global_qv_lab.csv"
+     },
+     "sort": "region,side,bucket",
+     "columns": [
+      "region",
+      "side",
+      "bucket",
+      "n_obs",
+      "n_days",
+      "n_names",
+      "r_7d",
+      "x_7d",
+      "r_28d",
+      "med_28d",
+      "x_28d",
+      "hit_28d",
+      "p_up20_28d",
+      "p_dn20_28d",
+      "q10_28d",
+      "q90_28d",
+      "mkt_28d",
+      "vs_cash_28d"
+     ]
+    },
+    {
+     "type": "table",
+     "title": "What followed crash days: the market (cap-weighted) after its own -3% days, and single names after -8% days, by region ($5B+, local currency, since June)",
+     "optional": true,
+     "source": {
+      "csv": "{PACK}/analysis_scans/global_drop_lab.csv"
+     },
+     "sort": "level,region,bucket",
+     "columns": [
+      "level",
+      "region",
+      "bucket",
+      "n_events",
+      "n_names",
+      "day_move",
+      "r_1",
+      "r_7",
+      "r_28",
+      "up_1",
+      "up_7",
+      "up_28",
+      "x_1",
+      "x_7",
+      "x_28",
+      "dates"
+     ]
+    },
+    {
+     "type": "table",
+     "title": "Europe long lanes today: top quintile on 2+ of the three, 15%+ under the high, $5B+ (the lens paid in Europe: top 3/3 +4.0%, deep +3.7% per 28 days)",
+     "optional": true,
+     "source": {
+      "csv": "{PACK}/analysis_scans/global_levels/entry_book.csv"
+     },
+     "where": "region==Europe,lane~=LONG_",
+     "sort": "lane,-mcap_b",
+     "columns": [
+      "lane",
+      "symbol",
+      "company",
+      "region",
+      "ind",
+      "mcap_b",
+      "close",
+      "chg_today",
+      "perf_w",
+      "perf_1m",
+      "perf_3m",
+      "n_top",
+      "n_bot",
+      "q_fcf",
+      "q_ey",
+      "q_roe",
+      "depth",
+      "dd_pct",
+      "up_half_pct",
+      "vs50",
+      "sma50",
+      "rsi",
+      "atrp",
+      "pe",
+      "pe_nfy",
+      "fcf_yield",
+      "roe",
+      "div_yield",
+      "nd_ebitda",
+      "street_px",
+      "pt_up",
+      "sma_role",
+      "entry_low",
+      "entry_high",
+      "kill_px",
+      "next_earn"
+     ]
+    },
+    {
+     "type": "table",
+     "title": "Korea $15B+ and its lanes (the lens did not pay in Korea: memory unwind; read the crash-day table first)",
+     "optional": true,
+     "source": {
+      "csv": "{PACK}/analysis_scans/global_levels/entry_book.csv"
+     },
+     "where": "region==Korea",
+     "sort": "-mcap_b",
+     "limit": 40,
+     "columns": [
+      "lane",
+      "symbol",
+      "company",
+      "region",
+      "ind",
+      "mcap_b",
+      "close",
+      "chg_today",
+      "perf_w",
+      "perf_1m",
+      "perf_3m",
+      "n_top",
+      "n_bot",
+      "q_fcf",
+      "q_ey",
+      "q_roe",
+      "depth",
+      "dd_pct",
+      "up_half_pct",
+      "vs50",
+      "sma50",
+      "rsi",
+      "atrp",
+      "pe",
+      "pe_nfy",
+      "fcf_yield",
+      "roe",
+      "div_yield",
+      "nd_ebitda",
+      "street_px",
+      "pt_up",
+      "sma_role",
+      "entry_low",
+      "entry_high",
+      "kill_px",
+      "next_earn"
+     ]
+    },
+    {
+     "type": "table",
+     "title": "Taiwan $15B+ and its lanes (the market that bounced after its crash days)",
+     "optional": true,
+     "source": {
+      "csv": "{PACK}/analysis_scans/global_levels/entry_book.csv"
+     },
+     "where": "region==Taiwan",
+     "sort": "-mcap_b",
+     "limit": 40,
+     "columns": [
+      "lane",
+      "symbol",
+      "company",
+      "region",
+      "ind",
+      "mcap_b",
+      "close",
+      "chg_today",
+      "perf_w",
+      "perf_1m",
+      "perf_3m",
+      "n_top",
+      "n_bot",
+      "q_fcf",
+      "q_ey",
+      "q_roe",
+      "depth",
+      "dd_pct",
+      "up_half_pct",
+      "vs50",
+      "sma50",
+      "rsi",
+      "atrp",
+      "pe",
+      "pe_nfy",
+      "fcf_yield",
+      "roe",
+      "div_yield",
+      "nd_ebitda",
+      "street_px",
+      "pt_up",
+      "sma_role",
+      "entry_low",
+      "entry_high",
+      "kill_px",
+      "next_earn"
+     ]
+    },
+    {
+     "type": "table",
+     "title": "US-listed ADRs of the Asia / Europe names (trade Fri 27, half day; the close is 25 Nov)",
+     "optional": true,
+     "source": {
+      "csv": "{PACK}/analysis_scans/global_levels/entry_book.csv"
+     },
+     "where": "region==US ADR",
+     "sort": "-mcap_b",
+     "columns": [
+      "symbol",
+      "company",
+      "region",
+      "ind",
+      "mcap_b",
+      "close",
+      "chg_today",
+      "perf_w",
+      "perf_1m",
+      "perf_3m",
+      "n_top",
+      "n_bot",
+      "q_fcf",
+      "q_ey",
+      "q_roe",
+      "depth",
+      "dd_pct",
+      "up_half_pct",
+      "vs50",
+      "sma50",
+      "rsi",
+      "atrp",
+      "pe",
+      "pe_nfy",
+      "fcf_yield",
+      "roe",
+      "div_yield",
+      "nd_ebitda",
+      "street_px",
+      "pt_up",
+      "sma_role",
+      "entry_low",
+      "entry_high",
+      "kill_px",
+      "next_earn"
+     ]
+    },
+    {
+     "type": "table",
+     "title": "Asia / Europe short lanes: bottom quintile on all three, $5B+ (Asia bottom 2+: -4.3% per 28 days; Europe -0.2%)",
+     "optional": true,
+     "source": {
+      "csv": "{PACK}/analysis_scans/global_levels/entry_book.csv"
+     },
+     "where": "lane==SHORT_BOTTOM_3",
+     "sort": "region,-mcap_b",
+     "limit": 40,
+     "columns": [
+      "lane",
+      "symbol",
+      "company",
+      "region",
+      "ind",
+      "mcap_b",
+      "close",
+      "chg_today",
+      "perf_w",
+      "perf_1m",
+      "perf_3m",
+      "n_top",
+      "n_bot",
+      "q_fcf",
+      "q_ey",
+      "q_roe",
+      "depth",
+      "dd_pct",
+      "up_half_pct",
+      "vs50",
+      "sma50",
+      "rsi",
+      "atrp",
+      "pe",
+      "pe_nfy",
+      "fcf_yield",
+      "roe",
+      "div_yield",
+      "nd_ebitda",
+      "street_px",
+      "pt_up",
+      "sma_role",
+      "entry_low",
+      "entry_high",
+      "kill_px",
+      "next_earn"
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Intraday",
+   "blocks": [
+    {
+     "type": "callout",
+     "from": "pages.focus_book.blocks.intraday_read"
+    },
+    {
+     "type": "table",
+     "title": "Signals worth taking today: each signal, its record, whether it is live, and what it does to capital (judgment; one budget)",
+     "headers": [
+      "Signal",
+      "Record (store / journal)",
+      "Live now",
+      "Action",
+      "Size",
+      "Exit / stop"
+     ],
+     "from": "pages.focus_book.blocks.intraday_signals"
+    },
+    {
+     "type": "table",
+     "title": "Today's path, run by run: cap-weighted US $2B+, the AI group and semis (premarket rows still carry the prior session)",
+     "optional": true,
+     "source": {
+      "csv": "{PACK}/analysis_scans/today_path.csv"
+     },
+     "sort": "utc",
+     "columns": [
+      "utc",
+      "phase",
+      "n",
+      "mkt_chg",
+      "mkt_from_open",
+      "mkt_vs_vwap",
+      "mkt_adv_pct",
+      "mkt_upvol_pct",
+      "ai_chg",
+      "ai_gap",
+      "ai_from_open",
+      "ai_vs_vwap",
+      "ai_above_open_pct",
+      "ai_upvol_pct",
+      "semi_chg",
+      "semi_from_open"
+     ]
+    },
+    {
+     "type": "table",
+     "title": "Gap-down reversals on the store: what the AI group and the market did next, by depth under the AI high (today's open session left out)",
+     "optional": true,
+     "source": {
+      "csv": "{PACK}/analysis_scans/ai_intraday_sum.csv"
+     },
+     "sort": "rule",
+     "columns": [
+      "rule",
+      "depth",
+      "n",
+      "first_day",
+      "last_day",
+      "gap",
+      "o2c",
+      "day_ret",
+      "r_1s",
+      "med_1s",
+      "hit_1s",
+      "r_first_up",
+      "worst_first_up",
+      "hit_first_up",
+      "days_first_up",
+      "r_5s",
+      "n_5s",
+      "hit_5s",
+      "r_10s",
+      "r_21s",
+      "n_21s",
+      "adverse_5s",
+      "worst_adverse_5s",
+      "mkt_gap",
+      "mkt_o2c",
+      "mkt_r_1s",
+      "mkt_hit_1s",
+      "mkt_r_5s",
+      "mkt_r_10s"
+     ]
+    },
+    {
+     "type": "table",
+     "title": "Every AI gap-down session (1%+) on the store and what followed (newest first; today is live)",
+     "optional": true,
+     "source": {
+      "csv": "{PACK}/analysis_scans/ai_intraday_days.csv"
+     },
+     "where": "ai_gap<=-1",
+     "sort": "-day",
+     "columns": [
+      "day",
+      "state",
+      "scan_frac",
+      "ai_ret",
+      "ai_gap",
+      "ai_o2c",
+      "ai_above_open_pct",
+      "ai_upvol_pct",
+      "ai_dd_pct",
+      "cap_ret",
+      "mkt_gap",
+      "mkt_o2c",
+      "mkt_dd_pct",
+      "day_type",
+      "nx_1s",
+      "nx_2s",
+      "nx_5s",
+      "nx_10s",
+      "nx_21s",
+      "r_first_up",
+      "days_first_up",
+      "best_5s",
+      "worst_5s",
+      "mkt_nx_1s",
+      "mkt_nx_5s"
+     ]
+    },
+    {
+     "type": "table",
+     "title": "Named ids now against 10:30 ET: who leads the rebound, over the open and VWAP, with the board's band and kill",
+     "optional": true,
+     "source": {
+      "csv": "{PACK}/analysis_scans/names_now.csv"
+     },
+     "sort": "-since_1030",
+     "columns": [
+      "symbol",
+      "grp",
+      "ind",
+      "mcap_b",
+      "px_1030",
+      "chg_1030",
+      "px_now",
+      "chg_now",
+      "since_1030",
+      "gap",
+      "from_open",
+      "vs_vwap",
+      "relvol",
+      "tape_now",
+      "band_state",
+      "bounce_low",
+      "bounce_high",
+      "bounce_kill",
+      "to_band_high_pct",
+      "kill_dist_pct",
+      "first_target",
+      "dec_7d",
+      "pred_7d",
+      "dec_28d",
+      "warn_level",
+      "det",
+      "beta",
+      "earn_week"
+     ]
+    },
+    {
+     "type": "table",
+     "title": "Industries since 10:30 ET (US $2B+, intraday tool: median drift, share drifting up; 5+ names)",
+     "optional": true,
+     "source": {
+      "csv": "{PACK}/intraday_1030/drift_by_ind.csv"
+     },
+     "where": "n>=5",
+     "sort": "-drift_med",
+     "columns": [
+      "ind",
+      "n",
+      "change_a_med",
+      "drift_med",
+      "drift_up_pct",
+      "change_b_med"
+     ]
+    },
+    {
+     "type": "table",
+     "title": "Who follows through the session after an AI gap-down reversal (AI names and semis, $15B+ plus the named ids; 12 reversal days)",
+     "optional": true,
+     "source": {
+      "csv": "{PACK}/analysis_scans/reversal_names.csv"
+     },
+     "sort": "med_next",
+     "columns": [
+      "symbol",
+      "ind",
+      "mcap_b",
+      "beta",
+      "n_rev",
+      "rev_day",
+      "next_1s",
+      "med_next",
+      "hit_next",
+      "grp_next_1s",
+      "vs_grp_next",
+      "n_5s",
+      "r_5s",
+      "hit_5s",
+      "worst_adverse_5s",
+      "today_so_far",
+      "split_any",
+      "src"
+     ]
+    },
+    {
+     "type": "table",
+     "title": "Washout basket: today's 5-day, day and week laggards with the board's levels (bought only at a washout close; at most two $2,500 tickets)",
+     "optional": true,
+     "source": {
+      "csv": "{PACK}/analysis_scans/washout_basket.csv"
+     },
+     "sort": "washout_use",
+     "columns": [
+      "symbol",
+      "ind",
+      "mcap_b",
+      "lists",
+      "n_lists",
+      "down_class",
+      "washout_use",
+      "px",
+      "day_chg",
+      "m1",
+      "rsi",
+      "vs50",
+      "lft",
+      "peer",
+      "val_vs_ind",
+      "dec_7d",
+      "pred_7d",
+      "dec_28d",
+      "pred_28d",
+      "det",
+      "warn_level",
+      "beta",
+      "band_state",
+      "bounce_low",
+      "bounce_high",
+      "bounce_kill",
+      "kill_dist_pct",
+      "earn_week",
+      "peer_gap_pct"
+     ]
+    },
+    {
+     "type": "table",
+     "title": "Chase or wait: covered names over their band top in the journal's snapshots, how often the band filled, and what each choice returned",
+     "optional": true,
+     "source": {
+      "csv": "{PACK}/analysis_scans/chase_study.csv"
+     },
+     "sort": "who",
+     "columns": [
+      "who",
+      "over_b",
+      "n",
+      "n_names",
+      "first_day",
+      "last_day",
+      "over_pct",
+      "fill_5s",
+      "fill_10s",
+      "fill_20s",
+      "n_10s",
+      "chase_10s",
+      "wait_10s",
+      "split_10s",
+      "median_name_10s",
+      "n_20s",
+      "chase_20s",
+      "wait_20s",
+      "split_20s",
+      "chase_fx_20s",
+      "chase_hit_20s",
+      "median_name_20s"
+     ]
+    },
+    {
+     "type": "table",
+     "title": "Washout sessions in the journal (under 20% of names up): what each call class and list did over the next 7 days",
+     "optional": true,
+     "source": {
+      "csv": "{PACK}/journal/studies.csv"
+     },
+     "where": "study~=regime,cell~=breadth <20%",
+     "sort": "-fx_7d_mean",
+     "columns": [
+      "study",
+      "cell",
+      "n",
+      "n_names",
+      "n_days",
+      "n_7d",
+      "ret_7d_mean",
+      "fx_7d_mean",
+      "fx_7d_med",
+      "fx_7d_hit"
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Progression",
+   "blocks": [
+    {
+     "type": "callout",
+     "from": "pages.focus_book.blocks.progression_read"
+    },
+    {
+     "type": "table",
+     "title": "Make or pass: today's tickets against the last month's record (judgment; one budget)",
+     "headers": [
+      "Symbol",
+      "Ticket",
+      "Premarket",
+      "Progression (30d)",
+      "Month record",
+      "Make / pass",
+      "Trigger and levels",
+      "Why (data)"
+     ],
+     "from": "pages.focus_book.blocks.make_pass"
+    },
+    {
+     "type": "list",
+     "from": "pages.focus_book.blocks.progression_rules"
+    },
+    {
+     "type": "table",
+     "title": "Progression patterns by entry month: 14-day excess over the median US $2B+ name (anatomy tests on the panel store; November is partial)",
+     "optional": true,
+     "source": {
+      "csv": "{PACK}/analysis_scans/progression_months.csv"
+     },
+     "columns": [
+      "pattern",
+      "m_apr",
+      "m_may",
+      "m_jun",
+      "m_jul",
+      "m_aug",
+      "m_sep",
+      "m_oct",
+      "m_nov",
+      "n_nov"
+     ]
+    },
+    {
+     "type": "table",
+     "title": "Progression patterns: the full store against the latest labelled window (7 / 14 / 28 days)",
+     "optional": true,
+     "source": {
+      "csv": "{PACK}/analysis_scans/progression_tests.csv"
+     },
+     "sort": "pattern",
+     "columns": [
+      "pattern",
+      "horizon",
+      "n_obs",
+      "n_names",
+      "fx",
+      "hit",
+      "fx_h1",
+      "fx_h2",
+      "t_fx",
+      "window_entry",
+      "window_n",
+      "window_fx",
+      "window_hit"
+     ]
+    },
+    {
+     "type": "table",
+     "title": "Last month's calls by kind (journal: calls since 27 Oct, names that split after the call left out): what the class returned against the median name",
+     "optional": true,
+     "source": {
+      "csv": "{PACK}/analysis_scans/month_calls.csv"
+     },
+     "sort": "-n",
+     "columns": [
+      "kind",
+      "cls",
+      "sign",
+      "n",
+      "n_names",
+      "n_days",
+      "days_now",
+      "ret_now",
+      "fx_now",
+      "fx_now_med",
+      "sfx_now",
+      "right_now",
+      "n_7d",
+      "fx_7d",
+      "sfx_7d",
+      "right_7d"
+     ]
+    },
+    {
+     "type": "table",
+     "title": "Every call of the last month and what it did since (first call per name and class; right / wrong = signed excess beyond 5 points)",
+     "optional": true,
+     "source": {
+      "csv": "{PACK}/analysis_scans/month_calls_names.csv"
+     },
+     "sort": "sfx_now",
+     "columns": [
+      "symbol",
+      "cls",
+      "course",
+      "grade",
+      "first_call",
+      "days_now",
+      "px_entry",
+      "ret_now",
+      "fx_now",
+      "sfx_now",
+      "fx_7d",
+      "verdict"
+     ]
+    },
+    {
+     "type": "table",
+     "title": "Judged names: the 7 / 14 / 30-day path against the median name, estimates, targets, the model and this morning's premarket (panel store)",
+     "optional": true,
+     "source": {
+      "csv": "{PACK}/analysis_scans/progression_names.csv"
+     },
+     "sort": "xs_30d",
+     "columns": [
+      "symbol",
+      "ind",
+      "mcap_b",
+      "close",
+      "pre_chg",
+      "pre_px",
+      "xs_7d",
+      "xs_14d",
+      "r_30d",
+      "xs_30d",
+      "eps_rev_1m_then",
+      "eps_rev_1m",
+      "eps_rev_3m",
+      "rev_rev_1m",
+      "pt_rev_1m",
+      "pt_up_then",
+      "pt_up",
+      "hi_prox_then",
+      "hi_prox",
+      "vs50",
+      "rsi",
+      "p_cons_m_then",
+      "p_cons_m",
+      "dte",
+      "path"
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Two weeks",
+   "blocks": [
+    {
+     "type": "callout",
+     "from": "pages.focus_book.blocks.two_weeks_read"
+    },
+    {
+     "type": "table",
+     "title": "Dated catalysts in the next two weeks and what each one does to a ticket (judgment)",
+     "headers": [
+      "Date",
+      "Symbol",
+      "Event",
+      "Course",
+      "Band",
+      "Kill",
+      "Bar / odds",
+      "Why (data)"
+     ],
+     "from": "pages.focus_book.blocks.events"
+    },
+    {
+     "type": "table",
+     "title": "Reporters in the next 14 days: model and value agree, at most one letter (ranked by up / risk, 2 per industry)",
+     "optional": true,
+     "source": {
+      "csv": "{PACK}/analysis_scans/two_week_events.csv"
+     },
+     "columns": [
+      "symbol",
+      "ind",
+      "mcap_b",
+      "earn_date",
+      "earn_slot",
+      "earn_days",
+      "close",
+      "day",
+      "m1",
+      "entry_px",
+      "bounce_low",
+      "bounce_high",
+      "bounce_kill",
+      "month_up_pct",
+      "risk_pct",
+      "payoff",
+      "setup_cell",
+      "setup_mean",
+      "bar_tape",
+      "bar_rev",
+      "c_beat_sold",
+      "p_beat",
+      "ev_h28",
+      "beat_q90_usd",
+      "miss_q10_usd",
+      "dec_28d",
+      "pred_28d",
+      "det",
+      "peer_gap_pct",
+      "pe_nfy",
+      "eps_rev_3m",
+      "beta"
+     ],
+     "extra_columns": [
+      "Course",
+      "Reason"
+     ],
+     "extra_from": "courses",
+     "tone_field": "Course",
+     "screens": [
+      {
+       "label": "This week",
+       "filters": {
+        "earn_days": "0..3"
+       },
+       "sort": "earn_days",
+       "group": "When",
+       "explain": "Prints within three days."
+      },
+      {
+       "label": "Next week",
+       "filters": {
+        "earn_days": "4..14"
+       },
+       "sort": "earn_days",
+       "group": "When",
+       "explain": "Prints in 4 to 14 days."
+      },
+      {
+       "label": "Low bar",
+       "filters": {
+        "c_beat_sold": "<=0.3"
+       },
+       "sort": "-ev_h28",
+       "explain": "Beats sold in at most 30% of past prints in this positioning cell."
+      },
+      {
+       "label": "Best set-up cell",
+       "filters": {
+        "setup_mean": ">=2"
+       },
+       "sort": "-setup_mean",
+       "explain": "The pre-print set-up cell held through by 2+ pp over 28 days."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Month lanes",
+   "blocks": [
+    {
+     "type": "callout",
+     "from": "pages.focus_book.blocks.lanes_read"
+    },
+    {
+     "type": "table",
+     "title": "Focus lane: no letter, model 7+, cheaper than peers with the same profile, positive FCF, the drawdown state paid, no AI cluster (ranked by up / risk, 2 per industry)",
+     "optional": true,
+     "source": {
+      "csv": "{PACK}/analysis_scans/focus_book.csv"
+     },
+     "columns": [
+      "symbol",
+      "ind",
+      "mcap_b",
+      "close",
+      "day",
+      "m1",
+      "entry_px",
+      "bounce_low",
+      "bounce_high",
+      "bounce_kill",
+      "month_up_pct",
+      "risk_pct",
+      "payoff",
+      "street_px",
+      "b28d_q80",
+      "dec_28d",
+      "pred_28d",
+      "dd",
+      "det",
+      "cnt_fx_28d_mean",
+      "cnt_fx_28d_hit",
+      "cnt_p_dn_28d",
+      "peer_gap_pct",
+      "mos_peer_pct",
+      "pe_nfy",
+      "fv_upside_pct",
+      "eps_rev_3m",
+      "fcf_margin",
+      "beta",
+      "rvol_20",
+      "next_kind",
+      "next_date",
+      "earn_date",
+      "earn_days"
+     ],
+     "extra_columns": [
+      "Course",
+      "Reason"
+     ],
+     "extra_from": "courses",
+     "tone_field": "Course",
+     "screens": [
+      {
+       "label": "Up / risk 2+",
+       "filters": {
+        "payoff": ">=2"
+       },
+       "sort": "-payoff",
+       "explain": "At least two points of month upside per point of risk to the kill."
+      },
+      {
+       "label": "Margin of safety 30%+",
+       "filters": {
+        "mos_peer_pct": ">=30"
+       },
+       "sort": "-mos_peer_pct",
+       "explain": "Price at least 30% under the peer multiple on forward earnings."
+      },
+      {
+       "label": "Low beta",
+       "filters": {
+        "beta": "<0.8"
+       },
+       "sort": "beta",
+       "explain": "Beta under 0.8: lowers the Book's beta per dollar."
+      },
+      {
+       "label": "Large caps",
+       "filters": {
+        "mcap_b": ">=30"
+       },
+       "sort": "-payoff",
+       "group": "Size",
+       "explain": "$30B and up."
+      },
+      {
+       "label": "Small / mid",
+       "filters": {
+        "mcap_b": "<30"
+       },
+       "sort": "-payoff",
+       "group": "Size",
+       "explain": "Under $30B."
+      },
+      {
+       "label": "Model 9+",
+       "filters": {
+        "dec_28d": ">=9"
+       },
+       "sort": "-pred_28d",
+       "explain": "28-day model decile 9 or 10."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Bounce tiers",
+   "blocks": [
+    {
+     "type": "callout",
+     "from": "pages.focus_book.blocks.bounce_read"
+    },
+    {
+     "type": "table",
+     "title": "Bounce tiers: the judgment's pick from the tier table (one budget)",
+     "headers": [
+      "#",
+      "Symbol",
+      "Tier",
+      "Families",
+      "Buy band",
+      "Kill (close)",
+      "Target",
+      "Up %",
+      "Risk %",
+      "Up / risk",
+      "Hold",
+      "Media check",
+      "Why (data)"
+     ],
+     "from": "pages.focus_book.blocks.bounce_picks",
+     "optional": true
+    },
+    {
+     "type": "table",
+     "title": "Bounce tier table: washed out (w), business intact (f), margin of safety (m), drawdown state paid (s), band in reach (b); A = all five, B = w f b plus m or s (ranked by up / risk, 2 per industry, WARN_STRONG out)",
+     "optional": true,
+     "source": {
+      "csv": "{PACK}/analysis_scans/bounce_tiers.csv"
+     },
+     "columns": [
+      "symbol",
+      "tier",
+      "fam",
+      "ind",
+      "mcap_b",
+      "close",
+      "day",
+      "w",
+      "m1",
+      "entry_px",
+      "bounce_low",
+      "bounce_high",
+      "bounce_kill",
+      "month_up_pct",
+      "risk_pct",
+      "payoff",
+      "street_px",
+      "b28d_q80",
+      "dec_7d",
+      "dec_28d",
+      "pred_28d",
+      "to_hi52_pct",
+      "rsi",
+      "det",
+      "cnt_fx_28d_mean",
+      "cnt_fx_28d_hit",
+      "cnt_p_dn_28d",
+      "peer_gap_pct",
+      "mos_peer_pct",
+      "pe_nfy",
+      "fv_upside_pct",
+      "street_left",
+      "eps_rev_3m",
+      "fcf_margin",
+      "nd_ebitda",
+      "beta",
+      "rvol_20",
+      "ai_cluster",
+      "warn_level",
+      "next_kind",
+      "next_date",
+      "earn_date",
+      "earn_days"
+     ],
+     "extra_columns": [
+      "Course",
+      "Reason"
+     ],
+     "extra_from": "courses",
+     "tone_field": "Course",
+     "screens": [
+      {
+       "label": "Tier A",
+       "filters": {
+        "tier": "=A"
+       },
+       "sort": "-payoff",
+       "explain": "All five families: washed out, business intact, cheaper than peers, the state paid, band in reach.",
+       "group": "Tier"
+      },
+      {
+       "label": "Tier B",
+       "filters": {
+        "tier": "=B"
+       },
+       "sort": "-payoff",
+       "explain": "Washed out, intact, band in reach, plus either margin of safety or a paid state.",
+       "group": "Tier"
+      },
+      {
+       "label": "Outside AI",
+       "filters": {
+        "ai_cluster": "=0"
+       },
+       "sort": "-payoff",
+       "explain": "Not in the AI / data-center cluster.",
+       "group": "Cluster"
+      },
+      {
+       "label": "AI bounce",
+       "filters": {
+        "ai_cluster": "=1"
+       },
+       "sort": "-payoff",
+       "explain": "The AI / data-center cluster: fade-only, 1-5 day holds until 2 of 4 repair triggers.",
+       "group": "Cluster"
+      },
+      {
+       "label": "Up / risk 2+",
+       "filters": {
+        "payoff": ">=2"
+       },
+       "sort": "-payoff",
+       "explain": "At least two points of month upside per point of risk to the kill."
+      },
+      {
+       "label": "Model 9+",
+       "filters": {
+        "dec_28d": ">=9"
+       },
+       "sort": "-pred_28d",
+       "explain": "28-day model decile 9 or 10."
+      },
+      {
+       "label": "Low beta",
+       "filters": {
+        "beta": "<0.8"
+       },
+       "sort": "beta",
+       "explain": "Beta under 0.8."
+      },
+      {
+       "label": "Red on the day",
+       "filters": {
+        "day": "<=0"
+       },
+       "sort": "-payoff",
+       "explain": "Down on the day of the scan: closest to a fill."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Up-slope",
+   "blocks": [
+    {
+     "type": "callout",
+     "from": "pages.focus_book.blocks.upslope_read"
+    },
+    {
+     "type": "table",
+     "title": "Up-slope strength: above the 50- and 200-day, 3 months up, rsi under 70, no letter, estimates up, FCF positive, not priced over its profile, model 7+, pullback band within 8%; families u trend, g growth, q quality, p revisions up 3%+, b band in reach; A = g q p, B = (g or q) and p",
+     "optional": true,
+     "source": {
+      "csv": "{PACK}/analysis_scans/upslope_strength.csv"
+     },
+     "columns": [
+      "symbol",
+      "tier",
+      "fam",
+      "ind",
+      "mcap_b",
+      "close",
+      "day",
+      "w",
+      "m1",
+      "entry_px",
+      "bounce_low",
+      "bounce_high",
+      "bounce_kill",
+      "month_up_pct",
+      "risk_pct",
+      "payoff",
+      "street_px",
+      "b28d_q80",
+      "dec_7d",
+      "dec_28d",
+      "pred_28d",
+      "vs50",
+      "vs200",
+      "m3",
+      "rsi",
+      "rev_yoy",
+      "fwd_eps_g",
+      "opm",
+      "fcf_margin",
+      "eps_rev_3m",
+      "peer_gap_pct",
+      "pe_nfy",
+      "fv_upside_pct",
+      "beta",
+      "rvol_20",
+      "ai_cluster",
+      "warn_level",
+      "next_kind",
+      "next_date",
+      "earn_date",
+      "earn_days"
+     ],
+     "extra_columns": [
+      "Course",
+      "Reason"
+     ],
+     "extra_from": "courses",
+     "tone_field": "Course",
+     "screens": [
+      {
+       "label": "Tier A",
+       "filters": {
+        "tier": "=A"
+       },
+       "sort": "-payoff",
+       "explain": "Growth, quality and revisions all up.",
+       "group": "Tier"
+      },
+      {
+       "label": "Tier B",
+       "filters": {
+        "tier": "=B"
+       },
+       "sort": "-payoff",
+       "explain": "Growth or quality, with revisions up.",
+       "group": "Tier"
+      },
+      {
+       "label": "Outside AI",
+       "filters": {
+        "ai_cluster": "=0"
+       },
+       "sort": "-payoff",
+       "explain": "Not in the AI / data-center cluster.",
+       "group": "Cluster"
+      },
+      {
+       "label": "Model 9+",
+       "filters": {
+        "dec_28d": ">=9"
+       },
+       "sort": "-pred_28d",
+       "explain": "28-day model decile 9 or 10."
+      },
+      {
+       "label": "Low beta",
+       "filters": {
+        "beta": "<0.8"
+       },
+       "sort": "beta",
+       "explain": "Beta under 0.8."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Media protocol",
+   "blocks": [
+    {
+     "type": "callout",
+     "from": "pages.focus_book.blocks.media_read"
+    },
+    {
+     "type": "list",
+     "from": "pages.focus_book.blocks.media_protocol"
+    },
+    {
+     "type": "table",
+     "title": "Media check on the picks (OUTSIDE: timing and grade only, never a sort key or a size)",
+     "headers": [
+      "Symbol",
+      "Date",
+      "What the media says",
+      "Tone",
+      "Checked in data",
+      "Effect",
+      "Source"
+     ],
+     "from": "pages.focus_book.blocks.media"
+    }
+   ]
+  },
+  {
+   "label": "Unpriced",
+   "blocks": [
+    {
+     "type": "callout",
+     "from": "pages.focus_book.blocks.unpriced_read"
+    },
+    {
+     "type": "table",
+     "title": "Estimates up over 3 months, price down over 1: revisions the tape has not paid (ranked by eps_rev_3m)",
+     "optional": true,
+     "source": {
+      "csv": "{PACK}/analysis_scans/unpriced_revisions.csv"
+     },
+     "columns": [
+      "symbol",
+      "ind",
+      "mcap_b",
+      "close",
+      "day",
+      "m1",
+      "m3",
+      "eps_rev_3m",
+      "rev_rev_3m",
+      "pt_drift_3m",
+      "entry_px",
+      "bounce_low",
+      "bounce_high",
+      "bounce_kill",
+      "month_up_pct",
+      "risk_pct",
+      "payoff",
+      "dec_28d",
+      "pred_28d",
+      "dd",
+      "cnt_fx_28d_mean",
+      "peer_gap_pct",
+      "pe_nfy",
+      "beta",
+      "next_kind",
+      "next_date"
+     ],
+     "extra_columns": [
+      "Course",
+      "Reason"
+     ],
+     "extra_from": "courses",
+     "tone_field": "Course"
+    },
+    {
+     "type": "table",
+     "title": "Moving without a print: up 4%+ on the week, no print in 10 days or the next 3, model 7+ and cheaper than peers (ranked by w)",
+     "optional": true,
+     "source": {
+      "csv": "{PACK}/analysis_scans/quiet_accumulation.csv"
+     },
+     "columns": [
+      "symbol",
+      "ind",
+      "mcap_b",
+      "close",
+      "day",
+      "w",
+      "m1",
+      "relvol",
+      "updown_vol",
+      "tape_state",
+      "since_print",
+      "earn_days",
+      "entry_px",
+      "bounce_high",
+      "bounce_kill",
+      "month_up_pct",
+      "risk_pct",
+      "payoff",
+      "dec_28d",
+      "pred_28d",
+      "det",
+      "peer_gap_pct",
+      "beta"
+     ],
+     "extra_columns": [
+      "Course",
+      "Reason"
+     ],
+     "extra_from": "courses",
+     "tone_field": "Course"
+    }
+   ]
+  },
+  {
+   "label": "Selloff and bottoms",
+   "blocks": [
+    {
+     "type": "callout",
+     "from": "pages.focus_book.blocks.selloff_read"
+    },
+    {
+     "type": "table",
+     "title": "Bottom signals: the judgment's read of each measured reading (judgment)",
+     "headers": [
+      "Signal",
+      "Now",
+      "Measured",
+      "Read"
+     ],
+     "from": "pages.focus_book.blocks.bottoms"
+    },
+    {
+     "type": "table",
+     "title": "Market patterns on the store: live today, episodes, and what the cap index did after (lift vs every day, pp)",
+     "optional": true,
+     "source": {
+      "duckdb": "{PACK}/sentiment/market_sentiment.duckdb",
+      "sql": "SELECT pattern, family, read, live, last, episodes, days, n_5, fwd_5, hit_5, lift_5, n_10, lift_10, n_21, fwd_21, hit_21, lift_21 FROM patterns ORDER BY live DESC, family, pattern"
+     }
+    },
+    {
+     "type": "table",
+     "title": "The store's drawdowns: market, median name and AI cluster, peak to trough, and when each recovered",
+     "optional": true,
+     "source": {
+      "duckdb": "{PACK}/downside/downside_risk.duckdb",
+      "sql": "SELECT episode, series, peak, trough, days, depth_pct, recovered_on, cap_pct, med_pct, cluster_pct, book_pct FROM episodes ORDER BY depth_pct"
+     }
+    },
+    {
+     "type": "table",
+     "title": "Industry crash steps in the last 20 sessions and what followed (excess vs the market, pp)",
+     "optional": true,
+     "source": {
+      "duckdb": "{PACK}/event_risk/event_risk.duckdb",
+      "sql": "SELECT ind, step_end, move_pct, z, n_names, after_1_xs_pct, after_5_xs_pct, after_20_xs_pct FROM crashes WHERE step_end >= (SELECT max(step_end) FROM crashes) - INTERVAL 28 DAY ORDER BY step_end DESC, z"
+     }
+    },
+    {
+     "type": "table",
+     "title": "Crash follow-through on the whole store (every industry crash step)",
+     "optional": true,
+     "source": {
+      "duckdb": "{PACK}/event_risk/event_risk.duckdb",
+      "sql": "SELECT after_steps, n_crashes, n_dates, xs_mean_pct, xs_median_pct, hit_pct, q10_xs_pct, q90_xs_pct FROM follow ORDER BY after_steps"
+     }
+    },
+    {
+     "type": "table",
+     "title": "Price-only drawdowns at a discount: 25%+ under the high, no letter, cheaper than peers with the same profile, the state's 28-day drift positive (ranked by peer_gap_pct)",
+     "optional": true,
+     "source": {
+      "csv": "{PACK}/analysis_scans/price_only_bottoms.csv"
+     },
+     "columns": [
+      "symbol",
+      "ind",
+      "mcap_b",
+      "ai_cluster",
+      "close",
+      "day",
+      "w",
+      "m1",
+      "m3",
+      "to_hi52_pct",
+      "dd",
+      "rsi",
+      "vs50",
+      "peer_gap_pct",
+      "peer_prem_pct",
+      "pe_nfy",
+      "pe_nfy_vs_own",
+      "fv_upside_pct",
+      "irr_exp_pct",
+      "hurdle_pct",
+      "eps_rev_3m",
+      "cnt_fx_28d_mean",
+      "cnt_p_half_56d",
+      "dec_28d",
+      "pred_28d",
+      "entry_px",
+      "bounce_low",
+      "bounce_high",
+      "bounce_kill",
+      "month_up_pct",
+      "risk_pct",
+      "payoff",
+      "warn_level",
+      "next_kind",
+      "next_date"
+     ],
+     "screens": [
+      {
+       "label": "Turning up",
+       "filters": {
+        "w": ">0"
+       },
+       "sort": "-w",
+       "group": "Turn",
+       "explain": "Up on the week: the selloff has paused on this name."
+      },
+      {
+       "label": "Still falling",
+       "filters": {
+        "w": "<0"
+       },
+       "sort": "w",
+       "group": "Turn",
+       "explain": "Down on the week: no turn yet; wait for the band."
+      },
+      {
+       "label": "Outside AI",
+       "filters": {
+        "ai_cluster": "=0"
+       },
+       "sort": "-peer_gap_pct",
+       "group": "Lane",
+       "explain": "Not in the AI cluster."
+      },
+      {
+       "label": "AI cluster",
+       "filters": {
+        "ai_cluster": "=1"
+       },
+       "sort": "-peer_gap_pct",
+       "group": "Lane",
+       "explain": "AI cluster: contagion lane, stage-3 triggers first."
+      },
+      {
+       "label": "Model 7+",
+       "filters": {
+        "dec_28d": ">=7"
+       },
+       "sort": "-pred_28d",
+       "explain": "28-day model decile 7 or higher."
+      },
+      {
+       "label": "Large caps",
+       "filters": {
+        "mcap_b": ">=30"
+       },
+       "sort": "-peer_gap_pct",
+       "explain": "$30B and up."
+      }
+     ],
+     "extra_columns": [
+      "Course",
+      "Reason"
+     ],
+     "extra_from": "courses",
+     "tone_field": "Course"
+    },
+    {
+     "type": "table",
+     "title": "Structural drawdowns: 25%+ under the high with two or more letters beyond price ($5B+, deepest first)",
+     "optional": true,
+     "source": {
+      "csv": "{PACK}/analysis_scans/structural_selloff.csv"
+     },
+     "columns": [
+      "symbol",
+      "ind",
+      "mcap_b",
+      "ai_cluster",
+      "close",
+      "w",
+      "m1",
+      "m3",
+      "to_hi52_pct",
+      "dd",
+      "det",
+      "n_det",
+      "eps_rev_3m",
+      "rev_rev_3m",
+      "fcf_margin",
+      "peer_gap_pct",
+      "pe_nfy",
+      "cnt_fx_28d_mean",
+      "cnt_p_dn_28d",
+      "dec_28d",
+      "pred_28d",
+      "warn_level",
+      "book_usd",
+      "next_kind",
+      "next_date"
+     ],
+     "extra_columns": [
+      "Course",
+      "Reason"
+     ],
+     "extra_from": "courses",
+     "tone_field": "Course"
+    }
+   ]
+  },
+  {
+   "label": "Memory and NASDAQ:MU",
+   "blocks": [
+    {
+     "type": "callout",
+     "from": "pages.focus_book.blocks.mu_read"
+    },
+    {
+     "type": "table",
+     "title": "NASDAQ:MU: the bottom question in data (judgment on the reads)",
+     "headers": [
+      "Question",
+      "Data",
+      "Read"
+     ],
+     "from": "pages.focus_book.blocks.mu"
+    },
+    {
+     "type": "table",
+     "title": "Memory on other markets and the outside context (OUTSIDE, checked against the data where it can be)",
+     "headers": [
+      "Market",
+      "Name",
+      "Move / fact",
+      "Checked in data",
+      "Source"
+     ],
+     "from": "pages.focus_book.blocks.memory_outside"
+    },
+    {
+     "type": "table",
+     "title": "What each memory / storage / chip price assumes about the boom ending (cycle scenarios)",
+     "optional": true,
+     "source": {
+      "duckdb": "{PACK}/cycle_scenarios/cycle_scenarios.duckdb",
+      "drop_missing_columns": true,
+      "sql": "SELECT symbol, book_usd, close, dd, det, r_12m, eps_rev_3m, pe_fwd_now, pe_ind_med, g_eps1_pct, pe_on_peak_k0, drop_in_k0, drop_state_k0, drop_in_k1, drop_state_k1, pe_need_k1_d50, up_k1_d50, pe_need_k1_d75, up_k1_d75, fv_upside_pct FROM names WHERE symbol IN ('NASDAQ:MU', 'NASDAQ:SNDK', 'NASDAQ:WDC', 'NASDAQ:STX', 'NASDAQ:NVDA', 'NASDAQ:AMD', 'NASDAQ:AVGO') ORDER BY book_usd DESC NULLS LAST, symbol"
+     }
+    },
+    {
+     "type": "table",
+     "title": "NASDAQ:MU's road back: odds and days to its cost, the 50-day and half-way, and the floor of its state (recovery clock)",
+     "optional": true,
+     "source": {
+      "duckdb": "{PACK}/recovery_clock/recovery_clock.duckdb",
+      "drop_missing_columns": true,
+      "sql": "SELECT symbol, value_usd, pnl_usd, close, dd, det, need_cost_pct, p_cost_56, p_cost_91, days_cost, need_sma50_pct, p_sma50_56, days_sma50, need_half_pct, p_half_56, p_half_91, floor_28_med_px, floor_28_q10_px, floor_28_q10_usd, fx_28_mean, n_28 FROM lines WHERE symbol = 'NASDAQ:MU'"
+     }
+    }
+   ]
+  },
+  {
+   "label": "AI lane",
+   "blocks": [
+    {
+     "type": "callout",
+     "from": "pages.focus_book.blocks.ai_read"
+    },
+    {
+     "type": "list",
+     "from": "pages.focus_book.blocks.ai_triggers"
+    },
+    {
+     "type": "table",
+     "title": "AI catalysts: what the price holds, the bar, and the action each way (judgment; the data column cites the pack)",
+     "headers": [
+      "Date",
+      "Catalyst",
+      "Names",
+      "What the price holds (data)",
+      "Bar / odds",
+      "If it lands",
+      "If it fails",
+      "Source"
+     ],
+     "from": "pages.focus_book.blocks.ai_catalysts"
+    },
+    {
+     "type": "table",
+     "title": "After an AI thrust: names up 7%+ on a day, split by the next day (gave back 5%+, gave back 0-5%, held), and what followed (store, excess vs the median name)",
+     "optional": true,
+     "source": {
+      "csv": "{PACK}/analysis_scans/ai_giveback_cells.csv"
+     },
+     "columns": [
+      "ai",
+      "day2",
+      "fund",
+      "n",
+      "n_days",
+      "n_names",
+      "first_day",
+      "last_day",
+      "day1_pct",
+      "day2_pct",
+      "fwd_7d",
+      "med_7d",
+      "xs_7d",
+      "beat_7d",
+      "n_28d",
+      "fwd_28d",
+      "med_28d",
+      "xs_28d",
+      "beat_28d",
+      "p_up10_28d",
+      "p_dn10_28d"
+     ]
+    },
+    {
+     "type": "table",
+     "title": "AI cluster (contagion lane): model 7+, at most one letter, cheaper than peers, 10%+ month upside; read only when the triggers fire",
+     "optional": true,
+     "source": {
+      "csv": "{PACK}/analysis_scans/ai_lane.csv"
+     },
+     "columns": [
+      "symbol",
+      "ind",
+      "mcap_b",
+      "book_usd",
+      "close",
+      "day",
+      "m1",
+      "entry_px",
+      "bounce_low",
+      "bounce_high",
+      "bounce_kill",
+      "month_up_pct",
+      "risk_pct",
+      "payoff",
+      "dec_28d",
+      "pred_28d",
+      "dd",
+      "det",
+      "cnt_fx_28d_mean",
+      "peer_gap_pct",
+      "pe_nfy",
+      "fv_upside_pct",
+      "warn_level",
+      "er_letters",
+      "beta",
+      "next_kind",
+      "next_date"
+     ],
+     "extra_columns": [
+      "Course",
+      "Reason"
+     ],
+     "extra_from": "courses",
+     "tone_field": "Course"
+    }
+   ]
+  },
+  {
+   "label": "Rebound watch",
+   "blocks": [
+    {
+     "type": "callout",
+     "from": "pages.focus_book.blocks.rebound_read"
+    },
+    {
+     "type": "list",
+     "from": "pages.focus_book.blocks.rebound_rules"
+    },
+    {
+     "type": "table",
+     "title": "The bounce ticket: what to buy on the next washout close, where to sell it, where it dies (judgment; one budget)",
+     "headers": [
+      "Symbol",
+      "Role",
+      "Buy on a washout close",
+      "Sell into",
+      "Kill (close)",
+      "Size",
+      "Measured",
+      "Why (data)"
+     ],
+     "from": "pages.focus_book.blocks.rebound_plan"
+    },
+    {
+     "type": "table",
+     "title": "Three ways this can rebound: the analog, what it needs, the signal and the capital each gets (judgment; analogs OUTSIDE)",
+     "headers": [
+      "Path",
+      "Analog",
+      "What it needs",
+      "Signal to watch",
+      "Capital",
+      "Status now"
+     ],
+     "from": "pages.focus_book.blocks.rebound_paths"
+    },
+    {
+     "type": "table",
+     "title": "The bounce rules replayed on the store's AI group: buy the capitulation close, chase the thrust, wait for a confirmed day 2, short the failed day 2 (by depth under the high; live rows left out)",
+     "optional": true,
+     "source": {
+      "csv": "{PACK}/analysis_scans/bounce_replay_sum.csv"
+     },
+     "sort": "rule",
+     "columns": [
+      "rule",
+      "depth",
+      "n",
+      "first_day",
+      "last_day",
+      "r_1s",
+      "med_1s",
+      "hit_1s",
+      "r_first_up",
+      "hit_first_up",
+      "worst_first_up",
+      "days_first_up",
+      "r_take2",
+      "hit_take2",
+      "r_5s",
+      "n_5s",
+      "r_10s",
+      "r_21s",
+      "n_21s",
+      "adverse_5s",
+      "worst_adverse_5s"
+     ]
+    },
+    {
+     "type": "table",
+     "title": "Every replayed trade (AI group level; live = the entry is the newest close and today's session is still open)",
+     "optional": true,
+     "source": {
+      "csv": "{PACK}/analysis_scans/bounce_replay.csv"
+     },
+     "sort": "-entry_day",
+     "columns": [
+      "rule",
+      "entry_day",
+      "state",
+      "dd_entry",
+      "scan_frac",
+      "r_1s",
+      "r_first_up",
+      "days_first_up",
+      "r_take2",
+      "days_take2",
+      "r_event",
+      "days_event",
+      "r_5s",
+      "r_10s",
+      "r_21s",
+      "adverse_5s",
+      "n_fwd"
+     ]
+    },
+    {
+     "type": "table",
+     "title": "Which names bounce the session after a capitulation close (AI names and semis, $15B+ plus the named ids; today's open session apart)",
+     "optional": true,
+     "source": {
+      "csv": "{PACK}/analysis_scans/bounce_names.csv"
+     },
+     "sort": "-med_next",
+     "columns": [
+      "symbol",
+      "ind",
+      "mcap_b",
+      "beta",
+      "fcf_margin",
+      "n_caps",
+      "cap_day",
+      "next_1s",
+      "med_next",
+      "hit_next",
+      "grp_next_1s",
+      "vs_grp_next",
+      "next_at_deepest",
+      "today_so_far",
+      "n_5s",
+      "r_5s",
+      "worst_adverse_5s",
+      "split_any",
+      "src"
+     ]
+    },
+    {
+     "type": "table",
+     "title": "Capitulation closes: AI up-volume under 10% of the group's volume, and what the next 1 to 10 sessions did (ai_cluster_days)",
+     "optional": true,
+     "source": {
+      "csv": "{PACK}/analysis_scans/ai_capitulation_days.csv"
+     },
+     "columns": [
+      "as_of",
+      "ai_ret",
+      "semi_ret",
+      "ai_adv_pct",
+      "ai_upvol_pct",
+      "ai_dd_pct",
+      "cap_ret",
+      "mkt_upvol_pct",
+      "scan_frac",
+      "nx_1s",
+      "nx_2s",
+      "nx_5s",
+      "nx_10s",
+      "best_5s",
+      "worst_5s"
+     ]
+    },
+    {
+     "type": "table",
+     "title": "AI group on the store: every washout and thrust day and what followed (downside steps; a session is one store file)",
+     "optional": true,
+     "source": {
+      "csv": "{PACK}/analysis_scans/ai_rebound_days.csv"
+     },
+     "columns": [
+      "day",
+      "kind",
+      "r",
+      "dd",
+      "r_5s",
+      "m",
+      "mdd",
+      "nx_1s",
+      "nx_2s",
+      "nx_3s",
+      "nx_5s",
+      "nx_10s",
+      "nx_21s",
+      "best_5s",
+      "worst_5s",
+      "best_step_5s",
+      "mkt_nx_5s"
+     ]
+    },
+    {
+     "type": "table",
+     "title": "AI group by depth under its high and the day's move: the next 1 to 21 sessions, the best and worst close inside 5, the odds of a 3%+ day inside 5",
+     "optional": true,
+     "source": {
+      "csv": "{PACK}/analysis_scans/ai_rebound_cells.csv"
+     },
+     "columns": [
+      "depth",
+      "day_move",
+      "n",
+      "first_day",
+      "last_day",
+      "nx_1s",
+      "nx_3s",
+      "nx_5s",
+      "med_5s",
+      "nx_10s",
+      "nx_21s",
+      "n_21s",
+      "best_5s",
+      "worst_5s",
+      "p_thrust_5s",
+      "p_up_5s",
+      "p_dn5_5s"
+     ]
+    },
+    {
+     "type": "table",
+     "title": "Who led the AI thrust days (US $2B+ names, the 23 Nov thrust apart from the five before it): by beta, depth under the 52-week high and cash; the day-2 give-back and what followed (excess vs the median name)",
+     "optional": true,
+     "source": {
+      "csv": "{PACK}/analysis_scans/bounce_leaders.csv"
+     },
+     "columns": [
+      "which",
+      "beta_b",
+      "depth",
+      "cash",
+      "n",
+      "n_days",
+      "day1_pct",
+      "xs_day1",
+      "day2_pct",
+      "xs_day2",
+      "p_day2_dn3",
+      "n_7d",
+      "xs_7d",
+      "beat_7d",
+      "n_28d",
+      "xs_28d",
+      "beat_28d"
+     ]
+    },
+    {
+     "type": "table",
+     "title": "The 23 Nov bounce: every US $2B+ name up 7%+ that day and how much of it it kept on day 2",
+     "optional": true,
+     "source": {
+      "csv": "{PACK}/analysis_scans/bounce_1123.csv"
+     },
+     "columns": [
+      "symbol",
+      "ind",
+      "mcap_b",
+      "thrust_day",
+      "day1_pct",
+      "day2_pct",
+      "kept_pct",
+      "gave_back_share",
+      "beta",
+      "fcf_margin",
+      "under_high_before",
+      "cash"
+     ]
+    },
+    {
+     "type": "table",
+     "title": "Past chip drawdowns and how they turned (OUTSIDE: timing and grade only)",
+     "headers": [
+      "Episode",
+      "Depth",
+      "What turned it",
+      "Read for now",
+      "Source"
+     ],
+     "from": "pages.focus_book.blocks.rebound_history"
+    }
+   ]
+  },
+  {
+   "label": "Shorts",
+   "blocks": [
+    {
+     "type": "callout",
+     "from": "pages.focus_book.blocks.short_read"
+    },
+    {
+     "type": "table",
+     "title": "Short tickets (judgment; 0-1 per Daily)",
+     "headers": [
+      "Symbol",
+      "Course",
+      "Short band",
+      "Stop (close)",
+      "Cover",
+      "Size",
+      "Why (data)"
+     ],
+     "from": "pages.focus_book.blocks.shorts"
+    },
+    {
+     "type": "list",
+     "from": "pages.focus_book.blocks.short_rules"
+    },
+    {
+     "type": "table",
+     "title": "Two or more letters beyond price, model decile 3 or lower, rich to its profile, under the 50-day, $5B+ (ranked by pred_28d, lowest first)",
+     "optional": true,
+     "source": {
+      "csv": "{PACK}/analysis_scans/shorts_focus.csv"
+     },
+     "columns": [
+      "symbol",
+      "ind",
+      "mcap_b",
+      "close",
+      "day",
+      "m1",
+      "m3",
+      "r_12m",
+      "vs50",
+      "rsi",
+      "det",
+      "n_det",
+      "dec_28d",
+      "pred_28d",
+      "b28d_q20",
+      "b28d_q80",
+      "peer_gap_pct",
+      "peer_prem_pct",
+      "pe_nfy",
+      "fcf_margin",
+      "nd_ebitda",
+      "beta",
+      "warn_level",
+      "er_letters",
+      "earn_date",
+      "earn_days"
+     ],
+     "extra_columns": [
+      "Course",
+      "Reason"
+     ],
+     "extra_from": "courses",
+     "tone_field": "Course"
+    }
+   ]
+  },
+  {
+   "label": "Outside",
+   "blocks": [
+    {
+     "type": "callout",
+     "from": "pages.focus_book.blocks.sentiment_read"
+    },
+    {
+     "type": "table",
+     "title": "Outside context, checked against the data (OUTSIDE: timing and grade only, never a sort key or a size)",
+     "headers": [
+      "Date",
+      "Item",
+      "Names",
+      "Checked in data",
+      "Source"
+     ],
+     "from": "pages.focus_book.blocks.outside"
+    }
+   ]
+  },
+  {
+   "label": "Rules",
+   "blocks": [
+    {
+     "type": "list",
+     "from": "pages.focus_book.blocks.rules"
+    }
+   ]
+  },
+  {
+   "label": "Sources",
+   "blocks": [
+    {
+     "type": "list",
+     "from": "pages.focus_book.blocks.sources"
+    }
+   ]
+  }
+ ],
+ "ledger": {
+  "auto": true,
+  "entries": [
+   {
+    "group": "Letters (det: deterioration; pat_up / pat_dn: winners anatomy)",
+    "rows": [
+     [
+      "E",
+      "det: next-FY EPS estimate cut by more than 1% over about 3 months. pat_up: not used."
+     ],
+     [
+      "R",
+      "det: next-FY revenue estimate cut by more than 1% over about 3 months."
+     ],
+     [
+      "C",
+      "det: free cash flow margin under 0 (cash burn). pat_up: street upside in its top quintile, a print within 28 days, estimates not cut, under the 200-day."
+     ],
+     [
+      "S",
+      "det: last reported EPS under its estimate."
+     ],
+     [
+      "O",
+      "pat_up: RSI in its lowest quintile with p_fwd in its top quintile (oversold, forward set-up strong)."
+     ],
+     [
+      "B",
+      "pat_up: printed within 10 days with a beat, last week in its lowest quintile (a beat that was sold)."
+     ],
+     [
+      "I",
+      "pat_up: the industry's 3-month return in its lowest quintile while the industry's last surprises are in their top quintile."
+     ],
+     [
+      "D",
+      "pat_up: 1-month return in its lowest quintile with p_dvc in its top quintile (a durable compounder that fell)."
+     ],
+     [
+      "H",
+      "pat_up: far from its 91-day high (hi_prox lowest quintile) with p_dvc in its top quintile."
+     ],
+     [
+      "V",
+      "pat_up: 3-month return in its lowest quintile, street upside in its top quintile, estimates not cut."
+     ],
+     [
+      "L",
+      "pat_up: 1-month return in its lowest quintile, street upside in its top quintile, a print within 28 days."
+     ],
+     [
+      "X",
+      "pat_dn: breakout score in its top quintile with weekly consensus in its lowest (a breakout nobody confirms)."
+     ],
+     [
+      "Y",
+      "pat_dn: breakout score in its top quintile with p_fwd in its lowest quintile."
+     ],
+     [
+      "Z",
+      "pat_dn: 1-month return in its top quintile with p_fwd in its lowest quintile (a run without a forward read)."
+     ]
+    ]
+   },
+   {
+    "group": "Plan tab (judgment tables)",
+    "rows": [
+     [
+      "Lane",
+      "Why the row is in the focus book: unpriced value, low-beta large cap, post-print (beat sold / re-entry), pre-print, event build-up, Book add, AI lane, deep-discount lane, short."
+     ],
+     [
+      "Value",
+      "The line's market value in USD at the pack's close."
+     ],
+     [
+      "P&L",
+      "The line's unrealized gain or loss in USD against its cost."
+     ],
+     [
+      "Bar / odds",
+      "What the print's measured cells say: the set-up cell's mean, the big-move odds (u10_hi) and the hold-through counts (h28 up / down pointers)."
+     ],
+     [
+      "Question",
+      "The question the MU table answers from the pack."
+     ],
+     [
+      "Data",
+      "The pack's numbers for that question (cycle scenarios, deterioration cell, recovery clock, event risk), or an OUTSIDE fact tagged as such."
+     ],
+     [
+      "Move / fact",
+      "An outside market fact (OUTSIDE, dated and sourced), not measured into any column."
+     ],
+     [
+      "Checked in data",
+      "What the pack shows for the same thing, or why it cannot be checked (not in the scans)."
+     ],
+     [
+      "Item",
+      "The outside event or reading (OUTSIDE): timing and grade only, never a sort key or a size."
+     ],
+     [
+      "Signal",
+      "A measured market or name reading used to judge whether the selloff has bottomed (sentiment pattern, crash follow-through, drawdown episode, deterioration cell)."
+     ],
+     [
+      "Now",
+      "The reading's value on this pack (live today or not, the level, the count)."
+     ],
+     [
+      "Measured",
+      "What the store says followed that reading: lift vs every day / excess vs the market over the next sessions, hit rate and n. Direction, not proof."
+     ],
+     [
+      "Read",
+      "The judgment: what the reading changes in timing or size (never a sort key)."
+     ],
+     [
+      "z",
+      "The crash step's move in standard deviations of that industry's own 5-step moves (negative = crash)."
+     ],
+     [
+      "hit_pct",
+      "Share of crash steps after which the industry beat the market over that many steps, %."
+     ]
+    ]
+   },
+   {
+    "group": "Families (fam) and tiers",
+    "rows": [
+     [
+      "fam",
+      "The families the row passes, one lowercase letter each; a tier is an intersection of letters, never a sum."
+     ],
+     [
+      "w",
+      "Bounce: washed out, at least 13% under the 52-week high (to_hi52_pct 15+) with RSI 50 or under or the month down 5%+."
+     ],
+     [
+      "f",
+      "Bounce: business intact, no deterioration letter, next-FY EPS estimate not cut over 3 months, FCF margin above 0, net debt / EBITDA under 3."
+     ],
+     [
+      "m",
+      "Bounce: margin of safety, cheaper than peers with the same profile (peer_gap_pct above 0) and the forward-value base or the street at least 15% over the close."
+     ],
+     [
+      "s",
+      "Bounce: the drawdown state paid, the deterioration count cell beat the median over 28 days on the store (cnt_fx_28d_mean above 0)."
+     ],
+     [
+      "b",
+      "Band in reach: the bounce band top within 6% under the close (bounce tier) or 8% (up-slope)."
+     ],
+     [
+      "u",
+      "Up-slope: above the 50-day and the 200-day, 3 months up, rsi under 70."
+     ],
+     [
+      "g",
+      "Up-slope: growth, revenue up 10%+ year on year or next-FY EPS growth 15%+."
+     ],
+     [
+      "q",
+      "Up-slope: quality, FCF margin 10%+ and operating margin 15%+."
+     ],
+     [
+      "p",
+      "Up-slope: next-FY EPS estimate raised 3%+ over 3 months."
+     ],
+     [
+      "tier",
+      "Bounce: A = w f m s b, B = w f b plus m or s. Up-slope: A = g q p, B = g or q with p, C = the lane's floor only."
+     ],
+     [
+      "Families",
+      "The fam letters of the pick (see above)."
+     ],
+     [
+      "Hold",
+      "The planned holding period: days for an AI bounce, weeks to a month outside it."
+     ],
+     [
+      "Media check",
+      "The media protocol's read on the name (OUTSIDE): confirm, neutral or contra; contra delays the entry, never sizes it."
+     ],
+     [
+      "Tone",
+      "The media read: confirm, neutral or contra (OUTSIDE)."
+     ],
+     [
+      "What the media says",
+      "The dated outside headline or read, in brief (OUTSIDE)."
+     ],
+     [
+      "Effect",
+      "What the read changes: timing or grade only."
+     ],
+     [
+      "Short band",
+      "Short entry: the price zone, or the close that triggers the short (a failed bounce)."
+     ],
+     [
+      "Stop (close)",
+      "Short stop: a close above this price covers the short."
+     ],
+     [
+      "Cover",
+      "Short target: where the short is covered."
+     ]
+    ]
+   },
+   {
+    "group": "AI give-back study (ai_giveback_cells)",
+    "rows": [
+     [
+      "ai",
+      "AI: the AI cluster (the AI industries plus the named buildout and hyperscaler ids, as in ai_cluster_days); other: every other US $2B+ name."
+     ],
+     [
+      "day2",
+      "The next session after a +7% day: a = gave back 5% or more, b = gave back 0-5%, c = held or added."
+     ],
+     [
+      "fund",
+      "strong: FCF margin 10%+, 3-month EPS revisions 0 or up, net debt / EBITDA under 2; weak: FCF margin under 0 or revisions -2% or worse; mid: the rest."
+     ],
+     [
+      "day1_pct",
+      "Mean return on the +7% day, %."
+     ],
+     [
+      "day2_pct",
+      "Mean return on the next session (the give-back day), %."
+     ],
+     [
+      "fwd_7d",
+      "Mean raw return over the next 7 days from the give-back day's close, %."
+     ],
+     [
+      "med_7d",
+      "Median raw 7-day return, %."
+     ],
+     [
+      "xs_7d",
+      "Mean 7-day return less the median US $2B+ name that day, percentage points."
+     ],
+     [
+      "beat_7d",
+      "Share of rows that beat the median name over 7 days, %."
+     ],
+     [
+      "fwd_28d",
+      "Mean raw return over the next 28 days, %."
+     ],
+     [
+      "med_28d",
+      "Median raw 28-day return, %."
+     ],
+     [
+      "xs_28d",
+      "Mean 28-day return less the median US $2B+ name that day, percentage points."
+     ],
+     [
+      "beat_28d",
+      "Share of rows that beat the median name over 28 days, %."
+     ],
+     [
+      "p_up10_28d",
+      "Share of rows up 10% or more over 28 days, %."
+     ],
+     [
+      "p_dn10_28d",
+      "Share of rows down 10% or more over 28 days, %."
+     ]
+    ]
+   },
+   {
+    "group": "AI catalysts table",
+    "rows": [
+     [
+      "What the price holds (data)",
+      "What today's price already assumes, from the pack: P/E on year-1 EPS, the 17 Nov cycle run's exit P/E or EPS drop, or the event bracket (the share of a past event move the price still keeps)."
+     ],
+     [
+      "If it lands",
+      "The action if the catalyst comes out the good way (judgment; levels from the pack)."
+     ],
+     [
+      "If it fails",
+      "The action if it comes out the bad way (judgment; levels from the pack)."
+     ],
+     [
+      "HBM",
+      "High-bandwidth memory: stacked DRAM sold with AI accelerators (NASDAQ:MU, NASDAQ:SKHY)."
+     ],
+     [
+      "NAND",
+      "Flash memory used in solid-state drives (NASDAQ:SNDK)."
+     ]
+    ]
+   },
+   {
+    "group": "Rebound watch (ai_rebound_days, ai_rebound_cells, bounce_leaders, bounce_1123)",
+    "rows": [
+     [
+      "kind",
+      "The day's class on the AI group's store line: thrust 3%+ (the group up 3% or more), washout 3%+ down, deep and down (15%+ under its high and down 1.5%+)."
+     ],
+     [
+      "r",
+      "The AI group's cap-weighted move on that day (close to close between store files), %."
+     ],
+     [
+      "dd",
+      "The AI group's distance under its store high at that close, %."
+     ],
+     [
+      "r_5s",
+      "The AI group's move over the five store files up to that close, %."
+     ],
+     [
+      "m",
+      "The cap-weighted US $2B+ market's move that day, %."
+     ],
+     [
+      "mdd",
+      "The market's distance under its store high at that close, %."
+     ],
+     [
+      "nx_1s",
+      "The AI group's move from that close to the next session's close, %."
+     ],
+     [
+      "best_5s",
+      "The AI group's best close inside the next 5 sessions against that close, % (what a seller into the bounce could get)."
+     ],
+     [
+      "worst_5s",
+      "The AI group's worst close inside the next 5 sessions against that close, % (the further pain first)."
+     ],
+     [
+      "best_step_5s",
+      "The largest single-session AI group move inside the next 5 sessions, %."
+     ],
+     [
+      "mkt_nx_5s",
+      "The market's move over the next 5 sessions, %."
+     ],
+     [
+      "depth",
+      "Rebound cells: the AI group's distance under its store high at the close (a = 0-5% ... e = 20%+). Bounce leaders: the name's close vs its 52-week high the session before the thrust (a = 0-10% ... d = 40%+)."
+     ],
+     [
+      "day_move",
+      "The AI group's move that day (a = down 3%+, b = down 1-3%, c = flat, d = up 1-3%, e = up 3%+)."
+     ],
+     [
+      "med_5s",
+      "Median of nx_5s in the cell, %."
+     ],
+     [
+      "n_21s",
+      "Rows with a 21-session label (the rest are too recent)."
+     ],
+     [
+      "p_thrust_5s",
+      "Share of rows with a 3%+ AI group day inside the next 5 sessions, %."
+     ],
+     [
+      "p_up_5s",
+      "Share of rows with the AI group higher 5 sessions later, %."
+     ],
+     [
+      "p_dn5_5s",
+      "Share of rows whose worst close inside 5 sessions was 5%+ under the start, %."
+     ],
+     [
+      "which",
+      "last thrust = the newest AI group thrust day (23 Nov 2026); earlier thrusts = the five before it (31 Mar, 8 Apr, 15 Jun, 4 Aug, 21 Sep)."
+     ],
+     [
+      "beta_b",
+      "The name's 1-year beta bucket (a = under 1, b = 1-1.5, c = 1.5-2, d = 2+)."
+     ],
+     [
+      "cash",
+      "cash + = FCF margin above 0; cash burn = 0 or below."
+     ],
+     [
+      "xs_day1",
+      "Mean excess over the median US $2B+ name on the thrust day, pp."
+     ],
+     [
+      "xs_day2",
+      "Mean excess over the median name on the next session, pp."
+     ],
+     [
+      "p_day2_dn3",
+      "Share of names that fell 3% or more on the next session, %."
+     ],
+     [
+      "n_7d",
+      "Names with a 7-day label."
+     ],
+     [
+      "kept_pct",
+      "The two days compounded: thrust day then day 2, %."
+     ],
+     [
+      "gave_back_share",
+      "Day 2's loss as a share of the thrust day's gain, % (negative = it added)."
+     ],
+     [
+      "under_high_before",
+      "Close vs the 52-week high on the session before the thrust, %."
+     ],
+     [
+      "thrust_day",
+      "The thrust day the row is measured on."
+     ],
+     [
+      "Buy on a washout close",
+      "The entry: a limit inside the band at the close of an AI group washout day (judgment; band from the pack)."
+     ],
+     [
+      "Sell into",
+      "Where the bounce is sold: the first AI group thrust close or the band high, whichever comes first (judgment)."
+     ],
+     [
+      "Measured",
+      "The store cell behind the ticket (rebound tables on this tab)."
+     ],
+     [
+      "Episode",
+      "A past semiconductor drawdown (OUTSIDE)."
+     ],
+     [
+      "What turned it",
+      "What came before the low in that episode (OUTSIDE)."
+     ],
+     [
+      "Read for now",
+      "What the episode says about this one (judgment)."
+     ],
+     [
+      "Cash in play",
+      "The dollars the catalyst moves: buys and sells it triggers (judgment; sized by the starter and add advice)."
+     ],
+     [
+      "Cash after",
+      "Cash % of NAV after the stage, from the capital-plan runs or the plan's own arithmetic on them."
+     ],
+     [
+      "ai_ret",
+      "The AI group's cap-weighted move that day in ai_cluster_days (cap-weighted over the AI industries plus the named build-out and hyperscaler ids), %."
+     ],
+     [
+      "semi_ret",
+      "The semiconductor industry's cap-weighted move that day, %."
+     ],
+     [
+      "ai_adv_pct",
+      "Share of AI group names up that day, %."
+     ],
+     [
+      "ai_upvol_pct",
+      "Share of the AI group's volume traded in names up that day, %; under 10 = a capitulation close."
+     ],
+     [
+      "ai_dd_pct",
+      "The AI group's distance under its store high at that close (ai_cluster_days line), %."
+     ],
+     [
+      "cap_ret",
+      "The cap-weighted US $2B+ market's move that day, %."
+     ],
+     [
+      "mkt_upvol_pct",
+      "Share of the market's volume in names up that day, %."
+     ],
+     [
+      "scan_frac",
+      "Share of the US session the store file had seen (1 = a full session; under 1 = an intraday file, its breadth read part-way)."
+     ],
+     [
+      "nx_2s",
+      "The AI group's move from that close to the close 2 sessions later, %."
+     ],
+     [
+      "nx_3s",
+      "The AI group's move from that close to the close 3 sessions later, %."
+     ],
+     [
+      "nx_5s",
+      "The AI group's move from that close to the close 5 sessions later, %."
+     ],
+     [
+      "nx_10s",
+      "The AI group's move from that close to the close 10 sessions later, %."
+     ],
+     [
+      "nx_21s",
+      "The AI group's move from that close to the close 21 sessions later, %."
+     ],
+     [
+      "n_28d",
+      "Names with a 28-day label."
+     ]
+    ]
+   },
+   {
+    "group": "Progression and last month's calls (progression_*, month_calls*)",
+    "rows": [
+     [
+      "pattern",
+      "A progression pattern: legs joined by '&'; ':lo' / ':hi' = the bottom / top fifth of US $2B+ names that day, '<=x' a fixed edge. The letter orders the list."
+     ],
+     [
+      "test",
+      "The pattern as the anatomy tool reads it (tv_scan_cli.py anatomy --test)."
+     ],
+     [
+      "horizon",
+      "Days after the entry day over which the excess return is measured."
+     ],
+     [
+      "n_obs",
+      "Name-days in the pattern with a label at that horizon."
+     ],
+     [
+      "fx",
+      "Mean excess return over the median US $2B+ name, percentage points, over the horizon."
+     ],
+     [
+      "fx_h1",
+      "fx in the first half of the store's days."
+     ],
+     [
+      "fx_h2",
+      "fx in the second half of the store's days."
+     ],
+     [
+      "t_fx",
+      "t of fx on non-overlapping blocks of the horizon."
+     ],
+     [
+      "n_blocks",
+      "Non-overlapping blocks behind t_fx."
+     ],
+     [
+      "window_entry",
+      "The latest entry day whose label at that horizon exists (the most recent window)."
+     ],
+     [
+      "window_n",
+      "Names in the pattern on that latest entry day."
+     ],
+     [
+      "window_fx",
+      "Mean excess over the median name for that latest window: the regime check."
+     ],
+     [
+      "window_hit",
+      "Share of names in that latest window that beat the median name."
+     ],
+     [
+      "m_apr",
+      "14-day excess (pp) for entries in April 2026."
+     ],
+     [
+      "m_may",
+      "14-day excess (pp) for entries in May 2026."
+     ],
+     [
+      "m_jun",
+      "14-day excess (pp) for entries in June 2026."
+     ],
+     [
+      "m_jul",
+      "14-day excess (pp) for entries in July 2026."
+     ],
+     [
+      "m_aug",
+      "14-day excess (pp) for entries in August 2026."
+     ],
+     [
+      "m_sep",
+      "14-day excess (pp) for entries in September 2026."
+     ],
+     [
+      "m_oct",
+      "14-day excess (pp) for entries in October 2026."
+     ],
+     [
+      "m_nov",
+      "14-day excess (pp) for entries in November 2026 (partial: labels to the newest close)."
+     ],
+     [
+      "n_nov",
+      "Name-days behind m_nov."
+     ],
+     [
+      "kind",
+      "Call kind from the course text: buy new, buy queued, buy event, add, hold, hold no add, trim, derisk, exit, pass, wait, watch, short, short wait."
+     ],
+     [
+      "cls",
+      "Journal call class (recipe course_classes): buy, hold, exit, trim, pass, short, short_watch, watch."
+     ],
+     [
+      "sign",
+      "+1 the call wants the name to beat the median (bought / held); -1 it stood aside or sold; 0 no direction."
+     ],
+     [
+      "n",
+      "Calls (or name-days) in the row."
+     ],
+     [
+      "n_days",
+      "Distinct sessions behind the row."
+     ],
+     [
+      "days_now",
+      "Calendar days from the call to the newest close."
+     ],
+     [
+      "ret_now",
+      "Raw return from the call's scan price to the newest close, %."
+     ],
+     [
+      "fx_now",
+      "ret_now less the median store name over the same days, pp."
+     ],
+     [
+      "fx_now_med",
+      "Median fx_now of the row."
+     ],
+     [
+      "sfx_now",
+      "sign x fx_now: positive = the call was right against the median name."
+     ],
+     [
+      "right_now",
+      "Share of directional calls whose sfx_now is positive."
+     ],
+     [
+      "n_7d",
+      "Calls with a 7-day label."
+     ],
+     [
+      "fx_7d",
+      "Excess over the median name over the 7 days after the call, pp."
+     ],
+     [
+      "sfx_7d",
+      "sign x fx_7d."
+     ],
+     [
+      "right_7d",
+      "Share of directional calls whose sfx_7d is positive."
+     ],
+     [
+      "first_call",
+      "The first call of that class on the name inside the month."
+     ],
+     [
+      "px_entry",
+      "Scan price at the call (intraday when the scan ran in session)."
+     ],
+     [
+      "verdict",
+      "right / wrong when sfx_now is beyond +5 / -5 points, else flat. A reading, not a cutoff."
+     ],
+     [
+      "pre_chg",
+      "Premarket change against the last cash close, % (empty when the scan has no premarket print)."
+     ],
+     [
+      "pre_px",
+      "close x (1 + pre_chg): the premarket mark."
+     ],
+     [
+      "r_7d",
+      "Raw return over the last 7 calendar days, % (split-safe)."
+     ],
+     [
+      "xs_7d",
+      "r_7d less the median US $2B+ name, pp."
+     ],
+     [
+      "r_14d",
+      "Raw return over 14 calendar days, %."
+     ],
+     [
+      "xs_14d",
+      "r_14d less the median name, pp."
+     ],
+     [
+      "r_30d",
+      "Raw return over 30 calendar days, %."
+     ],
+     [
+      "xs_30d",
+      "r_30d less the median name, pp."
+     ],
+     [
+      "eps_rev_1m_then",
+      "1-month next-FY EPS estimate revision, %, as it stood 30 days ago."
+     ],
+     [
+      "eps_rev_1m",
+      "1-month next-FY EPS estimate revision now, %."
+     ],
+     [
+      "eps_rev_3m",
+      "3-month next-FY EPS estimate revision now, %."
+     ],
+     [
+      "rev_rev_1m",
+      "1-month next-FY revenue estimate revision now, %."
+     ],
+     [
+      "pt_rev_1m",
+      "1-month change of the average street target, %."
+     ],
+     [
+      "pt_up_then",
+      "Street target over the price 30 days ago, %."
+     ],
+     [
+      "pt_up",
+      "Street target over the price now, %."
+     ],
+     [
+      "hi_prox_then",
+      "Close against the 52-week high 30 days ago, %."
+     ],
+     [
+      "hi_prox",
+      "Close against the 52-week high now, %."
+     ],
+     [
+      "p_cons_m_then",
+      "Move-prediction monthly consensus score 30 days ago."
+     ],
+     [
+      "p_cons_m",
+      "Move-prediction monthly consensus score now."
+     ],
+     [
+      "path",
+      "Price against the median name over 30 days (lagging / leading) and the 1-month EPS revision (raised > +0.5%, cut < -0.5%, else flat). A reading, not a course."
+     ],
+     [
+      "Ticket",
+      "What the ticket was before this review (course from the day's judgment)."
+     ],
+     [
+      "Premarket",
+      "Premarket mark and change at the scan."
+     ],
+     [
+      "Progression (30d)",
+      "The name's 30-day path (path column) with its excess."
+     ],
+     [
+      "Month record",
+      "The last month's record of the cell the ticket sits in (journal class, lane month, progression pattern)."
+     ],
+     [
+      "Make / pass",
+      "MAKE = take the ticket on its trigger; PASS = stand aside; WAIT = keep the levels, no capital until the trigger."
+     ],
+     [
+      "Trigger and levels",
+      "The condition, band and kill the ticket uses."
+     ]
+    ]
+   },
+   {
+    "group": "Bounce replay and allocation (bounce_replay*, bounce_names, allocation, rebound_paths)",
+    "rows": [
+     [
+      "rule",
+      "The replayed rule: a = buy the AI group at a capitulation close (AI up-volume under 10% on a down day); b = buy the close of a thrust day (group +3%); c = buy the close of day 2 when a thrust is followed by a +1% day; d = short the close of day 2 when a thrust is followed by a down day."
+     ],
+     [
+      "depth",
+      "How far the AI group stood under its store high at the entry close: 0-5%, 5-15%, 15%+ ('all' = every depth)."
+     ],
+     [
+      "entry_day",
+      "The close the replayed trade enters at (one store file per session)."
+     ],
+     [
+      "state",
+      "done = the session after the entry is in the store; live = the entry is the newest close (or today) and today's session is still open, so it is left out of the summary."
+     ],
+     [
+      "dd_entry",
+      "The AI group's distance under its store high at the entry close, %."
+     ],
+     [
+      "r_1s",
+      "Return of the trade to the next session's close, % (a short is signed so a fall is a gain)."
+     ],
+     [
+      "med_1s",
+      "Median r_1s."
+     ],
+     [
+      "hit_1s",
+      "Share of trades with r_1s above zero, %."
+     ],
+     [
+      "n_1s",
+      "Trades with a next-session close."
+     ],
+     [
+      "r_first_up",
+      "Exit at the first close inside 5 sessions on which the group moved the trade's way (any gain), else at the 5th close; return %."
+     ],
+     [
+      "med_first_up",
+      "Median r_first_up."
+     ],
+     [
+      "hit_first_up",
+      "Share of trades with r_first_up above zero, %."
+     ],
+     [
+      "worst_first_up",
+      "Worst r_first_up in the row, %."
+     ],
+     [
+      "days_first_up",
+      "Sessions held to that exit (5 when no such close came)."
+     ],
+     [
+      "n_first_up",
+      "Trades with that exit known."
+     ],
+     [
+      "r_take2",
+      "Exit at the first close inside 5 sessions on which the group moved 2%+ the trade's way, else at the 5th close; return %."
+     ],
+     [
+      "med_take2",
+      "Median r_take2."
+     ],
+     [
+      "hit_take2",
+      "Share of trades with r_take2 above zero, %."
+     ],
+     [
+      "worst_take2",
+      "Worst r_take2, %."
+     ],
+     [
+      "days_take2",
+      "Sessions held to the r_take2 exit."
+     ],
+     [
+      "n_take2",
+      "Trades with that exit known."
+     ],
+     [
+      "r_event",
+      "Exit at the first thrust close inside 10 sessions (a short: at the first capitulation close), else at the 10th close; return %."
+     ],
+     [
+      "days_event",
+      "Sessions held to the r_event exit."
+     ],
+     [
+      "n_event",
+      "Trades with that exit known."
+     ],
+     [
+      "worst_event",
+      "Worst r_event, %."
+     ],
+     [
+      "n_5s",
+      "Trades (or the name's capitulation closes) with a 5th-session close in the store."
+     ],
+     [
+      "r_10s",
+      "Return to the 10th session's close, %."
+     ],
+     [
+      "n_10s",
+      "Trades with a 10th-session close."
+     ],
+     [
+      "r_21s",
+      "Return to the 21st session's close, %."
+     ],
+     [
+      "n_21s",
+      "Trades with a 21st-session close."
+     ],
+     [
+      "adverse_5s",
+      "The worst close against the trade inside the next 5 sessions, % (the drawdown sat through)."
+     ],
+     [
+      "worst_adverse_5s",
+      "The worst adverse_5s in the row, %."
+     ],
+     [
+      "n_fwd",
+      "Sessions after the entry in the store (up to 21)."
+     ],
+     [
+      "n_caps",
+      "Capitulation closes with the name's next session in the store (today's open session apart)."
+     ],
+     [
+      "cap_day",
+      "The name's mean move on those capitulation days, %."
+     ],
+     [
+      "next_1s",
+      "The name's mean move on the session after a capitulation close, %."
+     ],
+     [
+      "med_next",
+      "Median next-session move after a capitulation close, %."
+     ],
+     [
+      "hit_next",
+      "Share of those next sessions the name closed up, %."
+     ],
+     [
+      "grp_next_1s",
+      "The AI group's mean next-session move over the same capitulation closes, %."
+     ],
+     [
+      "vs_grp_next",
+      "next_1s less grp_next_1s: how much more (or less) the name bounces than the group, pp."
+     ],
+     [
+      "next_at_deepest",
+      "The name's next-session move after the deepest capitulation close in its rows (20 Nov), %."
+     ],
+     [
+      "today_so_far",
+      "The name's move in today's open session after the newest capitulation close, % (not in the means)."
+     ],
+     [
+      "split_any",
+      "1 = the name has a split in the store; its 5-session columns are left empty (closes are not split-adjusted there)."
+     ],
+     [
+      "src",
+      "named = one of the ids the focus book asked for; industry = a semiconductor / hardware name of $15B+ that came in by its industry."
+     ],
+     [
+      "Sleeve",
+      "Where a slice of the free cash can go (or come from), as one lane of the plan."
+     ],
+     [
+      "Record (this regime)",
+      "That sleeve's measured record on the store or the journal for entries since October, with n."
+     ],
+     [
+      "Names and levels",
+      "The names that qualify today, with band, kill or stop."
+     ],
+     [
+      "Trigger",
+      "The condition that releases the cash (or the short)."
+     ],
+     [
+      "Status now",
+      "Where the trigger stands at the latest scan."
+     ],
+     [
+      "Path",
+      "A way the AI selloff can end, named for its historical analog."
+     ],
+     [
+      "Analog",
+      "The past chip selloff that looked like it (OUTSIDE: timing and grade only)."
+     ],
+     [
+      "What it needs",
+      "The condition the analog needed to turn."
+     ],
+     [
+      "Signal to watch",
+      "The measured or dated signal that says this path is the one in play."
+     ],
+     [
+      "Capital",
+      "What the plan does with cash if this path plays out."
+     ]
+    ]
+   },
+   {
+    "group": "Intraday (today_path, ai_intraday*, names_now, drift_by_ind, reversal_names, washout_basket, chase_study, journal washout)",
+    "rows": [
+     [
+      "utc",
+      "The scan's start time, UTC (HHMM); 14:30 UTC is the 9:30 ET open in November."
+     ],
+     [
+      "phase",
+      "premarket (prior session) = the run came before the open, so its change fields still carry the prior session; session = during the cash session."
+     ],
+     [
+      "mkt_chg",
+      "Cap-weighted day change of every US $2B+ stock at that run, %."
+     ],
+     [
+      "mkt_from_open",
+      "Cap-weighted change from the session's open at that run, % (TradingView change_from_open)."
+     ],
+     [
+      "mkt_vs_vwap",
+      "Cap-weighted close against the session VWAP at that run, %."
+     ],
+     [
+      "mkt_adv_pct",
+      "Share of US $2B+ names up on the day at that run, %."
+     ],
+     [
+      "mkt_upvol_pct",
+      "Volume of the names up on the day as a share of all volume at that run, %."
+     ],
+     [
+      "ai_chg",
+      "Cap-weighted day change of the AI group (semis, hardware, power, data processing, the hyperscalers), %."
+     ],
+     [
+      "ai_gap",
+      "The AI group's cap-weighted opening gap against the prior close, %."
+     ],
+     [
+      "ai_from_open",
+      "The AI group's cap-weighted move from its open, %."
+     ],
+     [
+      "ai_o2c",
+      "The AI group's cap-weighted open-to-close move on that session, %: (1 + change) / (1 + gap) - 1 per name."
+     ],
+     [
+      "ai_vs_vwap",
+      "The AI group's cap-weighted close against VWAP, %."
+     ],
+     [
+      "ai_above_open_pct",
+      "Share of AI-group names trading over their own open, %."
+     ],
+     [
+      "ai_upvol_pct",
+      "Volume of the AI names up on the day as a share of the AI group's volume, % (under 10% on a down day = a capitulation close)."
+     ],
+     [
+      "semi_chg",
+      "Cap-weighted day change of semiconductors and chip equipment, %."
+     ],
+     [
+      "semi_from_open",
+      "Cap-weighted move of semiconductors and chip equipment from their open, %."
+     ],
+     [
+      "gap",
+      "Opening gap against the prior close, % (a group: cap-weighted mean)."
+     ],
+     [
+      "o2c",
+      "Open to close (or to the scan), %: (1 + change) / (1 + gap) - 1 (a group: cap-weighted mean)."
+     ],
+     [
+      "day_ret",
+      "The AI group's mean day move over the rows, %."
+     ],
+     [
+      "mkt_gap",
+      "The US $2B+ market's cap-weighted opening gap, %."
+     ],
+     [
+      "mkt_o2c",
+      "The US $2B+ market's cap-weighted open-to-close move, %."
+     ],
+     [
+      "mkt_r_1s",
+      "The cap-weighted US $2B+ market's mean move over the next session, %."
+     ],
+     [
+      "mkt_hit_1s",
+      "Share of those next sessions the market closed up, %."
+     ],
+     [
+      "mkt_r_5s",
+      "The market's mean move to the 5th session's close, %."
+     ],
+     [
+      "mkt_r_10s",
+      "The market's mean move to the 10th session's close, %."
+     ],
+     [
+      "hit_5s",
+      "Share of rows up at the 5th session's close, %."
+     ],
+     [
+      "ai_dd_pct",
+      "The AI group's distance under its store high at that close, %."
+     ],
+     [
+      "cap_ret",
+      "The cap-weighted US $2B+ market's day move, %."
+     ],
+     [
+      "mkt_dd_pct",
+      "The cap-weighted US $2B+ market's distance under its store high at that close, %."
+     ],
+     [
+      "day_type",
+      "The session by gap and open-to-close: gap down 1%+ then closed over / near / 1%+ under the open; gap up held or faded; flat open that ran or fell."
+     ],
+     [
+      "nx_1s",
+      "The AI group's move over the next session, %."
+     ],
+     [
+      "nx_2s",
+      "The AI group's move to the 2nd session's close, %."
+     ],
+     [
+      "nx_5s",
+      "The AI group's move to the 5th session's close, %."
+     ],
+     [
+      "nx_10s",
+      "The AI group's move to the 10th session's close, %."
+     ],
+     [
+      "nx_21s",
+      "The AI group's move to the 21st session's close, %."
+     ],
+     [
+      "best_5s",
+      "The AI group's best close inside the next 5 sessions against the entry close, %."
+     ],
+     [
+      "worst_5s",
+      "The AI group's worst close inside the next 5 sessions against the entry close, %."
+     ],
+     [
+      "mkt_nx_1s",
+      "The market's move over the next session, %."
+     ],
+     [
+      "mkt_nx_5s",
+      "The market's move to the 5th session's close, %."
+     ],
+     [
+      "grp",
+      "book = a Book line; ai = one of the named AI ids; named = a name the judgment rules on."
+     ],
+     [
+      "px_1030",
+      "Price at the session run nearest 15:30 UTC (10:30 ET)."
+     ],
+     [
+      "chg_1030",
+      "Day change at that 10:30 ET run, %."
+     ],
+     [
+      "px_now",
+      "Price at the newest session run."
+     ],
+     [
+      "chg_now",
+      "Day change at the newest session run, %."
+     ],
+     [
+      "since_1030",
+      "Move from the 10:30 ET run to the newest run, %."
+     ],
+     [
+      "from_open",
+      "Move from the session's open at the newest run, %."
+     ],
+     [
+      "tape_now",
+      "Where the price sits at the newest run: over or under the session's open and its VWAP."
+     ],
+     [
+      "first_target",
+      "The board's first target price (the nearest of the 50-day, street and value levels above the close)."
+     ],
+     [
+      "change_a_med",
+      "Industry median day change at the 10:30 ET run, %."
+     ],
+     [
+      "drift_med",
+      "Industry median move from the 10:30 ET run to the newest run, %."
+     ],
+     [
+      "drift_up_pct",
+      "Share of the industry's names that moved up from 10:30 ET to now, %."
+     ],
+     [
+      "change_b_med",
+      "Industry median day change at the newest run, %."
+     ],
+     [
+      "n_rev",
+      "AI gap-down reversal days (gap 1%+ down, closed over the open) with the name's next session in the store."
+     ],
+     [
+      "rev_day",
+      "The name's mean move on those reversal days, %."
+     ],
+     [
+      "lists",
+      "The movers lists the name sits on today with its rank (d5 = 5-day, day, w = week laggards)."
+     ],
+     [
+      "n_lists",
+      "How many of those laggard lists carry the name."
+     ],
+     [
+      "washout_use",
+      "basket = bounce class, no letter beyond price and 28-day decile 5+: a washout-close candidate; bounce, check letters / decile = bounce class with a letter or a low decile; continue down: no = the tape classes it as still falling."
+     ],
+     [
+      "day_chg",
+      "Day change at the pack's scan, %."
+     ],
+     [
+      "lft",
+      "Leftover: the larger of the street-target upside and the edge forward upside, %."
+     ],
+     [
+      "who",
+      "every covered name = every journal snapshot; buy / watch calls = only names the judgment had on a buy or watch course that day."
+     ],
+     [
+      "over_b",
+      "How far the close sat over the band top at the snapshot (a: 0-3%, b: 3-7%, c: 7-15%, d: 15%+)."
+     ],
+     [
+      "over_pct",
+      "Mean distance of the close over the band top at the snapshot, %."
+     ],
+     [
+      "fill_5s",
+      "Share of snapshots whose close came back to the band top within 5 sessions, % (closes only; intraday touches are not in the store)."
+     ],
+     [
+      "fill_10s",
+      "Share filled within 10 sessions, %."
+     ],
+     [
+      "fill_20s",
+      "Share filled within 20 sessions, % (snapshots with 20 sessions ahead only)."
+     ],
+     [
+      "chase_10s",
+      "Buying at the snapshot close: mean return to the 10th session's close, %."
+     ],
+     [
+      "wait_10s",
+      "Waiting for the band: bought at the band top if a close reached it within 10 sessions (marked at the 10th close), else 0 (cash); mean %."
+     ],
+     [
+      "split_10s",
+      "Half at the snapshot close, half at the band top on a fill: mean return over 10 sessions, %."
+     ],
+     [
+      "median_name_10s",
+      "The median US $2B+ name's chained move over the same 10 sessions, %."
+     ],
+     [
+      "chase_20s",
+      "Buying at the snapshot close: mean return to the 20th session's close, %."
+     ],
+     [
+      "wait_20s",
+      "Waiting for the band within 20 sessions (0 if never filled): mean return to the 20th close, %."
+     ],
+     [
+      "split_20s",
+      "Half now, half at the band: mean return over 20 sessions, %."
+     ],
+     [
+      "chase_fx_20s",
+      "chase_20s less the median name's move over the same 20 sessions, pp."
+     ],
+     [
+      "chase_hit_20s",
+      "Share of snapshots up 20 sessions after the close, %."
+     ],
+     [
+      "median_name_20s",
+      "The median US $2B+ name's chained move over the same 20 sessions, %."
+     ],
+     [
+      "n_20s",
+      "Snapshots with a 20th-session close in the store."
+     ],
+     [
+      "study",
+      "The journal study: the call class or list crossed with the session's breadth bucket."
+     ],
+     [
+      "cell",
+      "The study's cell: class or list | breadth bucket of the session."
+     ],
+     [
+      "n_days",
+      "Sessions in the cell."
+     ],
+     [
+      "n_7d",
+      "Rows with a 7-day label."
+     ],
+     [
+      "ret_7d_mean",
+      "Mean raw return over the next 7 days, %."
+     ],
+     [
+      "fx_7d_mean",
+      "Mean excess over the median store name over the next 7 days, pp."
+     ],
+     [
+      "fx_7d_med",
+      "Median excess over 7 days, pp."
+     ],
+     [
+      "fx_7d_hit",
+      "Share of rows beating the median store name over 7 days (0-1)."
+     ],
+     [
+      "Signal",
+      "A reading on today's tape that could move capital."
+     ],
+     [
+      "Record (store / journal)",
+      "What that reading led to before, on the panel store or the decision journal, with n."
+     ],
+     [
+      "Live now",
+      "Whether the reading is live at the newest scan, with its value."
+     ],
+     [
+      "Action",
+      "What the plan does with it (judgment)."
+     ],
+     [
+      "Exit / stop",
+      "The planned exit or stop on a close."
+     ]
+    ]
+   },
+   {
+    "group": "Upside lanes (metric_lab, metric_lab_months, qv_live, metric_ranks, tickets)",
+    "rows": [
+     [
+      "Side",
+      "LONG or SHORT: which lane the ticket comes from."
+     ],
+     [
+      "Lane",
+      "The measured lane the name sits in today (qv_live lane)."
+     ],
+     [
+      "Kill / stop",
+      "Long: the close that ends the entry. Short: the close that stops the short out."
+     ],
+     [
+      "Up / risk",
+      "Up % to the first target divided by risk % to the kill or stop, from the entry: one lane's payoff order, never summed with another read."
+     ],
+     [
+      "When",
+      "The session the ticket is placed: today's close, the queue day or the event it waits for."
+     ],
+     [
+      "side",
+      "base = every name or every name by depth; long = a top-quintile lane; short = a bottom-quintile lane."
+     ],
+     [
+      "bucket",
+      "The rows measured: how many of the three scores (p_dvc, p_recov, fcf_yield) put the name in its day's top (or bottom) quintile, and its depth under the 52-week high."
+     ],
+     [
+      "n_obs",
+      "Name-days measured."
+     ],
+     [
+      "n_days",
+      "Store days measured (the scores exist from June 2026)."
+     ],
+     [
+      "n_names",
+      "Distinct names in the rows."
+     ],
+     [
+      "r_28d",
+      "Mean raw return over the next 28 days, %."
+     ],
+     [
+      "med_28d",
+      "Median raw return over the next 28 days, %."
+     ],
+     [
+      "x_28d",
+      "Mean return over 28 days minus the same day's median US $2B+ name, pp."
+     ],
+     [
+      "hit_28d",
+      "Share of rows that beat the same day's median name over 28 days."
+     ],
+     [
+      "vs_cash_28d",
+      "r_28d minus cash at 4.75% a year (0.36% per 28 days), pp."
+     ],
+     [
+      "r_56d",
+      "Mean raw return over the next 56 days, %."
+     ],
+     [
+      "med_56d",
+      "Median raw return over the next 56 days, %."
+     ],
+     [
+      "x_56d",
+      "Mean 56-day return minus the same day's median name, pp."
+     ],
+     [
+      "n_56d",
+      "Rows with a 56-day label."
+     ],
+     [
+      "p_up20_56d",
+      "Share of rows up 20% or more within 56 days (at the 56-day close)."
+     ],
+     [
+      "p_dn20_56d",
+      "Share of rows down 20% or more at the 56-day close."
+     ],
+     [
+      "q10_56d",
+      "10th percentile of the 56-day raw return, % (the bad case)."
+     ],
+     [
+      "q90_56d",
+      "90th percentile of the 56-day raw return, % (the good case)."
+     ],
+     [
+      "vs_cash_56d",
+      "r_56d minus cash at 4.75% a year (0.73% per 56 days), pp."
+     ],
+     [
+      "r_91d",
+      "Mean raw return over the next 91 days, % (labels to August only: thin)."
+     ],
+     [
+      "x_91d",
+      "Mean 91-day return minus the same day's median name, pp."
+     ],
+     [
+      "n_91d",
+      "Rows with a 91-day label."
+     ],
+     [
+      "p_up25_91d",
+      "Share of rows up 25% or more at the 91-day close."
+     ],
+     [
+      "p_dn25_91d",
+      "Share of rows down 25% or more at the 91-day close."
+     ],
+     [
+      "vs_cash_91d",
+      "r_91d minus cash at 4.75% a year (1.18% per 91 days), pp."
+     ],
+     [
+      "mkt_28d",
+      "The median US $2B+ name's raw 28-day return on the same days, %."
+     ],
+     [
+      "mkt_56d",
+      "The median name's raw 56-day return on the same days, %."
+     ],
+     [
+      "mkt_91d",
+      "The median name's raw 91-day return on the same days, %."
+     ],
+     [
+      "month",
+      "Calendar month of the start day; 'all' every day; 'market down / up 28d' splits days by the median name's next 28 days."
+     ],
+     [
+      "top_28d",
+      "Mean raw 28-day return of names in the top quintile on 2+ of the three, %."
+     ],
+     [
+      "deep_28d",
+      "The same, only names 30%+ under their 52-week high, %."
+     ],
+     [
+      "bot_28d",
+      "Mean raw 28-day return of names in the bottom quintile on 2+ of the three, %."
+     ],
+     [
+      "bot3_28d",
+      "Mean raw 28-day return of names in the bottom quintile on all three, %."
+     ],
+     [
+      "ls_28d",
+      "top_28d minus bot_28d: a long-short pair of the two lanes, pp per 28 days."
+     ],
+     [
+      "ls_deep_28d",
+      "deep_28d minus bot3_28d: long the deep lane, short the bottom-3 lane, pp per 28 days."
+     ],
+     [
+      "top_x_28d",
+      "top_28d minus the median name, pp."
+     ],
+     [
+      "deep_x_28d",
+      "deep_28d minus the median name, pp."
+     ],
+     [
+      "short_raw_28d",
+      "What a short of the bottom 2+ lane made over 28 days (minus its raw return), %."
+     ],
+     [
+      "short3_raw_28d",
+      "What a short of the bottom-3 lane made over 28 days, %."
+     ],
+     [
+      "top_56d",
+      "Top 2+ lane mean raw 56-day return, %."
+     ],
+     [
+      "deep_56d",
+      "Deep lane mean raw 56-day return, %."
+     ],
+     [
+      "bot_56d",
+      "Bottom 2+ lane mean raw 56-day return, %."
+     ],
+     [
+      "bot3_56d",
+      "Bottom-3 lane mean raw 56-day return, %."
+     ],
+     [
+      "ls_56d",
+      "top_56d minus bot_56d, pp per 56 days."
+     ],
+     [
+      "n_days_56d",
+      "Days with a 56-day label in the row."
+     ],
+     [
+      "lane",
+      "LONG_DEEP_QV, LONG_MID_QV, QV_NEAR_HIGH, SHORT_BOTTOM_3, SHORT_BOTTOM_2 (qv_live; rules in the SQL, no score)."
+     ],
+     [
+      "LONG_DEEP_QV",
+      "Top quintile on 2+ of p_dvc, p_recov and fcf_yield today, 30%+ under the 52-week high: the long lane."
+     ],
+     [
+      "LONG_MID_QV",
+      "Top quintile on 2+ of the three, 15-30% under the high."
+     ],
+     [
+      "QV_NEAR_HIGH",
+      "Top quintile on 2+ of the three, under 15% from the high: the defensive lane that did not beat cash on the store."
+     ],
+     [
+      "SHORT_BOTTOM_3",
+      "Bottom quintile on all three today: the short lane."
+     ],
+     [
+      "SHORT_BOTTOM_2",
+      "Bottom quintile on two of the three."
+     ],
+     [
+      "ai",
+      "ai = in the AI cluster (its industries plus NASDAQ:MSFT, GOOGL, GOOG, AMZN, META and NYSE:ORCL); counts toward the 25% NAV cap."
+     ],
+     [
+      "n_top",
+      "How many of p_dvc, p_recov, fcf_yield put the name in today's top quintile (US $2B+): a count, not a score."
+     ],
+     [
+      "n_bot",
+      "How many of the three put the name in today's bottom quintile."
+     ],
+     [
+      "q_dvc",
+      "Today's quintile of p_dvc (durable value compounder weeks score; 5 = top). Measured STRONG at 56 days: top +2.71 pp, bottom -4.93 pp vs the median."
+     ],
+     [
+      "q_recov",
+      "Today's quintile of p_recov (value recovery weeks score; 5 = top). Measured CONSISTENT at 56 days."
+     ],
+     [
+      "q_fcf",
+      "Today's quintile of fcf_yield (FCF / market cap; 5 = top). Measured positive at 28 and 56 days (banks' FCF is not meaningful)."
+     ],
+     [
+      "depth",
+      "Depth under the 52-week high on the store row: near <15%, mid 15-30%, deep 30%+."
+     ],
+     [
+      "dd_pct",
+      "Close against the 52-week high on the store, %."
+     ],
+     [
+      "risk_pct",
+      "Close down to the bounce kill, %."
+     ],
+     [
+      "up_half_pct",
+      "Rise from the close to half-way back to the 52-week high, %."
+     ],
+     [
+      "fcf_yield",
+      "Free cash flow / market cap, % (store row)."
+     ],
+     [
+      "metric",
+      "The ranked metric and whether it paid on the store (signal-lab verdict); each metric is its own order."
+     ],
+     [
+      "rk",
+      "Rank inside that metric (1 = highest)."
+     ],
+     [
+      "value",
+      "The metric's value for the name."
+     ],
+     [
+      "p_dvc",
+      "Durable value compounder weeks score (move-prediction), today's value."
+     ],
+     [
+      "p_recov",
+      "Value recovery weeks score (move-prediction), today's value."
+     ],
+     [
+      "up_band_pct",
+      "Rise from the bounce band top to the first target, %."
+     ],
+     [
+      "risk_band_pct",
+      "Fall from the bounce band top to the bounce kill, %."
+     ],
+     [
+      "to_hi52_pct",
+      "Rise from the close to the 52-week high, %."
+     ]
+    ]
+   },
+   {
+    "group": "Global (global_tape, global_qv_lab, global_drop_lab, global_levels, tickets)",
+    "rows": [
+     [
+      "Market",
+      "The listing the ticket trades on (Europe live today; Korea / Taiwan locally next on Fri 27; US-listed ADRs on the Fri half day)."
+     ],
+     [
+      "Stop",
+      "The close that ends the ticket (long: under; short: over)."
+     ],
+     [
+      "region",
+      "Korea, Japan, Taiwan, China/HK, India, Europe (EU, UK, Switzerland, Nordics), US, US ADR (a US listing of a foreign name), Other; Asia (all) pools the five Asian markets."
+     ],
+     [
+      "n_2b",
+      "Primary-listed stocks at $2B+ market cap (USD) in the region on today's scan."
+     ],
+     [
+      "cw_today",
+      "Market-cap-weighted day change, % (Asia: the close; Europe: intraday at the scan time; US: 25 Nov close)."
+     ],
+     [
+      "med_today",
+      "Median day change of the region's $2B+ names, %."
+     ],
+     [
+      "pct_up",
+      "Share of the region's $2B+ names up on the day, %."
+     ],
+     [
+      "ai_hw_today",
+      "Cap-weighted day change of the region's AI hardware industries (semiconductors, components, production equipment, computer hardware, data processing), %."
+     ],
+     [
+      "cw_week",
+      "Cap-weighted one-week change (TradingView Perf.W), %."
+     ],
+     [
+      "cw_1m",
+      "Cap-weighted one-month change, %."
+     ],
+     [
+      "cw_3m",
+      "Cap-weighted three-month change, %."
+     ],
+     [
+      "med_dd_pct",
+      "Median $2B+ name's close against its 52-week high, %."
+     ],
+     [
+      "pct_above_50d",
+      "Share of the region's $2B+ names closing above their 50-day average, %."
+     ],
+     [
+      "leaders_20b",
+      "The day's four biggest gainers among the region's $20B+ names, with %."
+     ],
+     [
+      "laggards_20b",
+      "The day's three biggest losers among the region's $20B+ names, with %."
+     ],
+     [
+      "run_ts",
+      "The all-fields run (UTC, YYYYMMDD_HHMM) the row comes from."
+     ],
+     [
+      "r_7d",
+      "Mean raw return over the next 7 days (first file 7-12 days later), %."
+     ],
+     [
+      "x_7d",
+      "Mean 7-day return minus the same day's median name in the region, pp."
+     ],
+     [
+      "p_up20_28d",
+      "Share of rows up 20% or more at the 28-day close."
+     ],
+     [
+      "p_dn20_28d",
+      "Share of rows down 20% or more at the 28-day close."
+     ],
+     [
+      "q10_28d",
+      "10th percentile of the 28-day raw return, %."
+     ],
+     [
+      "q90_28d",
+      "90th percentile of the 28-day raw return, %."
+     ],
+     [
+      "level",
+      "region = the market's cap-weighted basket after its own day; name = single $5B+ names after their own day."
+     ],
+     [
+      "n_events",
+      "Region rows: days in the bucket. Name rows: name-days in the bucket."
+     ],
+     [
+      "day_move",
+      "Mean cap-weighted move of the region on the event day, %."
+     ],
+     [
+      "r_1",
+      "Mean return to the next scan day (about the next session), % (region rows cap-weighted)."
+     ],
+     [
+      "r_7",
+      "Mean return over the next 7 days, %."
+     ],
+     [
+      "r_28",
+      "Mean return over the next 28 days, %."
+     ],
+     [
+      "up_1",
+      "Share of events with a positive next-session return."
+     ],
+     [
+      "up_7",
+      "Share of events positive after 7 days."
+     ],
+     [
+      "up_28",
+      "Share of events positive after 28 days."
+     ],
+     [
+      "x_1",
+      "Name rows: next-session return minus the region's median name, pp."
+     ],
+     [
+      "x_7",
+      "Name rows: 7-day return minus the region's median name, pp."
+     ],
+     [
+      "x_28",
+      "Name rows: 28-day return minus the region's median name, pp."
+     ],
+     [
+      "dates",
+      "The region's -3% days (month-day and move, %)."
+     ],
+     [
+      "company",
+      "Company name (TradingView description)."
+     ],
+     [
+      "chg_today",
+      "Day change on today's scan, % (Asia close, Europe intraday, US 25 Nov)."
+     ],
+     [
+      "perf_w",
+      "One-week change, %."
+     ],
+     [
+      "perf_1m",
+      "One-month change, %."
+     ],
+     [
+      "perf_3m",
+      "Three-month change, %."
+     ],
+     [
+      "q_ey",
+      "Quintile of earnings yield (100 / P/E) inside the region group (US, Europe, Asia) today; 5 = cheapest."
+     ],
+     [
+      "q_roe",
+      "Quintile of return on equity inside the region group today; 5 = highest."
+     ],
+     [
+      "pe",
+      "P/E on trailing EPS (TradingView)."
+     ],
+     [
+      "roe",
+      "Return on equity, %."
+     ],
+     [
+      "div_yield",
+      "Dividend yield, %."
+     ],
+     [
+      "nd_ebitda",
+      "Net debt / EBITDA (last quarter)."
+     ],
+     [
+      "next_earn",
+      "Next earnings date (TradingView)."
+     ],
+     [
+      "sma_role",
+      "entry_book: stop_below = the 50-day sits under the close (the band is a pull-back to it); reclaim = the 50-day is overhead (the band is a close back through it, not a buy at the mark)."
+     ],
+     [
+      "entry_low",
+      "entry_book band low in the quote currency."
+     ],
+     [
+      "entry_high",
+      "entry_book band high in the quote currency."
+     ],
+     [
+      "kill_px",
+      "entry_book kill in the quote currency: a close under it ends that entry."
+     ],
+     [
+      "US",
+      "Region: US primary listings on NASDAQ, NYSE and AMEX (the store's home market)."
+     ],
+     [
+      "UK",
+      "Region: London-listed primary shares (LSE)."
+     ]
+    ]
+   },
+   {
+    "group": "AI trade and add pricing (ai_universe, ai_add_pricing, ai_levels, ai_thrust_cells, add_pricing)",
+    "rows": [
+     [
+      "layer",
+      "AI layer of the name (ai_universe scan): memory_storage, compute_chips, foundry_packaging, semicap, network_optics, servers_hardware, power_infra, power_gen, neocloud, hyperscaler, dc_reit, ai_software; other_ai_hw = another name in an AI hardware industry."
+     ],
+     [
+      "memory_storage",
+      "layer: DRAM / NAND / disk makers (MU, SNDK, WDC, STX ...)."
+     ],
+     [
+      "compute_chips",
+      "layer: accelerators, CPUs and analog / mixed-signal chips (NVDA, AVGO, AMD, ARM, MRVL ...)."
+     ],
+     [
+      "foundry_packaging",
+      "layer: foundries and packaging (TSM, GFS, AMKR ...)."
+     ],
+     [
+      "semicap",
+      "layer: wafer-fab and test equipment (ASML, AMAT, LRCX, KLAC, TER ...)."
+     ],
+     [
+      "network_optics",
+      "layer: data-center networking, connectivity and optics (ANET, CRDO, ALAB, CIEN, COHR, LITE ...)."
+     ],
+     [
+      "servers_hardware",
+      "layer: servers, ODMs, connectors and components (DELL, HPE, SMCI, JBL, APH ...)."
+     ],
+     [
+      "power_infra",
+      "layer: power and cooling equipment and contractors for data centers (VRT, ETN, GEV, PWR ...)."
+     ],
+     [
+      "power_gen",
+      "layer: power generators and utilities (CEG, VST, TLN, NRG ...)."
+     ],
+     [
+      "neocloud",
+      "layer: GPU clouds and hosting (CRWV, NBIS, IREN ...)."
+     ],
+     [
+      "hyperscaler",
+      "layer: cloud platforms buying the capex (MSFT, GOOGL, AMZN, META, ORCL ...)."
+     ],
+     [
+      "dc_reit",
+      "layer: data-center REITs (EQIX, DLR, IRM)."
+     ],
+     [
+      "ai_software",
+      "layer: software and internet names sold as AI adopters (PLTR, NOW, CRM, SNOW, APP, RDDT ...)."
+     ],
+     [
+      "other_ai_hw",
+      "layer: another $5B+ name in an AI hardware industry (semiconductors, components, peripherals, communications)."
+     ],
+     [
+      "street_up_pct",
+      "Street 12-month target over entry_px, %."
+     ],
+     [
+      "fair_up_pct",
+      "Forward-value base fair value (fv_base_px) over entry_px, %."
+     ],
+     [
+      "street_payoff",
+      "street_up_pct / risk_pct. Its own order; a tight kill (risk_pct under about 3%) inflates it."
+     ],
+     [
+      "month_payoff",
+      "month_up_pct / risk_pct."
+     ],
+     [
+      "pe_fwd_cy",
+      "Forward P/E used by the cycle scenarios."
+     ],
+     [
+      "drop_in_k0",
+      "Cycle scenarios: the EPS drop from the street's year 1 that today's price already pays for with no more boom years, %; above 100 = priced for a bust."
+     ],
+     [
+      "drop_in_k1",
+      "Cycle scenarios: the same with one more boom year first, %."
+     ],
+     [
+      "pe_need_k0_d50",
+      "Cycle scenarios: the through-cycle exit P/E the price needs if EPS falls 50% at once; high = priced for the boom to continue."
+     ],
+     [
+      "held",
+      "True = a Book line (shares and average from the holdings scan); False = priced as a new line."
+     ],
+     [
+      "ccy",
+      "The line's quote currency."
+     ],
+     [
+      "live_px",
+      "Premarket price where it was refreshed this session (premarket_book pre_px; empty when the premarket change repeats an older session)."
+     ],
+     [
+      "live_vs_close_pct",
+      "live_px over the close, %."
+     ],
+     [
+      "avg_px",
+      "Average cost per share in the quote currency."
+     ],
+     [
+      "be_from_close_pct",
+      "Rise from the close back to the average cost, %."
+     ],
+     [
+      "band_level",
+      "Which level is the band price: bounce_high (buy-in-red band top) or entry_high (50-day band top)."
+     ],
+     [
+      "band_px",
+      "The band price used for the band columns (the first of the recipe's band levels present)."
+     ],
+     [
+      "band_vs_close_pct",
+      "band_px over the close, %; negative = the band is under the price."
+     ],
+     [
+      "kill",
+      "The first kill under the close (bounce_kill, else kill_px) used for the risk columns."
+     ],
+     [
+      "line_kill_usd",
+      "The Book line's loss from the close to the kill, USD (negative)."
+     ],
+     [
+      "street_px",
+      "Street 12-month target in the quote currency (on a non-USD line rebuilt from pt_up on the quote close)."
+     ],
+     [
+      "fair_px",
+      "Forward-value base fair value in the quote currency (empty without a value run row)."
+     ],
+     [
+      "peer_px",
+      "Peer-fit price (industry ridge fit on growth and quality); a cyclical at peak EPS reads high."
+     ],
+     [
+      "first_px",
+      "Entry book first target: the nearest structure level above the band (often the 50-day)."
+     ],
+     [
+      "ret_street_pct",
+      "The line's return at street_px as it stands (on the average cost), %."
+     ],
+     [
+      "ret_fair_pct",
+      "The line's return at fair_px as it stands, %."
+     ],
+     [
+      "ret_first_pct",
+      "The line's return at first_px as it stands, %."
+     ],
+     [
+      "up_street_pct",
+      "A new dollar's upside from the close to street_px, %."
+     ],
+     [
+      "up_street_band_pct",
+      "A new dollar's upside from band_px to street_px, %."
+     ],
+     [
+      "up_fair_band_pct",
+      "A new dollar's upside from band_px to fair_px, %."
+     ],
+     [
+      "up_peer_band_pct",
+      "A new dollar's upside from band_px to peer_px, %."
+     ],
+     [
+      "up_first_band_pct",
+      "A new dollar's upside from band_px to first_px, %."
+     ],
+     [
+      "add_be_street_usd",
+      "USD to add at the close after which street_px breaks the whole line even; 0 = already does; empty = out of reach at that price or not held. Pattern add_<hurdle>_<target>[_band]_usd."
+     ],
+     [
+      "add_cash_street_usd",
+      "USD to add at the close after which street_px returns the cash rate (4.75%) on the whole line."
+     ],
+     [
+      "add_r10_street_usd",
+      "USD to add at the close after which street_px returns +10% on the whole line."
+     ],
+     [
+      "add_r10_street_band_usd",
+      "The same bought at band_px."
+     ],
+     [
+      "add_be_fair_usd",
+      "USD to add at the close after which fair_px breaks the line even."
+     ],
+     [
+      "add_cash_fair_usd",
+      "USD to add at the close after which fair_px returns the cash rate on the line."
+     ],
+     [
+      "add_be_first_usd",
+      "USD to add at the close after which first_px breaks the line even."
+     ],
+     [
+      "add_cash_first_usd",
+      "USD to add at the close after which first_px returns the cash rate on the line."
+     ],
+     [
+      "add_r10_first_usd",
+      "USD to add at the close after which first_px returns +10% on the line."
+     ],
+     [
+      "add_r10_first_band_usd",
+      "The same bought at band_px."
+     ],
+     [
+      "risk_cap_0p5_usd",
+      "Largest add at the close whose own loss at the kill is 0.5% of NAV, USD."
+     ],
+     [
+      "risk_cap_1_usd",
+      "Largest add at the close whose own loss at the kill is 1% of NAV, USD."
+     ],
+     [
+      "risk_cap_0p5_band_usd",
+      "Largest add at band_px whose own loss at the kill is 0.5% of NAV, USD."
+     ],
+     [
+      "risk_cap_1_band_usd",
+      "Largest add at band_px whose own loss at the kill is 1% of NAV, USD."
+     ],
+     [
+      "target",
+      "Which target the solve row prices: street, fair, peer or first."
+     ],
+     [
+      "target_px",
+      "That target's price in the quote currency."
+     ],
+     [
+      "entry",
+      "Where the add is bought: close, live_px, bounce_high or bounce_low."
+     ],
+     [
+      "entry_px",
+      "That buy price (ai_universe: the lower of the close and the band top)."
+     ],
+     [
+      "hurdle",
+      "be = break even, cash = the cash rate 4.75%, r10 = +10%, on the whole line at the target."
+     ],
+     [
+      "be",
+      "hurdle: break even at the target."
+     ],
+     [
+      "cash",
+      "hurdle: the brokerage cash rate (4.75%) at the target."
+     ],
+     [
+      "r10",
+      "hurdle: +10% on the whole line at the target."
+     ],
+     [
+      "hurdle_pct",
+      "The return the solve asks of the whole line at the target, %."
+     ],
+     [
+      "status",
+      "SOLVED (the add below), NO_ADD_NEEDED (the line already earns it), OUT_OF_REACH (a new dollar at that price does not earn it at the target, so no add size gets there), NEW_LINE (nothing held)."
+     ],
+     [
+      "SOLVED",
+      "status: the add that makes the target return the hurdle on the whole line."
+     ],
+     [
+      "NO_ADD_NEEDED",
+      "status: the line already earns the hurdle at the target."
+     ],
+     [
+      "OUT_OF_REACH",
+      "status: the target is not above the buy price by the hurdle; no add at that price gets the line there."
+     ],
+     [
+      "NEW_LINE",
+      "status: nothing held; the add's own upside is the line's return."
+     ],
+     [
+      "add_usd",
+      "USD to add (solve) or the fixed add size (sizes)."
+     ],
+     [
+      "add_shares",
+      "Shares bought by the add."
+     ],
+     [
+      "new_avg",
+      "Average cost after the add, quote currency."
+     ],
+     [
+      "add_up_pct",
+      "The add's own upside from its buy price to the target, %."
+     ],
+     [
+      "add_nav_pct",
+      "The add as % of NAV."
+     ],
+     [
+      "add_kill_usd",
+      "The add's own loss at the kill, USD."
+     ],
+     [
+      "line_ret_after_pct",
+      "The whole line's return at the target after the add, %."
+     ],
+     [
+      "avg_cut_pct",
+      "How far the add cuts the average cost, %."
+     ],
+     [
+      "be_from_entry_pct",
+      "Rise from the buy price back to the new average, %."
+     ],
+     [
+      "ret_street_after_pct",
+      "The line's return at street_px after the add, %."
+     ],
+     [
+      "ret_fair_after_pct",
+      "The line's return at fair_px after the add, %."
+     ],
+     [
+      "ret_first_after_pct",
+      "The line's return at first_px after the add, %."
+     ],
+     [
+      "ret_peer_after_pct",
+      "The line's return at peer_px after the add, %."
+     ],
+     [
+      "bounce_kill_pct",
+      "Kill under the bounce band, % from the band."
+     ],
+     [
+      "rr_bounce",
+      "Safety band: upside from the band top to the first target over the risk to the bounce kill."
+     ],
+     [
+      "add_trigger_low",
+      "Confirmation add: the 50-day reclaim band low."
+     ],
+     [
+      "add_trigger_high",
+      "Confirmation add: the 50-day reclaim band high."
+     ],
+     [
+      "trim_zone",
+      "Trim zone price (street or structure)."
+     ],
+     [
+      "trim_zone_state",
+      "Where the close sits against the trim zone."
+     ],
+     [
+      "pe_nfy_seat",
+      "Where today's next-FY P/E sits in its own window, 0 = cheapest, 100 = richest."
+     ],
+     [
+      "derate_pct",
+      "Price change minus the next-FY EPS change over the window: negative = the price fell behind its estimates (de-rating)."
+     ],
+     [
+      "eps_fc_pct",
+      "Next-FY EPS estimate change over the window, %."
+     ],
+     [
+      "split",
+      "Thrust cells: the split the cell belongs to (distance to the high, fundamentals, the thrust-day move, fundamentals x move)."
+     ],
+     [
+      "cell",
+      "Thrust cells: the cell inside the split."
+     ],
+     [
+      "fwd_7d",
+      "Mean 7-day forward return, %."
+     ],
+     [
+      "xs_7d",
+      "Mean 7-day return minus the median name, pp."
+     ],
+     [
+      "beat_7d",
+      "Share beating the median name over 7 days, %."
+     ],
+     [
+      "n_28",
+      "Rows with a 28-day label."
+     ],
+     [
+      "fwd_28d",
+      "Mean 28-day forward return, %."
+     ],
+     [
+      "med_28d",
+      "Median 28-day forward return, %."
+     ],
+     [
+      "xs_28d",
+      "Mean 28-day return minus the median name, pp."
+     ],
+     [
+      "beat_28d",
+      "Share beating the median name over 28 days, %."
+     ],
+     [
+      "p_up10_28d",
+      "Share up 10% or more at 28 days, %."
+     ],
+     [
+      "p_dn10_28d",
+      "Share down 10% or more at 28 days, %."
+     ],
+     [
+      "day_move",
+      "Mean move on the event day, %."
+     ],
+     [
+      "Entry (limit)",
+      "AI tickets: the limit price(s) for each half; never the mark on a gap."
+     ],
+     [
+      "Fair (ours)",
+      "Our forward-value base fair value (fv_base_px); it fades growth and margins toward the industry, so it reads low on dominant names."
+     ],
+     [
+      "Up % street from entry",
+      "Street 12-month target over the entry (the band top for resting orders), %."
+     ],
+     [
+      "Risk % to kill",
+      "Distance from the entry down to the kill on a close, %."
+     ],
+     [
+      "May allocate (1% NAV at kill)",
+      "Largest position whose loss at the kill is 1% of NAV (risk_cap_1_band_usd, or at the close where stated): the risk budget over the distance to the kill."
+     ],
+     [
+      "When / catalyst",
+      "When the ticket is live, or the dated catalyst it waits for (print, FOMC)."
+     ],
+     [
+      "Line at street",
+      "The Book line's return at the street target as it stands (ret_street_pct)."
+     ],
+     [
+      "Add for break-even / cash / +10% at street (close · band)",
+      "add_be / add_cash / add_r10 _street_usd at the close, then at the band: the USD add after which the street target returns that hurdle on the whole line."
+     ],
+     [
+      "Add for +10% at the first target (close · band)",
+      "add_r10_first_usd at the close, then at the band: the USD add after which the first target (often the 50-day) returns +10% on the whole line."
+     ]
+    ]
+   }
+  ]
+ },
+ "description": "On demand (page --template focus_book_scans): the one-off scan tabs that used to sit on the focus book (AI trade, add pricing, upside lanes, global, intraday, rebound watch, bounce tiers, memory, media protocol ...). Each table reads a recorded scan in PACK/analysis_scans and is skipped as a note when that scan did not run. The focus book itself is the lean page from tv_scan_cli.py focus-book."
+}

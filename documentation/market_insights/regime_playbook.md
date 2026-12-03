@@ -100,6 +100,63 @@ Mar -6.9 (sell-off), Apr +4.6, May +1.6, Jun +1.8, Jul +3.0, Aug +1.8, Sep -3.4,
 - Action: unchanged map. Non-AI lanes at limits now; AI stage B decided on the 18 Nov close (NASDAQ:CSCO replaces NYSE:TEL as the lead);
   build-ups filled by 20 Nov; cash back at or above 20% of NAV before the 8-9 Dec FOMC.
 
+### Update 2026-11-24: the Huang thrust failed on day 2
+
+- Data: 23 Nov AI cluster +8.1% (semis +16.7%, AI up-volume 99%) on Huang's reinstatement after the 20 Nov capitulation low (cluster
+  -23.2% under its high). 24 Nov at 11:19 ET: cap-weighted -1.25% on 37% up-volume, AI cluster -3.6%, semis -8.2% (crash step, z -2.05),
+  AI up-volume 6%; 21 sessions -7.1%. AI prints sold on good numbers (NASDAQ:ADI, NASDAQ:SMTC, NYSE:HPE -15 to -19%).
+- Measured (`ai_giveback_cells`, `ai_cluster_days`): AI thrusts with a positive day 2 (31 Mar, 8 Apr) led +19-23% over 21 sessions; flat or
+  negative day 2 (15 Jun, 4 Aug, 21 Sep) lost 3-7%. AI names that gave back 5%+ the day after a +7% day: 7 days a coin flip, 28 days median
+  -11%, excess -5.35 pp, 51% odds of -10% (n 286 on 64 days). The 17 Nov cycle run: memory prices a bust (3.6-4.4x year-1 EPS); compute,
+  networking and power price the boom going on.
+- OUTSIDE: NASDAQ:AMD registered about 337M warrant shares for resale; NASDAQ:ANT trades under its $83 offer; NASDAQ:NVDA's 10-Q (due 4 Dec)
+  waits on the board's investigation; a December hike about fully priced; neocloud CDS at distress levels.
+- Label: **down month, failed AI thrust, defensive rotation (insurance, staples, health, consumer), rate-up**.
+- Action: no AI long before its dated catalyst (10-Q 4 Dec, NASDAQ:AVGO 9 Dec, NASDAQ:MU 17 Dec); defensive starters at bands; shorts in the
+  leveraged buildout only on failed bounces (after a crash step the industry bounced +1.08 pp over 5 sessions, hit 59%).
+- Rebound rule (measured at 14:11 ET, `ai_capitulation_days`, `bounce_leaders`, `ai_rebound_cells`): after the 10 capitulation closes since
+  April (AI up-volume under 10%) the next session was up 7 times (mean +1.2%, median +0.7%) and the best close inside 5 sessions averaged
+  +2.5%, but 5 sessions later only 3 of 9 were higher. On the five earlier thrusts, beta 2+ names led (+4.4%, +3.3 pp over the median name);
+  cash-burning beta 2+ names then lost 5.65 pp over 28 days (beat 35%) after a week's further bounce (+1.64 pp), cash-positive beta 1.5-2
+  names gained 4.04 pp (beat 55%). On 23 Nov beta 2+ names rose 10.9% and 68% of them fell 3%+ the next day. So: buy quality only at a
+  capitulation close and sell half into the first thrust; open AI-financing shorts into the thrust, never after a -10% day; cover half at
+  the next capitulation close. Ten cases: a rule of thumb, not a measured edge.
+
+### Update 2026-11-25: the month's record (progression), premarket
+
+- Data: 24 Nov closed as a capitulation close (AI up-volume 8.8%, group -2.65%, semis -6.53%) inside a healthy market (60.7% of names
+  up); premarket 25 Nov the AI leaders -5 to -7% on core PCE 3.3% / GDP 4.3% / a tariff report (OUTSIDE), Nasdaq futures -3.1%.
+- Measured, calls (journal, calls since 27 Oct, split names left out: `month_calls`): exits +10.3 pp vs the median name (right 84%),
+  derisks +21.4 (100%), passes +4.0 (62%); holds -7.6 (right 24%), adds -1.6, event buys -1.1, new buys -0.8 (median +0.3). Wrong passes
+  were non-AI rotation leaders; wrong holds were AI and solar.
+- Measured, progression (`anatomy --test`, 14-day excess by entry month, `progression_months`): lagging with estimates raised +2.3 (Sep)
+  -> -4.0 (Oct) -> -3.1 (Nov); deep under the high with 3-month raises +4.0 -> -8.3 -> -4.3; high-beta washouts with estimates intact
+  +4.0 -> -8.5 -> -2.4; low-beta cash-rich leaders -2.0 (Oct) -> +1.9 (Nov); high-beta cash burners after an up-week -6.2 -> -10.0.
+  Lanes (`lane_months`, November entries): only low_bar_pre_print (+1.99 over 7 days) and oversold_quality (+3.49) up; discount_turn
+  -2.86 / -5.82 over 7 / 14 days.
+- Label: **rising estimates no longer protect prices; the market pays leaders, low beta and the short side**.
+- Action: buy leaders with rising estimates, a lagging name only on a 50-day reclaim; a dated trigger on every lagging hold; sticky exits
+  at the close; the AI bounce in two halves (a capitulation close holding the prior low, then a confirmed day 2); shorts on failed bounces
+  only. Re-check when the first 7-day window of 'deep, estimates raised' turns positive. November rows are small: a regime reading, not an edge.
+- 10:30 ET update, measured (`bounce_replay`, the store's AI group, 10 capitulation closes since April): a capitulation close sold at the
+  first up close +1.08% (70% up), +2.51% at 15%+ under the high (3 of 4); held 5 sessions +0.35% (worst path -8.7%); waiting for a +2%
+  day cut the hit rate to 40%; thrust closes chased inside a drawdown lost each time (23 Nov: -2.65% the next day). Only thrusts confirmed
+  by a day-2 close up 1%+ kept going (n 2, April). Per name (`bounce_names`): the high-beta compute names and cash burners bounce +2% to
+  +5% on the next session; NYSE:ORCL, NYSE:DLR and NASDAQ:MSFT do not (-0.2% to -0.5%).
+- Lesson (play review): short entries parked at retest bands never filled while the names fell 8-11% the next session; the failed day 2
+  was the entry. Action: bounces are sold at the first up close (the half and the NASDAQ:MU third on the same close); shorts enter on an up
+  close (non-bouncers) or a failed day-2 close (cash burners) and cover half at the next capitulation close.
+- 13:11 ET update, measured: the AI group gapped down 3.9% and turned 1.66% over its open (95% of its names over their open, up-volume
+  14.3%); the market went -2.28% -> -0.62%. The weakest AI names led (+6-7% since 10:30 ET) while the leaders barely moved: short
+  covering. On the store (`ai_intraday_days`, 160 sessions) an AI gap-down that closes over its open led to +0.14% the next session (67% up,
+  n 12) and +4.06% over 10, but both reversals in this downtrend failed (15 Oct -1.95% / -4.24% over 5; 12 Nov -1.32% / -7.34%); a gap-up
+  fade led to -2.61% (0 of 4). After reversal days the weak AI names fell the next session (NYSE:ORCL -2.08%, NASDAQ:NBIS -2.15%,
+  NASDAQ:CRWV -1.88%, n 12 each) and recovered within 5. Reversal days are sell / short days in this regime; the buy is the washout close.
+- Chase or wait (`chase_study`, journal snapshots 3-24 Nov, n 5,899 over the band top): -4.93% chased vs -4.98% waited over 10
+  sessions, the band filled 65% within 5; at 7%+ over, waiting lost 2.7 pp. Washout sessions (journal, under 20% of names up): 5-day
+  laggards +15.2 pp over 7 days (93% beat the median, 3 episodes). Action: split tickets (half at the mark, half at the band top) replace
+  the wait; risk sets the size, not the yes / no; the washout basket is the bounce list. In-sample, one falling month: re-test in December.
+
 ## 3. What worked, by regime (7-day IC unless noted)
 
 | Signal | All days | Up months | Down months | October | Read |

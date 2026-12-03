@@ -540,6 +540,25 @@
       ]
     },
     {
+      "name": "beat_bar_liquidity",
+      "after": [
+        "week_plays"
+      ],
+      "optional": true,
+      "argv": [
+        "python",
+        "src/generic_utils/tv_scan_cli.py",
+        "beat-bar",
+        "--pack",
+        "{PACK}",
+        "--recipe",
+        "config/generic_utils/beat_bar_liquidity.json",
+        "--out-dir",
+        "{PACK}/beat_bar_liquidity",
+        "--quiet"
+      ]
+    },
+    {
       "name": "anatomy",
       "after": [
         "outlook"
@@ -650,6 +669,23 @@
       ]
     },
     {
+      "name": "add_pricing",
+      "after": [
+        "board"
+      ],
+      "optional": true,
+      "argv": [
+        "python",
+        "src/generic_utils/tv_scan_cli.py",
+        "add-pricing",
+        "--pack",
+        "{PACK}",
+        "--out-dir",
+        "{PACK}/add_pricing",
+        "--quiet"
+      ]
+    },
+    {
       "name": "lane_book",
       "after": [
         "board"
@@ -663,6 +699,26 @@
         "{PACK}",
         "--out-dir",
         "{PACK}/lane_book",
+        "--quiet"
+      ]
+    },
+    {
+      "name": "focus_book",
+      "_note": "Focus book data (generic_utils/focus_book.py): wide table, the day's lanes, focus set, name-levels, swing / house tickets through ticket-odds, the levels view and the judgment's plan joined to odds (about 7 minutes on 2 Dec: levels and odds dominate). page-all renders the focus_book template from it.",
+      "after": [
+        "board",
+        "lane_book",
+        "journal"
+      ],
+      "optional": true,
+      "argv": [
+        "python",
+        "src/generic_utils/tv_scan_cli.py",
+        "focus-book",
+        "--pack",
+        "{PACK}",
+        "--out-dir",
+        "{PACK}/focus_book",
         "--quiet"
       ]
     },

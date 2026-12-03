@@ -49,6 +49,7 @@ when either has none, filter the same column. Each button shows the rows a click
 "headers" + "rows"}]}``) adds a Guide tab before the Ledger: the sections, every screen on the page with its
 filters, and the standard table how-to. A screen only filters and sorts; it never ranks or scores.
 A cell written ``▲+1.2`` / ``▼-0.8`` (a measured direction and its size) is shaded green / red and sorts as its number.
+A table with ``"hide_empty": true`` is left off the page when its source returns no rows (e.g. a plan group not used today).
 
 A ``cards`` block renders one card per source row (same ``source`` / ``where`` / ``sort`` / ``limit`` / ``ids`` as a table):
 ``title_field``, ``subtitle_fields``, ``headline_field``, ``metrics`` (fields shown as label / value pairs, Ledger-checked
@@ -65,6 +66,7 @@ from __future__ import annotations
 
 import html
 import json
+import os
 import re
 from collections import defaultdict
 from datetime import datetime, timezone
@@ -232,6 +234,20 @@ def _post_value_usd(row: Mapping[str, Any]) -> float | None:
 DERIVED_COLUMNS = {"left_carrier": _left_carrier, "post_usd": _post_usd, "post_value_usd": _post_value_usd}
 
 
+_FIRST_WORD = re.compile(r"[A-Za-z_]+")
+
+
+def tone_for(tone_map: Mapping[str, str], value: Any) -> str | None:
+    """Tone of a cell: the exact value, else its first word ('NEW (event 3 Dec, split)' -> NEW, 'HOLD_NO_ADD' stays whole)."""
+    if value is None or not tone_map:
+        return None
+    text = str(value).strip()
+    if text in tone_map:
+        return tone_map[text]
+    m = _FIRST_WORD.match(text)
+    return tone_map.get(m.group(0).upper()) if m else None
+
+
 def table_rows(block: Mapping[str, Any], base_dir: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]], int]:
     """Raw rows of a sourced table after where / sort / limit / derive: (rows, where clauses, n loaded)."""
     from generic_utils.predicates import filter_rows
@@ -304,7 +320,7 @@ def resolve_table(block: Mapping[str, Any], base_dir: Path) -> dict[str, Any]:
     tone_field = block.get("tone_field")
     tone_map = block.get("tone_map") or {}
     rows = [[_fmt(row.get(f), _decimals_for(decimals, f)) for f in fields] for row in ordered]
-    tones = [tone_map.get(str(row.get(tone_field))) if tone_field else None for row in ordered]
+    tones = [tone_for(tone_map, row.get(tone_field)) if tone_field else None for row in ordered]
     spec = {"source": dict(block["source"]), "n_loaded": n_loaded, "where": clauses,
             "sort": block.get("sort"), "limit": limit, "n": len(rows)}
     return {"title": block.get("title"), "headers": headers, "rows": rows, "tones": tones,
@@ -334,7 +350,7 @@ def resolve_cards(block: Mapping[str, Any], base_dir: Path) -> dict[str, Any]:
             "sections": [[str(h), str(row[f])] for h, f in block.get("sections") or [] if row.get(f) not in (None, "")],
             "lists": [[str(h), [x.strip() for x in str(row[f]).split(sep) if x.strip()]] for h, f in block.get("list_sections") or []
                       if row.get(f) not in (None, "")],
-            "course": judged, "tone": tone_map.get(str(judged.get("Course"))) if judged else None,
+            "course": judged, "tone": tone_for(tone_map, judged.get("Course")) if judged else None,
             "notes": [str(n) for n in (notes.get(key) or [])],
         })
         ledger_rows.append([key] + [_fmt(row.get(f), _decimals_for(decimals, f)) for f in metrics] + ([str(judged.get("Course") or "")] if extra else []))
@@ -411,6 +427,9 @@ def build_page(spec: Mapping[str, Any], *, base_dir: Path, ledger_path: str | Pa
                         raise
                     first_line = str(exc).splitlines()[0] if str(exc) else type(exc).__name__
                     blocks.append({"type": "text", "tone": "secondary", "text": f"{block.get('title') or 'Table'}: not produced on this run ({first_line})."})
+                    continue
+                if block.get("hide_empty") and not table["rows"]:
+                    # e.g. a plan group the judgment did not use today: no empty grid on the page
                     continue
                 for screen in table.get("screens") or []:
                     missing = [h for h in (screen.get("filters") or {}) if h not in table["headers"]]
@@ -809,6 +828,10 @@ columns:3 18ch;column-gap:14px;font-size:12px;box-shadow:0 6px 18px rgba(0,0,0,.
 .bar .menu label{display:block;white-space:nowrap;break-inside:avoid;cursor:pointer}.bar .menu .g{color:var(--muted)}.bar .menu .mtop{column-span:all;margin-bottom:4px;display:flex;gap:4px}
 .bar .hint{color:var(--muted);font-size:11px;cursor:help;border:1px solid var(--line);border-radius:50%;width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center}
 th.drag{opacity:.4}body.dragging,body.dragging *{cursor:grabbing!important;user-select:none}
+tr.hdr th .rz{position:absolute;top:0;right:0;width:7px;height:100%;cursor:col-resize;z-index:4;touch-action:none}
+tr.hdr th .rz:hover,tr.hdr th .rz.on{background:var(--accent);opacity:.45}
+body.resizing,body.resizing *{cursor:col-resize!important;user-select:none}
+.rzhint{position:fixed;z-index:51;pointer-events:none;background:var(--bad);color:var(--panel);font-size:11px;padding:1px 7px;border-radius:4px;white-space:nowrap}
 .dropmark{position:fixed;width:3px;background:var(--accent);z-index:50;pointer-events:none;border-radius:2px}
 :root{--c0:#2f5bd3;--c1:#b3261e;--c2:#a15c00;--c3:#1f7a4d;--c4:#7a3fb0;--c5:#5f6b73}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--c0:#8fb0ff;--c1:#ff8a80;--c2:#f3b45b;--c3:#6fcf9b;--c4:#c9a2ff;--c5:#b0bac2}}
@@ -846,7 +869,9 @@ section.cards input.cardq{margin:0 0 4px}
 
 # Page script. Every table.grid: click a header to sort (numbers high-low first, text and dates A-Z / oldest first;
 # again to flip, a third time to clear; shift-click adds a key), drag a header left or right to move the column
-# (remembered per page and table in localStorage), a toolbar with row search, a filter box per column
+# (remembered per page and table in localStorage), drag a header's right edge to resize the column (past the
+# column's own left edge, i.e. into the previous column, hides it; double-click the edge = natural width; widths
+# are remembered with the order), a toolbar with row search, a filter box per column
 # (>5 <=-2 1..10 =exact !not a|b, `=` empty, `!` not empty), a columns menu, Heat (shading of the visible rows),
 # Stats (a footer row: median per numeric column, top value per text column), CSV of the visible grid and Reset.
 # Alt+click a cell filters its column to that value. Nothing here ranks or scores: it only reorders and hides.
@@ -857,12 +882,16 @@ const store={get(k){try{return JSON.parse(localStorage.getItem(k)||'null');}catc
  set(k,v){try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
 const HELP='Header: click to sort (numbers high to low first, text A-Z, dates oldest first); click again to flip, a third time to clear. '+
  'Shift+click adds a second sort key. Drag a header left or right to move the column (remembered for this page). '+
+ 'Drag the right edge of a header to resize the column; drag it past the column\'s left edge (into the previous column) to hide it '+
+ '(Columns menu or Reset brings it back); double-click the edge for the natural width. '+
  'Alt+click a cell: filter its column to that value. Filter syntax: >5  <=-2  1..10  2026-11-01..2026-11-07  =exact  !not  a|b (either)  '+
  '= (empty)  ! (not empty); space-separated terms must all match; "quoted text" keeps spaces. '+
  'Screens (dashed buttons): presets of column filters and a sort. Click adds a screen to the active ones (rows must pass every active screen: the overlap); '+
  'a screen in the same group, or touching the same column, replaces the one it clashes with. Ctrl+click: overlap even with a clashing screen. '+
  'Shift+click: this screen only. Click an active screen to drop it; None clears them. The number on a button = the rows you would see after clicking it. '+
  'Green / red cells marked ▲ / ▼ are measured directions, not Heat.';
+const MINW=28,RZ_TIP='Drag to resize. Drag past the column\'s left edge (into the previous column) to hide it; '+
+ 'the Columns menu brings it back. Double-click: natural width.';let GID=0;
 const ISO=/^\d{4}-\d{2}-\d{2}/,UNIT=/^(%|x|pp|bp|[kKMBT]|d|w)?([\s–\-\/(].*)?$/;
 function val(s){s=(s||'').trim();if(!s)return null;if(ISO.test(s))return Date.parse(s.slice(0,10));
  const t=s.replace(/−/g,'-').replace(/[$,+▲▼]/g,''),m=t.match(/^-?\d*\.?\d+/);if(!m)return null;
@@ -907,11 +936,23 @@ function moveCol(t,f,to){if(to===f||to===f+1)return false;for(const r of lines(t
 function setHidden(t,th,on){const i=th.cellIndex;for(const r of lines(t)){const c=r.cells[i];if(c)c.hidden=on;}}
 function arrange(t,ths){ths.forEach((th,pos)=>{const f=th.cellIndex;if(f>pos)moveCol(t,f,pos);});}
 const lkey=t=>'canvas-layout|'+PAGE+'|'+(t._title||t.id);
-function save(t){const hs=[...hdr(t).cells];store.set(lkey(t),{order:hs.map(c=>c._key),hidden:hs.filter(c=>c.hidden).map(c=>c._key)});}
-function restore(t){const s=store.get(lkey(t));if(!s||!Array.isArray(s.order))return;const left=[...hdr(t).cells],want=[];
+function save(t){const hs=[...hdr(t).cells];store.set(lkey(t),{order:hs.map(c=>c._key),hidden:hs.filter(c=>c.hidden).map(c=>c._key),w:Object.fromEntries(t._w)});}
+// Column widths: one generated style element per grid (t._w = header key -> px), written on the cell position so every row
+// follows without touching each cell; regenerated after a move, a hide or a resize. t._kill = the column a resize
+// would hide on release (shown faded).
+function widths(t){if(!t._css&&!t._w.size&&!t._kill)return;
+ if(!t._css){t.dataset.g=String(++GID);t._css=document.createElement('style');document.head.appendChild(t._css);}
+ const sel='table.grid[data-g="'+t.dataset.g+'"] tr:not(.grp)>:nth-child(',out=[];
+ [...hdr(t).cells].forEach((th,i)=>{const w=t._w.get(th._key),c=sel+(i+1)+')';
+  if(w)out.push(c+'{box-sizing:border-box;width:'+w+'px;min-width:'+w+'px;max-width:'+w+'px;overflow:hidden;text-overflow:ellipsis}'+c+' input{min-width:0}');
+  if(th===t._kill)out.push(c+'{opacity:.3}');});
+ t._css.textContent=out.join('\n');}
+function restore(t){const s=store.get(lkey(t));if(!s)return;
+ if(s.w&&typeof s.w==='object')for(const c of hdr(t).cells){const v=s.w[c._key];if(typeof v==='number'&&v>=MINW)t._w.set(c._key,Math.round(v));}
+ if(!Array.isArray(s.order))return;const left=[...hdr(t).cells],want=[];
  s.order.forEach(k=>{const i=left.findIndex(c=>c._key===k);if(i>=0)want.push(left.splice(i,1)[0]);});arrange(t,want.concat(left));
  const hid=new Set(s.hidden||[]);[...hdr(t).cells].forEach(c=>{if(hid.has(c._key))setHidden(t,c,true);});}
-function after(t){regroup(t);stick(t);if(t._st.sum)summary(t);save(t);}
+function after(t){widths(t);regroup(t);stick(t);if(t._st.sum)summary(t);save(t);}
 const qt=(s,p)=>{const i=(s.length-1)*p,lo=Math.floor(i),hi=Math.ceil(i);return s[lo]+(s[hi]-s[lo])*(i-lo);};
 const fmt=v=>Math.abs(v)>=1000?Math.round(v).toLocaleString('en-US'):Math.abs(v)>=100?v.toFixed(1):v.toFixed(2);
 function summary(t){let f=t.tFoot;if(!t._st.sum){if(f)f.hidden=true;return;}
@@ -943,11 +984,13 @@ function fltRow(t){let r=t.tHead.querySelector('tr.flt');if(r)return r;r=documen
 function showFlt(t,on){const r=fltRow(t);r.hidden=!on;const b=t._bar.querySelector('[data-a=flt]');b.classList.toggle('on',on);stick(t);}
 function menu(t,m){m.textContent='';const top=document.createElement('div');top.className='mtop';
  const all=document.createElement('button');all.textContent='Show all';all.onclick=e=>{e.preventDefault();[...hdr(t).cells].forEach(c=>setHidden(t,c,false));after(t);menu(t,m);};
- top.appendChild(all);m.appendChild(top);
+ const nat=document.createElement('button');nat.textContent='Natural widths';nat.title='Clear every resized width on this table';
+ nat.onclick=e=>{e.preventDefault();t._w.clear();after(t);};
+ top.append(all,nat);m.appendChild(top);
  [...hdr(t).cells].forEach(th=>{const l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.checked=!th.hidden;
   c.onchange=()=>{if(!c.checked&&[...hdr(t).cells].filter(x=>!x.hidden).length<=1){c.checked=true;return;}setHidden(t,th,!c.checked);after(t);};
   l.append(c,' '+th._key);if(th.dataset.group){const g=document.createElement('span');g.className='g';g.textContent=' · '+th.dataset.group;l.appendChild(g);}m.appendChild(l);});}
-function reset(t){const st=t._st;t._orig.forEach(th=>setHidden(t,th,false));arrange(t,t._orig);st.sorts=[];st.q='';st.f.clear();st.heat=false;st.sum=false;
+function reset(t){const st=t._st;t._orig.forEach(th=>setHidden(t,th,false));arrange(t,t._orig);t._w.clear();t._kill=null;widths(t);st.sorts=[];st.q='';st.f.clear();st.heat=false;st.sum=false;
  if(t._bar){t._bar.querySelector('input.filter').value='';$$(t._bar,'button.on').forEach(x=>x.classList.remove('on'));}
  const fr=t.tHead.querySelector('tr.flt');if(fr){fr.hidden=true;$$(fr,'input').forEach(i=>i.value='');}
  if(t._note)t._note.textContent='';t._scr=[];if(t._sv)t._sv.clear();if(t._scr0)t._scr0.hidden=true;
@@ -959,7 +1002,7 @@ function bar(t){const sec=t.closest('section.tbl'),b=document.createElement('div
   '<button data-a="heat" title="Shade numeric columns over the visible rows: green / red around 0 when a column has both signs, blue by rank otherwise">Heat</button>'+
   '<button data-a="sum" title="Footer row over the visible rows: median per numeric column (hover: n, min, quartiles, max, mean), top value or distinct count per text column">Stats</button>'+
   '<button data-a="csv" title="Download the visible rows and columns, in the order shown, as CSV">CSV</button>'+
-  '<button data-a="reset" title="Original column order, every column, no sort, no filters">Reset</button><span class="hint">?</span>';
+  '<button data-a="reset" title="Original column order, every column, natural widths, no sort, no filters">Reset</button><span class="hint">?</span>';
  b.querySelector('.hint').title=HELP;sec.insertBefore(b,sec.querySelector('.scroll'));t._bar=b;
  if(!t._count){const c=document.createElement('span');c.className='count';b.appendChild(c);t._count=c;}
  const q=b.querySelector('input.filter');q.oninput=()=>{t._st.q=q.value;apply(t);};
@@ -1013,12 +1056,35 @@ function grid(t){const h=t.tHead&&hdr(t);if(!h)return;const sec=t.closest('secti
  t._title=h3?h3.textContent.replace(t._count?t._count.textContent:'','').trim():'';
  t._orig.forEach(th=>{th._key=th.textContent.trim();const g=th.dataset.group;if(g&&!t._shade.has(g))t._shade.set(g,t._shade.size);
   th.addEventListener('click',e=>{if(!dragged)onSort(t,th,e);});});
+ t._w=new Map();t._kill=null;
+ t._orig.forEach(th=>{const g=document.createElement('span');g.className='rz';g.title=RZ_TIP;
+  g.addEventListener('pointerdown',e=>{if(e.button!==0)return;e.preventDefault();e.stopPropagation();
+   rsz={t,th,g,x:e.clientX,cx:e.clientX,cy:e.clientY,off:th.getBoundingClientRect().right-e.clientX,moved:false,kill:false};
+   g.classList.add('on');document.body.classList.add('resizing');});
+  g.addEventListener('click',e=>e.stopPropagation());
+  g.addEventListener('dblclick',e=>{e.stopPropagation();t._w.delete(th._key);after(t);});
+  th.appendChild(g);});
  h.addEventListener('pointerdown',e=>{const th=e.target.closest('th');if(!th||e.button!==0)return;e.preventDefault();drag={t,th,x:e.clientX,on:false};});
  [...t.tBodies[0].rows].forEach((r,i)=>{r._i=i;});if(sec&&(t.tBodies[0].rows.length>5||h.cells.length>6))bar(t);
  t.tBodies[0].addEventListener('click',e=>{if(!e.altKey||!t._bar)return;const td=e.target.closest('td');if(!td)return;e.preventDefault();e.stopPropagation();
   const th=hdr(t).cells[td.cellIndex],v=txt(td),x=/\s/.test(v)?'="'+v+'"':'='+v;showFlt(t,true);th._in.value=th._in.value===x?'':x;t._st.f.set(th,th._in.value);apply(t);},true);
- restore(t);regroup(t);stripe(t);if(t._scr&&t._bar)setTimeout(()=>preview(t),0);}
-document.addEventListener('pointermove',e=>{if(!drag)return;if(!drag.on){if(Math.abs(e.clientX-drag.x)<6)return;drag.on=true;drag.th.classList.add('drag');
+ restore(t);widths(t);regroup(t);stripe(t);if(t._scr&&t._bar)setTimeout(()=>preview(t),0);}
+// Resize: the new width is the pointer (plus where it grabbed the edge) minus the column's left edge, never under
+// MINW. A pointer left of that edge (into the previous column) marks the column to hide on release, unless it is
+// the last one showing. One frame per update: a wide grid restyles once per frame, not per pointer event.
+let rsz=null,rzf=0;const rzh=document.createElement('div');rzh.className='rzhint';rzh.hidden=true;document.body.appendChild(rzh);
+const visN=t=>[...hdr(t).cells].filter(c=>!c.hidden).length;
+function rszApply(r){const t=r.t,left=r.th.getBoundingClientRect().left;r.kill=r.cx<left&&visN(t)>1;t._kill=r.kill?r.th:null;
+ t._w.set(r.th._key,Math.max(MINW,Math.round(r.cx+r.off-left)));widths(t);stick(t);
+ rzh.hidden=!r.kill;if(r.kill){rzh.textContent='Release to hide '+r.th._key;rzh.style.left=(r.cx+12)+'px';rzh.style.top=(r.cy+12)+'px';}}
+function rszMove(e){const r=rsz;if(!r.moved&&Math.abs(e.clientX-r.x)<3)return;r.moved=true;r.cx=e.clientX;r.cy=e.clientY;
+ if(!rzf)rzf=requestAnimationFrame(()=>{rzf=0;if(rsz===r)rszApply(r);});}
+function endResize(){const r=rsz;rsz=null;if(!r)return;if(rzf){cancelAnimationFrame(rzf);rzf=0;}
+ r.g.classList.remove('on');document.body.classList.remove('resizing');rzh.hidden=true;if(!r.moved)return;
+ dragged=true;setTimeout(()=>{dragged=false;},0);rszApply(r);rzh.hidden=true;const t=r.t;
+ if(r.kill){t._kill=null;t._w.delete(r.th._key);setHidden(t,r.th,true);}after(t);}
+document.addEventListener('pointerup',endResize);document.addEventListener('pointercancel',endResize);
+document.addEventListener('pointermove',e=>{if(rsz){rszMove(e);return;}if(!drag)return;if(!drag.on){if(Math.abs(e.clientX-drag.x)<6)return;drag.on=true;drag.th.classList.add('drag');
  document.body.classList.add('dragging');mark.hidden=false;}
  const sc=drag.t.closest('.scroll'),b=sc.getBoundingClientRect();if(e.clientX<b.left+28)sc.scrollLeft-=18;else if(e.clientX>b.right-28)sc.scrollLeft+=18;
  const [to,x]=dropAt(drag.t,e.clientX);drag.to=to;mark.style.left=(x-1)+'px';mark.style.top=b.top+'px';mark.style.height=Math.max(0,Math.min(b.bottom,innerHeight)-b.top)+'px';});
@@ -1044,6 +1110,7 @@ show((location.hash||'').slice(1)&&document.getElementById(location.hash.slice(1
 TABLE_HOWTO = [
     ["Sort", "Click a header: numbers high to low first, text A-Z, dates oldest first; again to flip, a third time to clear. Shift+click adds a second key."],
     ["Move / hide columns", "Drag a header left or right (remembered for this page and table). Columns menu: tick columns on or off; Show all; Reset restores the original layout."],
+    ["Resize columns", "Drag the right edge of a header (the cursor turns into a resize arrow). Narrow it past the column's own left edge, into the previous column, and it turns faded with 'Release to hide': let go and the column is hidden (the Columns menu brings it back at its natural width). Double-click the edge for the natural width; Columns menu > Natural widths clears every width on the table. Widths are remembered with the column order; Reset clears them."],
     ["Search rows", "The box left of the buttons: every word must appear somewhere in the row; a|b = either; !x = not."],
     ["Column filters", "A box under every header: >5  <=-2  1..10  2026-11-01..2026-11-07  =exact  !not  a|b  = (empty)  ! (not empty). Alt+click a cell filters its column to that value."],
     ["Screens", "Dashed buttons above a table: named presets of column filters and a sort, explained in the line under the toolbar and in the Screens table on this tab. Screens overlap: click a second one and the grid keeps the rows that pass both (Low bar + Tonight, Low bar + Model 8+). A screen in the same group (the small caps label before it, e.g. WHEN) or touching the same column replaces the one it clashes with; Ctrl+click overlaps anyway, Shift+click shows that screen alone, None clears them (typed column filters stay and combine). The number on each button is the rows you would see after clicking it. A screen narrows the rows; it does not rank or score them."],
@@ -1121,6 +1188,51 @@ def write_index(pages_dir: Path) -> Path:
     return out
 
 
+_GRID_TABLE = re.compile(r'<table\b[^>]*\bclass="grid"')
+
+
+def upgrade_page_assets(root: str | Path, *, apply: bool = True) -> dict[str, Any]:
+    """Swap the embedded <style> and <script> of pages this renderer already wrote for the current ``_CSS`` / ``_JS``,
+    so old pages get new grid behaviour (column resizing) without a re-render. Tables, data, judgment text and the
+    file's modified time (the index sorts on it) are kept. A page is touched only when it has a ``<body data-page``
+    attribute, at least one ``<table ... class="grid">``, exactly one ``<style>`` and one ``<script>``, and ends in
+    ``</script></body></html>``; anything else is listed as skipped with the reason. ``_CSS`` / ``_JS`` must never
+    contain those tags as text (the counts above would then skip every page)."""
+    root = Path(root)
+    out: dict[str, Any] = {"root": root.as_posix(), "apply": apply, "upgraded": [], "current": [], "skipped": []}
+    for path in sorted(root.rglob("*.html")):
+        if path.name == "index.html":
+            continue
+        text = path.read_text(encoding="utf-8")
+        rel = path.relative_to(root).as_posix()
+        why = ("not a renderer page" if '<body data-page="' not in text
+               else "no grid" if not _GRID_TABLE.search(text)
+               else "style / script count" if (text.count("<style>"), text.count("</style>"),
+                                                 text.count("<script>"), text.count("</script>")) != (1, 1, 1, 1)
+               else "unexpected tail" if not text.rstrip().endswith("</script></body></html>")
+               else "")
+        if why:
+            out["skipped"].append({"page": rel, "reason": why})
+            continue
+        head, rest = text.split("<style>", 1)
+        _, rest = rest.split("</style>", 1)
+        mid, rest = rest.split("<script>", 1)
+        _, tail = rest.split("</script>", 1)
+        new = f"{head}<style>{_CSS}</style>{mid}<script>{_JS}</script>{tail}"
+        if new == text:
+            out["current"].append(rel)
+            continue
+        out["upgraded"].append(rel)
+        if apply:
+            st = path.stat()
+            tmp = path.with_name(path.name + ".tmp")
+            tmp.write_text(new, encoding="utf-8")
+            os.replace(tmp, path)
+            os.utime(path, ns=(st.st_atime_ns, st.st_mtime_ns))
+    out["counts"] = {k: len(out[k]) for k in ("upgraded", "current", "skipped")}
+    return out
+
+
 # ---------------------------------------------------------------- templates
 
 DEFAULT_TEMPLATES_DIR = REPO_ROOT / "config" / "generic_utils" / "pages"
@@ -1143,9 +1255,84 @@ def load_template(name_or_path: str | Path) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+_ROW_TOKEN = re.compile(r"\{row\.([A-Za-z0-9_]+)\}")
+
+
+def _row_sub(value: Any, row: Mapping[str, Any]) -> Any:
+    """Replace {row.<field>} in strings, lists and dicts with that field of ``row`` (empty when missing)."""
+    if isinstance(value, str):
+        return _ROW_TOKEN.sub(lambda m: "" if row.get(m.group(1)) is None else str(row.get(m.group(1))), value)
+    if isinstance(value, list):
+        return [_row_sub(v, row) for v in value]
+    if isinstance(value, dict):
+        return {k: _row_sub(v, row) for k, v in value.items()}
+    return value
+
+
+def _data_rows(spec: Mapping[str, Any], judgment: Mapping[str, Any] | None) -> list[dict[str, Any]]:
+    """Rows for a `repeat` / `screens_from` hook: a judgment list (`from`, dicts) or a table source; [] when absent."""
+    if spec.get("from"):
+        items = _lookup(judgment, str(spec["from"])) if judgment is not None else None
+        rows = [dict(i) for i in items or [] if isinstance(i, Mapping)]
+    else:
+        try:
+            rows = _source_rows(spec.get("source") or spec, REPO_ROOT)
+        except (FileNotFoundError, ValueError):
+            return []
+        except Exception as exc:  # noqa: BLE001 - an older pack without the table: the hook adds nothing
+            if "does not exist" in str(exc) or "not found" in str(exc):
+                return []
+            raise
+    if spec.get("sort"):
+        rows = _sort_rows(rows, str(spec["sort"]))
+    if spec.get("limit"):
+        rows = rows[: int(spec["limit"])]
+    return rows
+
+
+def _screen_from_row(row: Mapping[str, Any]) -> dict[str, Any] | None:
+    """A data row -> a table screen: `label`, `filters` (JSON object) or `filter_col` + `filter_val`, optional sort / group / explain."""
+    label = str(row.get("label") or "").strip()
+    filters = row.get("filters")
+    if isinstance(filters, str) and filters.strip():
+        filters = json.loads(filters)
+    if not filters and row.get("filter_col"):
+        filters = {str(row["filter_col"]): str(row.get("filter_val") or "")}
+    if not label or not filters:
+        return None
+    out: dict[str, Any] = {"label": label, "filters": dict(filters)}
+    for key in ("sort", "group", "explain"):
+        if row.get(key) not in (None, ""):
+            out[key] = str(row[key])
+    return out
+
+
+def expand_tabs(tabs: Sequence[Mapping[str, Any]], judgment: Mapping[str, Any] | None) -> list[dict[str, Any]]:
+    """A tab with `repeat` ({source | from, sort, limit}) becomes one tab per row, {row.<field>} filled from that row.
+
+    Lets a template carry the day's own tabs (one per lane a tool found, one per extra scan the judgment lists) without a
+    hand spec; a repeat source that is missing on this pack adds no tab.
+    """
+    out: list[dict[str, Any]] = []
+    for tab in tabs:
+        rep = tab.get("repeat")
+        if not rep:
+            out.append(dict(tab))
+            continue
+        body = {k: v for k, v in tab.items() if k != "repeat"}
+        for row in _data_rows(rep, judgment):
+            out.append(_row_sub(json.loads(json.dumps(body)), row))
+    return out
+
+
 def _fill_block(block: Mapping[str, Any], judgment: Mapping[str, Any] | None, tone_map: Mapping[str, str]) -> Any:
     out = dict(block)
     manual = judgment is None
+    screens_from = out.pop("screens_from", None)
+    if screens_from:
+        # Screens a tool wrote for the day (e.g. one per lane): appended after the template's own.
+        found = [s for s in (_screen_from_row(r) for r in _data_rows(screens_from, judgment)) if s]
+        out["screens"] = list(out.get("screens") or []) + found
     if out.pop("judgment_only", False) and manual:
         return _DROP
     source_key = out.pop("from", None)
@@ -1236,6 +1423,8 @@ def render_template(
 
     Hooks: `from` fills a block from a dotted judgment key (block dropped when missing),
     `ids_from` keeps only the rows a judgment list names, in that order (Best 25),
+    a tab's `repeat` makes one tab per data row / judgment item ({row.<field>} placeholders),
+    a table's `screens_from` appends screens a tool wrote (label, filters or filter_col / filter_val, sort, group, explain),
     `judgment_only` drops a block on the manual page, `extra_from` names the
     symbol -> {Course, Grade, Horizon, Reason} map a table joins. {PACK}, {PLAYBOOK},
     and {DAY} are replaced everywhere.
@@ -1264,7 +1453,8 @@ def render_template(
             if value:
                 spec[field] = value
     tabs = []
-    for tab in filled.get("tabs") or []:
+    # Repeated tabs can carry {PACK} / {DAY} from their rows (a judgment's extra scan paths): substitute again after the expansion.
+    for tab in substitute(expand_tabs(filled.get("tabs") or [], judgment), mapping):
         # A tab whose `requires` path is missing (an on-demand scan not run on this pack) is left out.
         needed = tab.get("requires")
         if needed and not all(Path(p).exists() or (REPO_ROOT / p).exists() for p in ([needed] if isinstance(needed, str) else needed)):

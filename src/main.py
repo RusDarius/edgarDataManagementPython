@@ -755,8 +755,9 @@ def main():
     # export_all_tradingview_fields_duckdb()
     # export_all_tradingview_fields_duckdb(chunk_size=300, timeout=90)
     export_focused_tradingview_fields_duckdb()
-    # Day files with more than 3 scans: keep the newest, the newest full-catalog run and the last scan of each
-    # US session phase, drop the rest and compact the file. Dry run unless apply=True; skips today's day file.
+    # Day files with more than 3 scans (max 2 full): keep the newest, the newest full-catalog run, then US open-hours
+    # scans, then the last scan of each other session phase; drop the rest and compact the file. Dry run unless
+    # apply=True; skips today's day file. Every flow month by month, estimate first: python src/run_storage_prune.py
     # prune_all_fields_day_runs(keep=3, apply=True)
 
     # ── Focus pool screening (deterministic wide pool) ─────────────────────

@@ -30,8 +30,12 @@ def _mtp(root: Path, name: str, scan_day: str, created: str) -> Path:
 def _fin(root: Path, day: str, name: str) -> Path:
     run = root / day / name
     run.mkdir(parents=True)
+    created = datetime.strptime(name.split("_")[1], "%Y%m%dT%H%M%SZ")
     (run / f"{name}.duckdb").write_bytes(b"x" * 100)
-    meta = {"run_id": name, "day_label": day, "created_at_utc": datetime.strptime(name.split("_")[1], "%Y%m%dT%H%M%SZ").isoformat()}
+    # mtime from the name stamp: files written in the same clock tick tie, and the newest-by-mtime reader then
+    # picked an older run now and then
+    os.utime(run / f"{name}.duckdb", (created.timestamp(), created.timestamp()))
+    meta = {"run_id": name, "day_label": day, "created_at_utc": created.isoformat()}
     if not name.startswith("finvalue_"):
         (run / "run_metadata.json").write_text(json.dumps(meta), encoding="utf-8")
     return run
@@ -122,6 +126,43 @@ class FlowPruneTests(unittest.TestCase):
         bad = {f["check"] for f in fp.failed(fp.validate_flow(before, root))}
         self.assertIn("dropped runs are gone", bad)
         self.assertIn("kept files unchanged (size, mtime)", bad)
+
+    def test_days_filter_limits_the_plan(self):
+        from data_analysis_scripts import flow_runs_prune as fp
+
+        groups, _, _ = fp.plan_flow("edge", self.roots["edge"], 3, today=date(2026, 11, 23), pack_sources=[],
+                                    recent_seconds=0, days={date(2026, 11, 18)})
+        self.assertEqual([g.day for g in groups], [date(2026, 11, 18)])
+        self.assertEqual(groups[0].drop, [])
+
+
+class OpenHoursOrderTests(unittest.TestCase):
+    # 19 Nov 2026 (EST, UTC-5): 13:00Z premarket, 15:00-17:00Z cash, 21:00Z / 21:30Z after-hours
+    STAMPS = ["1300", "1500", "1600", "1700", "2100", "2130"]
+
+    def _runs(self):
+        from data_analysis_scripts.flow_runs_prune import FlowRun
+
+        return [FlowRun("mtp", Path(f"market_timing_policy_20261119_{s}_utc_{i:08x}"), date(2026, 11, 19), "mtp",
+                        datetime(2026, 11, 19, int(s[:2]), int(s[2:])), 0.0) for i, s in enumerate(self.STAMPS)]
+
+    def test_open_hours_first_after_protected(self):
+        from data_analysis_scripts.flow_runs_prune import choose_runs
+
+        runs = self._runs()
+        protected = {runs[-1].run_id: "latest"}
+        chosen = choose_runs(runs, 3, protected)
+        self.assertEqual(chosen, {runs[-1].run_id: "latest", runs[3].run_id: "open_hours", runs[2].run_id: "open_hours"})
+        old = choose_runs(runs, 3, protected, prefer_open=False)
+        self.assertEqual(set(old), {runs[-1].run_id, runs[4].run_id, runs[3].run_id})
+
+    def test_newest_of_kind_prefers_open_run(self):
+        from data_analysis_scripts.flow_runs_prune import choose_runs
+
+        runs = self._runs()
+        chosen = choose_runs(runs, 3, {})
+        self.assertEqual(chosen, {runs[3].run_id: "open_mtp", runs[2].run_id: "open_hours", runs[1].run_id: "open_hours"})
+        self.assertEqual(choose_runs(runs, 3, {}, prefer_open=False)[runs[-1].run_id], "newest_mtp")
 
 
 if __name__ == "__main__":

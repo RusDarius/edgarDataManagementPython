@@ -8,14 +8,18 @@ intraday run appended and kept apart by ``run_id`` (tables ``run_metadata``, ``a
 
 Which runs stay (in this order, until ``keep`` are chosen):
 
-1. The newest ``max_full`` full-catalog runs (``FULL_ALL_FIELDS_MIN_COLUMN_COUNT`` columns or more): the same-day
-   fallback for the columns a focused run does not fetch (``resolve_latest_and_full_all_fields_run_ids``). Older full
-   runs beyond ``max_full`` are dropped.
+1. Up to ``max_full`` full-catalog runs (``FULL_ALL_FIELDS_MIN_COLUMN_COUNT`` columns or more): always the newest
+   one, the same-day fallback for the columns a focused run does not fetch
+   (``resolve_latest_and_full_all_fields_run_ids``); with ``prefer_open`` (default) the further full slots take
+   open-hours full runs first. Full runs beyond ``max_full`` are dropped.
 2. The newest run, when it is a focused run: every reader takes it (panel store, pack compile, financial projection).
-3. Focused runs fill the slots left: ``strategy="spread"`` (default) takes the last focused run of each other US
-   session phase seen that day (premarket, cash, after-hours, overnight; ``session_marks.us_phase``), newest phase
-   first, so a premarket scan and the close survive for session diffs; then the newest focused runs.
-   ``strategy="newest"`` takes the newest focused runs only.
+3. With ``prefer_open`` (default): open-hours focused runs (US cash session 09:30-16:00 New York,
+   ``session_marks.us_phase`` = cash, weekdays; market holidays are not in the clock), newest first.
+4. Focused runs fill the slots left: ``strategy="spread"`` (default) takes the last focused run of each other US
+   session phase seen that day (premarket, cash, after-hours, overnight), newest phase first, so a premarket scan
+   survives for session diffs when the day has room; then the newest focused runs. ``strategy="newest"`` takes the
+   newest focused runs only. ``prefer_open=False`` (CLI ``--no-prefer-open``) skips step 3: the order before 24 Nov
+   2026.
 
 So with the defaults: 2 full + 1 focused, 1 full + 2 focused, or 3 focused. The newest run and the newest full run
 are never dropped, even with ``keep`` below 2.
@@ -53,6 +57,7 @@ from generic_utils.session_marks import us_phase  # noqa: E402
 DATA_DIR = SRC_DIR.parent / "logs" / "tradingview_analysis" / "trading_view_all_fields_data"
 DEFAULT_KEEP = 3
 DEFAULT_MAX_FULL = 2
+OPEN_PHASE = "cash"  # US regular session 09:30-16:00 New York (session_marks.us_phase)
 PRUNE_LOG_NAME = "_prune_log.jsonl"
 Strategy = Literal["spread", "newest"]
 
@@ -123,19 +128,37 @@ def read_runs(database_path: Path) -> list[RunInfo]:
     return [RunInfo(str(r[0]), r[1], _column_count(r[2]), r[3]) for r in rows]
 
 
+def open_first(runs: Sequence[Any], phase: Any = lambda r: r.phase) -> list[Any]:
+    """The same runs, US cash-session (open-hours) runs first; the order inside each part is kept."""
+    return [r for r in runs if phase(r) == OPEN_PHASE] + [r for r in runs if phase(r) != OPEN_PHASE]
+
+
 def choose_runs(runs: Sequence[RunInfo], keep: int = DEFAULT_KEEP, strategy: Strategy = "spread",
-                max_full: int = DEFAULT_MAX_FULL) -> dict[str, str]:
-    """run_id -> why it stays. Every run not in the result is dropped."""
+                max_full: int = DEFAULT_MAX_FULL, prefer_open: bool = True) -> dict[str, str]:
+    """run_id -> why it stays. Every run not in the result is dropped.
+
+    The rules come first: the newest run, the newest full run, at most ``max_full`` full runs. With ``prefer_open``
+    the slots left (the second full slot included) go to open-hours runs (``us_phase`` = cash), newest first, before
+    the phase spread or the newest of the rest."""
     newest_first = sorted(runs, key=lambda r: (r.created_at_utc or datetime.min, r.run_id), reverse=True)
     chosen: dict[str, str] = {}
     if not newest_first:
         return chosen
-    fulls = [r for r in newest_first if r.full][: max(1, min(max_full, keep))]
+    all_fulls = [r for r in newest_first if r.full]
+    if prefer_open and all_fulls:
+        all_fulls = all_fulls[:1] + open_first(all_fulls[1:])
+    fulls = all_fulls[: max(1, min(max_full, keep))]
     for i, run in enumerate(fulls):
         chosen[run.run_id] = "newest_full" if i == 0 else f"full_{i + 1}"
     if newest_first[0].run_id not in chosen and not newest_first[0].full:
         chosen[newest_first[0].run_id] = "newest"
     focused = [r for r in newest_first if not r.full]
+    if prefer_open:
+        for run in focused:
+            if len(chosen) >= keep:
+                break
+            if run.phase == OPEN_PHASE and run.run_id not in chosen:
+                chosen[run.run_id] = "open_hours"
     if strategy == "spread":
         seen = {r.phase for r in newest_first if r.run_id in chosen}  # a kept full run covers its phase too
         for run in focused:
@@ -167,7 +190,7 @@ def day_files(data_dir: Path = DATA_DIR, days: Sequence[str] | None = None) -> l
 
 
 def plan_day(database_path: Path, keep: int = DEFAULT_KEEP, strategy: Strategy = "spread",
-             today: str | None = None, max_full: int = DEFAULT_MAX_FULL) -> DayPlan:
+             today: str | None = None, max_full: int = DEFAULT_MAX_FULL, prefer_open: bool = True) -> DayPlan:
     day = database_path.parent.name
     plan = DayPlan(day=day, database_path=database_path, size_before=database_path.stat().st_size)
     if day == (today or datetime.now(timezone.utc).strftime("%d_%m_%Y")):
@@ -187,7 +210,7 @@ def plan_day(database_path: Path, keep: int = DEFAULT_KEEP, strategy: Strategy =
     if len(plan.runs) <= keep and sum(1 for r in plan.runs if r.full) <= max_full:
         plan.keep = [r.run_id for r in plan.runs]
         return plan
-    plan.why = choose_runs(plan.runs, keep, strategy, max_full)
+    plan.why = choose_runs(plan.runs, keep, strategy, max_full, prefer_open)
     plan.keep = [r.run_id for r in plan.runs if r.run_id in plan.why]
     plan.drop = [r.run_id for r in plan.runs if r.run_id not in plan.why]
     return plan
@@ -422,11 +445,12 @@ def estimate_all_fields_prune(
     measure: bool = False,
     scratch_dir: Path | None = None,
     verbose: bool = True,
+    prefer_open: bool = True,
 ) -> dict[str, Any]:
     """Storage a prune to ``keep`` scans per day would free, per day and in total. Writes nothing in ``data_dir``."""
     rows = []
     gb = 1e9
-    all_plans = [plan_day(path, keep, strategy, max_full=max_full) for path in day_files(data_dir)]
+    all_plans = [plan_day(path, keep, strategy, max_full=max_full, prefer_open=prefer_open) for path in day_files(data_dir)]
     units = focused_row_bytes([p for p in all_plans if not p.skipped])
     wanted = set(days or [])
     for plan in all_plans:
@@ -474,6 +498,7 @@ def prune_all_fields_day_runs(
     keep_backup: bool = False,
     keep_run_folders: bool = False,
     verbose: bool = True,
+    prefer_open: bool = True,
 ) -> list[dict[str, Any]]:
     """Keep ``keep`` scans per day file where a day has more; dry run unless ``apply``. Returns one dict per day
     that has more than ``keep`` runs or was skipped."""
@@ -498,7 +523,7 @@ def prune_all_fields_day_runs(
         if verbose:
             print(f"manifest: {manifest_dir} ({len(tree_before)} other files fingerprinted)")
     for path in day_files(data_dir, days):
-        plan = plan_day(path, keep, strategy, max_full=max_full)
+        plan = plan_day(path, keep, strategy, max_full=max_full, prefer_open=prefer_open)
         if not plan.drop and not plan.skipped:
             continue
         if plan.skipped:
@@ -560,6 +585,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                         help="full-catalog scans to keep per day, within --keep (default 2)")
     parser.add_argument("--strategy", choices=["spread", "newest"], default="spread",
                         help="focused slots: spread = newest + last scan of each US session phase; newest = newest N")
+    parser.add_argument("--no-prefer-open", action="store_true",
+                        help="fill the free slots without putting US cash-session (open-hours) runs first")
     parser.add_argument("--days", default="", help="comma list of DD_MM_YYYY folders (default: all)")
     parser.add_argument("--data-dir", default=str(DATA_DIR))
     parser.add_argument("--keep-backup", action="store_true", help="leave the original as <file>.prune.bak")
@@ -591,10 +618,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
     if args.estimate or args.measure:
         estimate_all_fields_prune(args.keep, strategy=args.strategy, days=days, data_dir=Path(args.data_dir),
-                                  max_full=args.max_full, measure=args.measure, scratch_dir=Path(args.scratch_dir) if args.scratch_dir else None)
+                                  max_full=args.max_full, measure=args.measure, scratch_dir=Path(args.scratch_dir) if args.scratch_dir else None,
+                                  prefer_open=not args.no_prefer_open)
         return 0
     prune_all_fields_day_runs(args.keep, args.apply, strategy=args.strategy, days=days, data_dir=Path(args.data_dir),
-                              max_full=args.max_full, keep_backup=args.keep_backup, keep_run_folders=args.keep_run_folders)
+                              max_full=args.max_full, keep_backup=args.keep_backup, keep_run_folders=args.keep_run_folders,
+                              prefer_open=not args.no_prefer_open)
     return 0
 
 

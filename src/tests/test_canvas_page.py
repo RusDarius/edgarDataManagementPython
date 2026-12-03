@@ -117,6 +117,47 @@ class TestCanvasPage(unittest.TestCase):
         self.assertEqual(html_text.count('id="ledger"'), 1)
         self.assertIn("<title>unit-20261022</title>", html_text)
 
+    def test_grid_headers_carry_the_resize_edge(self):
+        from generic_utils.canvas_page import build_page, render_html
+
+        doc = render_html(build_page(self._spec(), base_dir=Path(".")))
+        # the page script adds one resize edge per header, hides a column dragged past its left edge, keeps widths
+        for marker in ("className='rz'", "function widths(t)", "function endResize()", "setHidden(t,r.th,true)",
+                       "w:Object.fromEntries(t._w)", "tr.hdr th .rz{"):
+            self.assertIn(marker, doc)
+
+    def test_upgrade_page_assets_swaps_only_style_and_script(self):
+        import os
+
+        from generic_utils import canvas_page as cp
+
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            current = cp.render_html(cp.build_page(self._spec(), base_dir=Path(".")))
+            old = current.replace(cp._JS, "/*old script*/").replace(cp._CSS, "/*old style*/")
+            day = root / "20261020" / "0900_full"
+            day.mkdir(parents=True)
+            (day / "unit-20261020.html").write_text(old, encoding="utf-8")
+            (day / "fresh-20261020.html").write_text(current, encoding="utf-8")
+            (day / "nogrid-20261020.html").write_text('<body data-page="x"><style></style><script></script></body></html>',
+                                                       encoding="utf-8")
+            (root / "index.html").write_text(old, encoding="utf-8")
+            os.utime(day / "unit-20261020.html", (1_700_000_000, 1_700_000_000))
+
+            dry = cp.upgrade_page_assets(root, apply=False)
+            self.assertEqual(dry["counts"], {"upgraded": 1, "current": 1, "skipped": 1})
+            self.assertEqual((day / "unit-20261020.html").read_text(encoding="utf-8"), old)
+
+            rep = cp.upgrade_page_assets(root)
+            self.assertEqual(rep["upgraded"], ["20261020/0900_full/unit-20261020.html"])
+            self.assertEqual(rep["skipped"][0]["reason"], "no grid")
+            new = (day / "unit-20261020.html").read_text(encoding="utf-8")
+            self.assertEqual(new, current)  # tables and text untouched, assets current
+            self.assertEqual(int((day / "unit-20261020.html").stat().st_mtime), 1_700_000_000)  # index order kept
+            self.assertEqual((root / "index.html").read_text(encoding="utf-8"), old)
+            self.assertFalse(list(root.rglob("*.tmp")))
+            self.assertEqual(cp.upgrade_page_assets(root)["counts"]["upgraded"], 0)  # idempotent
+
 
 if __name__ == "__main__":
     unittest.main()

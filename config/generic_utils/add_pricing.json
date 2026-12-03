@@ -1,0 +1,22 @@
+{
+  "_note": "Add pricing knobs (generic_utils.add_pricing). Targets, entry levels, hurdles, add sizes and risk budgets are the caller's scenarios, not advice and not cutoffs; whether to add stays the judgment's (polar rule, letters, band, kill, AI cluster cap, cash floor).",
+  "targets": [
+    {"key": "street", "field": "street_px", "pct_field": "pt_up", "usd_listing": true, "label": "analysts' 12-month target (TradingView price_target_1y; on a non-USD line rebuilt from pt_up on the quote close)"},
+    {"key": "fair", "field": "fv_base_px", "pct_field": "fv_upside_pct", "usd_listing": true, "label": "our forward-value base fair value (financial_projection value run)"},
+    {"key": "peer", "field": "peer_px_fit", "label": "peer-fit price (industry ridge fit on growth and quality; a cyclical at peak EPS reads high)"},
+    {"key": "first", "field": "first_target", "label": "entry book first target (the nearest structure level above the band)"}
+  ],
+  "headline_targets": ["street", "fair", "first"],
+  "entry_levels": ["close", "live_px", "bounce_high", "bounce_low"],
+  "band_levels": ["bounce_high", "entry_high"],
+  "hurdles": [{"key": "be", "pct": 0, "label": "break even"}, {"key": "cash", "pct": 4.75, "label": "the brokerage cash rate over the 12-month target horizon"}, {"key": "r10", "pct": 10, "label": "+10% on the whole line"}],
+  "add_usd": [1000, 2500, 5000, 10000],
+  "risk_budget_nav_pct": [0.5, 1.0],
+  "cash_floor_pct": 20,
+  "kill_fields": ["bounce_kill", "kill_px"],
+  "level_fields": ["close", "street_px", "pt_up", "fv_base_px", "fv_upside_pct", "peer_px_fit", "first_target", "bounce_low", "bounce_high",
+                   "bounce_kill", "entry_low", "entry_high", "kill_px", "sma_role", "band_state", "earn_date", "pe_nfy", "peer_gap_pct",
+                   "warn_level", "det", "dec_28d", "pred_28d"],
+  "levels_csv": "board/names.csv",
+  "live_sources": [{"csv": "premarket_book/premarket.csv", "field": "pre_px", "only_if": {"us_phase": ["pre"]}, "label": "premarket price, used only before the US cash open (empty when the premarket change was not refreshed)"}]
+}

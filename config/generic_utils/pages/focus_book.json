@@ -1,20 +1,17 @@
 {
  "name": "focus-book-{DAY}",
  "page_key": "focus_book",
- "requires": "{PACK}/board/board.duckdb",
- "title": "Focus book {DAY}",
- "subtitle": "The highest-margin trades for the next two weeks and the month: every name with a buy band, a kill on a close, a target and its up / risk, the Book's lines, the AI lane kept apart, shorts, and what outside context the data confirms. Lanes are filters on the opportunity board; each column is one read and nothing is a sum.",
+ "requires": "{PACK}/focus_book/focus_book.duckdb",
+ "title": "Focus book",
+ "subtitle": "Catalysts first, the day's lanes (AI kept in its own lane beside the rest), key levels with swing and house tickets, shorts.",
+ "description": "The focus book: tv_scan_cli.py focus-book writes PACK/focus_book (wide table, lanes, focus set, levels, tickets, odds, view, plan); the judgment adds pages.focus_book (stats, read, howto, plan_rows, events, shorts, outside, the tab reads, lane_reads.<lane_key>, extra_tabs). Lane tabs repeat over the lanes the tool tabbed; lane screens on the grids come from its screens table.",
  "sources_extra": [
-  "lanes {PACK}/analysis_scans/*.csv (tv_scan_cli.py focus on {PACK}/board/board.duckdb; argv in the judgment scans, replayed on UPDATE)",
-  "board {PACK}/board (bounce band, model, peers, letters, beat bar); cycle {PACK}/cycle_scenarios; recovery clock {PACK}/recovery_clock",
-  "capital {PACK}/capital_plan, capital_plan_queue, capital_plan_catalyst (tv_scan_cli.py capital-plan)"
+  "focus book {PACK}/focus_book (tv_scan_cli.py focus-book: wide, lanes, set, view, plan, tickets / odds, swing lab, short lab)",
+  "levels {PACK}/focus_book/levels (name-levels); odds ticket-odds on the panel store"
  ],
  "tone_map": {
   "NEW": "good",
-  "NEW (queue)": "good",
-  "NEW (event)": "good",
   "ADD": "good",
-  "ADD (queue)": "good",
   "BUY_PRE": "good",
   "HOLD": "info",
   "HOLD_THROUGH": "info",
@@ -23,9 +20,9 @@
   "WATCH": "neutral",
   "PASS": "neutral",
   "TRIM": "warning",
-  "TRIM (queue)": "warning",
   "DERISK": "warning",
   "EXIT": "bad",
+  "SHORT": "bad",
   "SHORT_WAIT": "bad",
   "SHORT_PRE": "bad"
  },
@@ -33,10 +30,6 @@
   {
    "label": "Plan",
    "blocks": [
-    {
-     "type": "callout",
-     "from": "update.banner"
-    },
     {
      "type": "stats",
      "from": "pages.focus_book.blocks.stats"
@@ -46,102 +39,1257 @@
      "from": "pages.focus_book.blocks.read"
     },
     {
+     "type": "table",
+     "title": "How to invest in the covered names: by play (the swing lab's record)",
+     "from": "pages.focus_book.blocks.howto",
+     "wide": true
+    },
+    {
+     "type": "table",
+     "title": "Today (one budget): dollars on each ticket's plan size",
+     "judgment_only": true,
+     "hide_empty": true,
+     "source": {
+      "duckdb": "{PACK}/focus_book/focus_book.duckdb",
+      "sql": "SELECT \"#\", \"symbol\", \"Course\", \"Entry\", \"mark\", \"fill_px\", \"kill\", \"target\", \"street_tgt\", \"size_usd\", \"p_fill_28\", \"p_win_28\", \"p_loss_28\", \"win_usd_28\", \"loss_usd_28\", \"ev28\", \"ev28_recent\", \"ev28_pre\", \"ev28_post\", \"st_ev56\", \"st_ev56_post\", \"Reason\" FROM plan WHERE grp = 'today' ORDER BY \"#\"",
+      "drop_missing_columns": true
+     },
+     "column_groups": [
+      [
+       "Plan",
+       [
+        "#",
+        "symbol",
+        "Course",
+        "Entry"
+       ]
+      ],
+      [
+       "Levels",
+       [
+        "mark",
+        "fill_px",
+        "kill",
+        "target",
+        "street_tgt",
+        "size_usd"
+       ]
+      ],
+      [
+       "Odds (28 days)",
+       [
+        "p_fill_28",
+        "p_win_28",
+        "p_loss_28",
+        "win_usd_28",
+        "loss_usd_28"
+       ]
+      ],
+      [
+       "$ over cash, near leg",
+       [
+        "ev28",
+        "ev28_recent",
+        "ev28_pre",
+        "ev28_post"
+       ]
+      ],
+      [
+       "$ over cash, street leg (56 days)",
+       [
+        "st_ev56",
+        "st_ev56_post"
+       ]
+      ],
+      [
+       "Why",
+       [
+        "Reason"
+       ]
+      ]
+     ],
+     "tone_field": "Course",
+     "tone_map": {
+      "NEW": "good",
+      "ADD": "good",
+      "BUY_PRE": "good",
+      "HOLD": "info",
+      "HOLD_THROUGH": "info",
+      "HOLD_NO_ADD": "warning",
+      "WAIT": "info",
+      "WATCH": "neutral",
+      "PASS": "neutral",
+      "TRIM": "warning",
+      "DERISK": "warning",
+      "EXIT": "bad",
+      "SHORT": "bad",
+      "SHORT_WAIT": "bad",
+      "SHORT_PRE": "bad"
+     },
+     "decimals": {
+      "*": 2,
+      "#": 0,
+      "size_usd": 0
+     }
+    },
+    {
+     "type": "table",
+     "title": "The Book's held lines: each line's kill on a close is its exit",
+     "judgment_only": true,
+     "hide_empty": true,
+     "source": {
+      "duckdb": "{PACK}/focus_book/focus_book.duckdb",
+      "sql": "SELECT \"#\", \"symbol\", \"Course\", \"Entry\", \"mark\", \"fill_px\", \"kill\", \"target\", \"street_tgt\", \"size_usd\", \"p_fill_28\", \"p_win_28\", \"p_loss_28\", \"win_usd_28\", \"loss_usd_28\", \"ev28\", \"ev28_recent\", \"ev28_pre\", \"ev28_post\", \"st_ev56\", \"st_ev56_post\", \"Reason\" FROM plan WHERE grp = 'hold' ORDER BY \"#\"",
+      "drop_missing_columns": true
+     },
+     "column_groups": [
+      [
+       "Plan",
+       [
+        "#",
+        "symbol",
+        "Course",
+        "Entry"
+       ]
+      ],
+      [
+       "Levels",
+       [
+        "mark",
+        "fill_px",
+        "kill",
+        "target",
+        "street_tgt",
+        "size_usd"
+       ]
+      ],
+      [
+       "Odds (28 days)",
+       [
+        "p_fill_28",
+        "p_win_28",
+        "p_loss_28",
+        "win_usd_28",
+        "loss_usd_28"
+       ]
+      ],
+      [
+       "$ over cash, near leg",
+       [
+        "ev28",
+        "ev28_recent",
+        "ev28_pre",
+        "ev28_post"
+       ]
+      ],
+      [
+       "$ over cash, street leg (56 days)",
+       [
+        "st_ev56",
+        "st_ev56_post"
+       ]
+      ],
+      [
+       "Why",
+       [
+        "Reason"
+       ]
+      ]
+     ],
+     "tone_field": "Course",
+     "tone_map": {
+      "NEW": "good",
+      "ADD": "good",
+      "BUY_PRE": "good",
+      "HOLD": "info",
+      "HOLD_THROUGH": "info",
+      "HOLD_NO_ADD": "warning",
+      "WAIT": "info",
+      "WATCH": "neutral",
+      "PASS": "neutral",
+      "TRIM": "warning",
+      "DERISK": "warning",
+      "EXIT": "bad",
+      "SHORT": "bad",
+      "SHORT_WAIT": "bad",
+      "SHORT_PRE": "bad"
+     },
+     "decimals": {
+      "*": 2,
+      "#": 0,
+      "size_usd": 0
+     }
+    },
+    {
+     "type": "table",
+     "title": "Catalysts next: the next Dailies' event budget (prints inside 14 days)",
+     "judgment_only": true,
+     "hide_empty": true,
+     "source": {
+      "duckdb": "{PACK}/focus_book/focus_book.duckdb",
+      "sql": "SELECT \"#\", \"symbol\", \"Course\", \"Entry\", \"mark\", \"fill_px\", \"kill\", \"target\", \"street_tgt\", \"size_usd\", \"p_fill_28\", \"p_win_28\", \"p_loss_28\", \"win_usd_28\", \"loss_usd_28\", \"ev28\", \"ev28_recent\", \"ev28_pre\", \"ev28_post\", \"st_ev56\", \"st_ev56_post\", \"Reason\" FROM plan WHERE grp = 'catalyst' ORDER BY \"#\"",
+      "drop_missing_columns": true
+     },
+     "column_groups": [
+      [
+       "Plan",
+       [
+        "#",
+        "symbol",
+        "Course",
+        "Entry"
+       ]
+      ],
+      [
+       "Levels",
+       [
+        "mark",
+        "fill_px",
+        "kill",
+        "target",
+        "street_tgt",
+        "size_usd"
+       ]
+      ],
+      [
+       "Odds (28 days)",
+       [
+        "p_fill_28",
+        "p_win_28",
+        "p_loss_28",
+        "win_usd_28",
+        "loss_usd_28"
+       ]
+      ],
+      [
+       "$ over cash, near leg",
+       [
+        "ev28",
+        "ev28_recent",
+        "ev28_pre",
+        "ev28_post"
+       ]
+      ],
+      [
+       "$ over cash, street leg (56 days)",
+       [
+        "st_ev56",
+        "st_ev56_post"
+       ]
+      ],
+      [
+       "Why",
+       [
+        "Reason"
+       ]
+      ]
+     ],
+     "tone_field": "Course",
+     "tone_map": {
+      "NEW": "good",
+      "ADD": "good",
+      "BUY_PRE": "good",
+      "HOLD": "info",
+      "HOLD_THROUGH": "info",
+      "HOLD_NO_ADD": "warning",
+      "WAIT": "info",
+      "WATCH": "neutral",
+      "PASS": "neutral",
+      "TRIM": "warning",
+      "DERISK": "warning",
+      "EXIT": "bad",
+      "SHORT": "bad",
+      "SHORT_WAIT": "bad",
+      "SHORT_PRE": "bad"
+     },
+     "decimals": {
+      "*": 2,
+      "#": 0,
+      "size_usd": 0
+     }
+    },
+    {
+     "type": "table",
+     "title": "Queue for freed cash: the next starters, in order",
+     "judgment_only": true,
+     "hide_empty": true,
+     "source": {
+      "duckdb": "{PACK}/focus_book/focus_book.duckdb",
+      "sql": "SELECT \"#\", \"symbol\", \"Course\", \"Entry\", \"mark\", \"fill_px\", \"kill\", \"target\", \"street_tgt\", \"size_usd\", \"p_fill_28\", \"p_win_28\", \"p_loss_28\", \"win_usd_28\", \"loss_usd_28\", \"ev28\", \"ev28_recent\", \"ev28_pre\", \"ev28_post\", \"st_ev56\", \"st_ev56_post\", \"Reason\" FROM plan WHERE grp = 'queue' ORDER BY \"#\"",
+      "drop_missing_columns": true
+     },
+     "column_groups": [
+      [
+       "Plan",
+       [
+        "#",
+        "symbol",
+        "Course",
+        "Entry"
+       ]
+      ],
+      [
+       "Levels",
+       [
+        "mark",
+        "fill_px",
+        "kill",
+        "target",
+        "street_tgt",
+        "size_usd"
+       ]
+      ],
+      [
+       "Odds (28 days)",
+       [
+        "p_fill_28",
+        "p_win_28",
+        "p_loss_28",
+        "win_usd_28",
+        "loss_usd_28"
+       ]
+      ],
+      [
+       "$ over cash, near leg",
+       [
+        "ev28",
+        "ev28_recent",
+        "ev28_pre",
+        "ev28_post"
+       ]
+      ],
+      [
+       "$ over cash, street leg (56 days)",
+       [
+        "st_ev56",
+        "st_ev56_post"
+       ]
+      ],
+      [
+       "Why",
+       [
+        "Reason"
+       ]
+      ]
+     ],
+     "tone_field": "Course",
+     "tone_map": {
+      "NEW": "good",
+      "ADD": "good",
+      "BUY_PRE": "good",
+      "HOLD": "info",
+      "HOLD_THROUGH": "info",
+      "HOLD_NO_ADD": "warning",
+      "WAIT": "info",
+      "WATCH": "neutral",
+      "PASS": "neutral",
+      "TRIM": "warning",
+      "DERISK": "warning",
+      "EXIT": "bad",
+      "SHORT": "bad",
+      "SHORT_WAIT": "bad",
+      "SHORT_PRE": "bad"
+     },
+     "decimals": {
+      "*": 2,
+      "#": 0,
+      "size_usd": 0
+     }
+    },
+    {
+     "type": "table",
+     "title": "AI kept in: each name priced against a turn",
+     "judgment_only": true,
+     "hide_empty": true,
+     "source": {
+      "duckdb": "{PACK}/focus_book/focus_book.duckdb",
+      "sql": "SELECT \"#\", \"symbol\", \"Course\", \"Entry\", \"mark\", \"fill_px\", \"kill\", \"target\", \"street_tgt\", \"size_usd\", \"p_fill_28\", \"p_win_28\", \"p_loss_28\", \"win_usd_28\", \"loss_usd_28\", \"ev28\", \"ev28_recent\", \"ev28_pre\", \"ev28_post\", \"st_ev56\", \"st_ev56_post\", \"Reason\" FROM plan WHERE grp = 'ai' ORDER BY \"#\"",
+      "drop_missing_columns": true
+     },
+     "column_groups": [
+      [
+       "Plan",
+       [
+        "#",
+        "symbol",
+        "Course",
+        "Entry"
+       ]
+      ],
+      [
+       "Levels",
+       [
+        "mark",
+        "fill_px",
+        "kill",
+        "target",
+        "street_tgt",
+        "size_usd"
+       ]
+      ],
+      [
+       "Odds (28 days)",
+       [
+        "p_fill_28",
+        "p_win_28",
+        "p_loss_28",
+        "win_usd_28",
+        "loss_usd_28"
+       ]
+      ],
+      [
+       "$ over cash, near leg",
+       [
+        "ev28",
+        "ev28_recent",
+        "ev28_pre",
+        "ev28_post"
+       ]
+      ],
+      [
+       "$ over cash, street leg (56 days)",
+       [
+        "st_ev56",
+        "st_ev56_post"
+       ]
+      ],
+      [
+       "Why",
+       [
+        "Reason"
+       ]
+      ]
+     ],
+     "tone_field": "Course",
+     "tone_map": {
+      "NEW": "good",
+      "ADD": "good",
+      "BUY_PRE": "good",
+      "HOLD": "info",
+      "HOLD_THROUGH": "info",
+      "HOLD_NO_ADD": "warning",
+      "WAIT": "info",
+      "WATCH": "neutral",
+      "PASS": "neutral",
+      "TRIM": "warning",
+      "DERISK": "warning",
+      "EXIT": "bad",
+      "SHORT": "bad",
+      "SHORT_WAIT": "bad",
+      "SHORT_PRE": "bad"
+     },
+     "decimals": {
+      "*": 2,
+      "#": 0,
+      "size_usd": 0
+     }
+    },
+    {
+     "type": "table",
+     "title": "Shorts (one at a time)",
+     "judgment_only": true,
+     "hide_empty": true,
+     "source": {
+      "duckdb": "{PACK}/focus_book/focus_book.duckdb",
+      "sql": "SELECT \"#\", \"symbol\", \"Course\", \"Entry\", \"mark\", \"fill_px\", \"kill\", \"target\", \"street_tgt\", \"size_usd\", \"p_fill_28\", \"p_win_28\", \"p_loss_28\", \"win_usd_28\", \"loss_usd_28\", \"ev28\", \"ev28_recent\", \"ev28_pre\", \"ev28_post\", \"st_ev56\", \"st_ev56_post\", \"Reason\" FROM plan WHERE grp = 'short' ORDER BY \"#\"",
+      "drop_missing_columns": true
+     },
+     "column_groups": [
+      [
+       "Plan",
+       [
+        "#",
+        "symbol",
+        "Course",
+        "Entry"
+       ]
+      ],
+      [
+       "Levels",
+       [
+        "mark",
+        "fill_px",
+        "kill",
+        "target",
+        "street_tgt",
+        "size_usd"
+       ]
+      ],
+      [
+       "Odds (28 days)",
+       [
+        "p_fill_28",
+        "p_win_28",
+        "p_loss_28",
+        "win_usd_28",
+        "loss_usd_28"
+       ]
+      ],
+      [
+       "$ over cash, near leg",
+       [
+        "ev28",
+        "ev28_recent",
+        "ev28_pre",
+        "ev28_post"
+       ]
+      ],
+      [
+       "$ over cash, street leg (56 days)",
+       [
+        "st_ev56",
+        "st_ev56_post"
+       ]
+      ],
+      [
+       "Why",
+       [
+        "Reason"
+       ]
+      ]
+     ],
+     "tone_field": "Course",
+     "tone_map": {
+      "NEW": "good",
+      "ADD": "good",
+      "BUY_PRE": "good",
+      "HOLD": "info",
+      "HOLD_THROUGH": "info",
+      "HOLD_NO_ADD": "warning",
+      "WAIT": "info",
+      "WATCH": "neutral",
+      "PASS": "neutral",
+      "TRIM": "warning",
+      "DERISK": "warning",
+      "EXIT": "bad",
+      "SHORT": "bad",
+      "SHORT_WAIT": "bad",
+      "SHORT_PRE": "bad"
+     },
+     "decimals": {
+      "*": 2,
+      "#": 0,
+      "size_usd": 0
+     }
+    },
+    {
+     "type": "table",
+     "title": "Watched (profile or timing keeps them off the budget)",
+     "judgment_only": true,
+     "hide_empty": true,
+     "source": {
+      "duckdb": "{PACK}/focus_book/focus_book.duckdb",
+      "sql": "SELECT \"#\", \"symbol\", \"Course\", \"Entry\", \"mark\", \"fill_px\", \"kill\", \"target\", \"street_tgt\", \"size_usd\", \"p_fill_28\", \"p_win_28\", \"p_loss_28\", \"win_usd_28\", \"loss_usd_28\", \"ev28\", \"ev28_recent\", \"ev28_pre\", \"ev28_post\", \"st_ev56\", \"st_ev56_post\", \"Reason\" FROM plan WHERE grp = 'watch' ORDER BY \"#\"",
+      "drop_missing_columns": true
+     },
+     "column_groups": [
+      [
+       "Plan",
+       [
+        "#",
+        "symbol",
+        "Course",
+        "Entry"
+       ]
+      ],
+      [
+       "Levels",
+       [
+        "mark",
+        "fill_px",
+        "kill",
+        "target",
+        "street_tgt",
+        "size_usd"
+       ]
+      ],
+      [
+       "Odds (28 days)",
+       [
+        "p_fill_28",
+        "p_win_28",
+        "p_loss_28",
+        "win_usd_28",
+        "loss_usd_28"
+       ]
+      ],
+      [
+       "$ over cash, near leg",
+       [
+        "ev28",
+        "ev28_recent",
+        "ev28_pre",
+        "ev28_post"
+       ]
+      ],
+      [
+       "$ over cash, street leg (56 days)",
+       [
+        "st_ev56",
+        "st_ev56_post"
+       ]
+      ],
+      [
+       "Why",
+       [
+        "Reason"
+       ]
+      ]
+     ],
+     "tone_field": "Course",
+     "tone_map": {
+      "NEW": "good",
+      "ADD": "good",
+      "BUY_PRE": "good",
+      "HOLD": "info",
+      "HOLD_THROUGH": "info",
+      "HOLD_NO_ADD": "warning",
+      "WAIT": "info",
+      "WATCH": "neutral",
+      "PASS": "neutral",
+      "TRIM": "warning",
+      "DERISK": "warning",
+      "EXIT": "bad",
+      "SHORT": "bad",
+      "SHORT_WAIT": "bad",
+      "SHORT_PRE": "bad"
+     },
+     "decimals": {
+      "*": 2,
+      "#": 0,
+      "size_usd": 0
+     }
+    },
+    {
      "type": "callout",
-     "from": "pages.focus_book.blocks.market"
+     "from": "pages.focus_book.blocks.cash"
     },
     {
-     "type": "table",
-     "title": "Focus book: the trades, in reading order (judgment; one budget)",
-     "headers": [
-      "#",
-      "Symbol",
-      "Lane",
-      "Course",
-      "When",
-      "Buy band",
-      "Kill (close)",
-      "Target",
-      "Up %",
-      "Risk %",
-      "Up / risk",
-      "Size",
-      "Catalyst",
-      "Why (data)"
-     ],
-     "from": "pages.focus_book.blocks.focus"
-    },
-    {
-     "type": "table",
-     "title": "The Book: each line's course and levels (judgment)",
-     "headers": [
-      "Symbol",
-      "Value",
-      "P&L",
-      "Course",
-      "Add band",
-      "Kill / cut",
-      "Trim / target",
-      "Why (data)"
-     ],
-     "from": "pages.focus_book.blocks.book"
+     "type": "callout",
+     "from": "pages.focus_book.blocks.profile"
     },
     {
      "type": "list",
-     "from": "pages.focus_book.blocks.stages"
-    },
-    {
-     "type": "table",
-     "title": "Cash after today's tickets (capital-plan)",
-     "optional": true,
-     "source": {
-      "duckdb": "{PACK}/capital_plan/capital_plan.duckdb",
-      "sql": "SELECT cash_start_usd, cash_from_sells_usd, cash_to_buys_usd, cash_end_usd, cash_end_pct, starters_left_at_hint FROM summary"
-     }
-    },
-    {
-     "type": "table",
-     "title": "Cash after the two-week queue (capital-plan)",
-     "optional": true,
-     "source": {
-      "duckdb": "{PACK}/capital_plan_queue/capital_plan.duckdb",
-      "sql": "SELECT cash_start_usd, cash_from_sells_usd, cash_to_buys_usd, cash_end_usd, cash_end_pct, starters_left_at_hint FROM summary"
-     }
-    },
-    {
-     "type": "table",
-     "title": "Cash after the month (all stages, capital-plan)",
-     "optional": true,
-     "source": {
-      "duckdb": "{PACK}/capital_plan_catalyst/capital_plan.duckdb",
-      "sql": "SELECT cash_start_usd, cash_from_sells_usd, cash_to_buys_usd, cash_end_usd, cash_end_pct, starters_left_at_hint FROM summary"
-     }
-    },
-    {
-     "type": "table",
-     "title": "Focus names on the board (data)",
-     "ids_from": "pages.focus_book.ids",
-     "optional": true,
-     "judgment_only": true,
-     "source": {
-      "duckdb": "{PACK}/board/board.duckdb",
-      "drop_missing_columns": true,
-      "sql": "SELECT symbol, ind, mcap_b, close, day, m1, bounce_low, bounce_high, bounce_kill, to_band_high_pct, kill_dist_pct, street_px, b28d_q20, b28d_q80, dec_28d, pred_28d, dd, det, cnt_fx_28d_mean, cnt_p_dn_28d, peer_gap_pct, mos_peer_pct, pe_nfy, fv_upside_pct, eps_rev_3m, beta, rvol_20, warn_level, earn_date, earn_days FROM names"
-     },
-     "extra_columns": [
-      "Course",
-      "Reason"
-     ],
-     "extra_from": "courses",
-     "tone_field": "Course"
+     "title": "Limits of the measure",
+     "from": "pages.focus_book.blocks.caveats"
     }
    ]
   },
   {
-   "label": "Two weeks",
+   "label": "Lanes",
    "blocks": [
     {
      "type": "callout",
-     "from": "pages.focus_book.blocks.two_weeks_read"
+     "from": "pages.focus_book.blocks.lanes_read"
+    },
+    {
+     "type": "table",
+     "title": "Lanes today: where the market prices names up and why, where estimates lead the price, what the lane book measured (tab = its own tab)",
+     "source": {
+      "duckdb": "{PACK}/focus_book/focus_book.duckdb",
+      "sql": "SELECT lane_no, tab, kind, lane_label, why, n_names, med_m1, mkt_m1, xs_m1, med_w, share_over50, med_eps_rev_3m, share_rev_up, med_rev_yoy, med_fcf_margin, med_opm, med_peer_gap, med_dec_28d, share_print_21d, xs_28, t_28, hit_28, top_names, note, why_text FROM lanes ORDER BY lane_no",
+      "drop_missing_columns": true
+     },
+     "column_groups": [
+      [
+       "Lane",
+       [
+        "lane_no",
+        "tab",
+        "kind",
+        "lane_label",
+        "why",
+        "n_names"
+       ]
+      ],
+      [
+       "Tape",
+       [
+        "med_m1",
+        "mkt_m1",
+        "xs_m1",
+        "med_w",
+        "share_over50"
+       ]
+      ],
+      [
+       "Fundamentals",
+       [
+        "med_eps_rev_3m",
+        "share_rev_up",
+        "med_rev_yoy",
+        "med_fcf_margin",
+        "med_opm",
+        "med_peer_gap"
+       ]
+      ],
+      [
+       "Model / catalysts",
+       [
+        "med_dec_28d",
+        "share_print_21d"
+       ]
+      ],
+      [
+       "Lane book record (28 days)",
+       [
+        "xs_28",
+        "t_28",
+        "hit_28"
+       ]
+      ],
+      [
+       "Names / read",
+       [
+        "top_names",
+        "note",
+        "why_text"
+       ]
+      ]
+     ],
+     "screens": [
+      {
+       "label": "Priced up (tape + support)",
+       "filters": {
+        "kind": "=PRICED_UP"
+       },
+       "group": "Kind",
+       "sort": "-xs_m1"
+      },
+      {
+       "label": "Price only (no support letter)",
+       "filters": {
+        "kind": "=PRICED_UP_PRICE_ONLY"
+       },
+       "group": "Kind",
+       "sort": "-xs_m1"
+      },
+      {
+       "label": "Unpriced (estimates lead)",
+       "filters": {
+        "kind": "=UNPRICED"
+       },
+       "group": "Kind",
+       "sort": "-med_eps_rev_3m"
+      },
+      {
+       "label": "Measured (lane book)",
+       "filters": {
+        "kind": "=MEASURED"
+       },
+       "group": "Kind",
+       "sort": "-xs_28"
+      },
+      {
+       "label": "Tabs only",
+       "filters": {
+        "tab": "=true"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "{row.lane_label}",
+   "repeat": {
+    "source": {
+     "duckdb": "{PACK}/focus_book/focus_book.duckdb",
+     "sql": "SELECT lane_key, lane_label, kind, why_text FROM lanes WHERE tab ORDER BY lane_no"
+    }
+   },
+   "blocks": [
+    {
+     "type": "callout",
+     "from": "pages.focus_book.lane_reads.{row.lane_key}"
+    },
+    {
+     "type": "text",
+     "tone": "secondary",
+     "text": "{row.why_text}"
+    },
+    {
+     "type": "table",
+     "title": "{row.lane_label}: focus names with levels and tickets (default order: the street leg at 56 days)",
+     "source": {
+      "duckdb": "{PACK}/focus_book/focus_book.duckdb",
+      "sql": "SELECT \"symbol\", \"seg\", \"role\", \"ind\", \"mcap_b\", \"book_usd\", \"play\", \"close\", \"day\", \"since_prev_pct\", \"since_low_pct\", \"m1\", \"rsi\", \"vs50\", \"atrp\", \"bounce_high\", \"bounce_low\", \"bounce_kill\", \"sma20\", \"sma50\", \"sma200\", \"low_4w\", \"close_low_day\", \"high_4w\", \"t1\", \"hi52\", \"street_px\", \"own_p_up10_14d\", \"own_p_dn10_14d\", \"swings_up10_since\", \"swings_dn10_since\", \"max_rally10_since\", \"last_up10_day\", \"swing_tgt\", \"swing_stop\", \"sm_p_win_28\", \"sm_p_loss_28\", \"sm_ev28\", \"sm_ev28_recent\", \"sm_ev28_pre\", \"sm_ev28_post\", \"sm_p_need\", \"sm_days_win\", \"entry_lvl\", \"lvl_from_mark_pct\", \"ss_p_fill_28\", \"ss_p_win_28\", \"ss_p_loss_28\", \"ss_ev28\", \"ss_ev28_post\", \"ss_missed_28\", \"t1_ev28\", \"t1_ev28_pre\", \"t1_ev28_post\", \"t1_p_need\", \"st_ev56\", \"st_ev56_post\", \"lens\", \"n_lens\", \"stretch\", \"qv_lane\", \"dec_28d\", \"pred_28d\", \"peer_gap_pct\", \"pt_up\", \"eps_rev_3m\", \"fcf_margin\", \"warn_level\", \"earn_date\", \"earn_days\", \"lanes\" FROM view WHERE lanes LIKE '%[{row.lane_key}]%' AND role <> 'short' ORDER BY st_ev56 DESC NULLS LAST",
+      "drop_missing_columns": true
+     },
+     "column_groups": [
+      [
+       "Name",
+       [
+        "symbol",
+        "seg",
+        "role",
+        "ind",
+        "mcap_b",
+        "book_usd",
+        "play"
+       ]
+      ],
+      [
+       "Price",
+       [
+        "close",
+        "day",
+        "since_prev_pct",
+        "since_low_pct",
+        "m1",
+        "rsi",
+        "vs50",
+        "atrp"
+       ]
+      ],
+      [
+       "Supports",
+       [
+        "bounce_high",
+        "bounce_low",
+        "bounce_kill",
+        "sma20",
+        "sma50",
+        "sma200",
+        "low_4w",
+        "close_low_day"
+       ]
+      ],
+      [
+       "Resistances",
+       [
+        "high_4w",
+        "t1",
+        "hi52",
+        "street_px"
+       ]
+      ],
+      [
+       "Swing record",
+       [
+        "own_p_up10_14d",
+        "own_p_dn10_14d",
+        "swings_up10_since",
+        "swings_dn10_since",
+        "max_rally10_since",
+        "last_up10_day"
+       ]
+      ],
+      [
+       "Swing at the mark",
+       [
+        "swing_tgt",
+        "swing_stop",
+        "sm_p_win_28",
+        "sm_p_loss_28",
+        "sm_ev28",
+        "sm_ev28_recent",
+        "sm_ev28_pre",
+        "sm_ev28_post",
+        "sm_p_need",
+        "sm_days_win"
+       ]
+      ],
+      [
+       "Swing at the level",
+       [
+        "entry_lvl",
+        "lvl_from_mark_pct",
+        "ss_p_fill_28",
+        "ss_p_win_28",
+        "ss_p_loss_28",
+        "ss_ev28",
+        "ss_ev28_post",
+        "ss_missed_28"
+       ]
+      ],
+      [
+       "House tickets",
+       [
+        "t1_ev28",
+        "t1_ev28_pre",
+        "t1_ev28_post",
+        "t1_p_need",
+        "st_ev56",
+        "st_ev56_post"
+       ]
+      ],
+      [
+       "Quality / value",
+       [
+        "lens",
+        "n_lens",
+        "stretch",
+        "qv_lane",
+        "dec_28d",
+        "pred_28d",
+        "peer_gap_pct",
+        "pt_up",
+        "eps_rev_3m",
+        "fcf_margin",
+        "warn_level"
+       ]
+      ],
+      [
+       "Catalyst",
+       [
+        "earn_date",
+        "earn_days"
+       ]
+      ],
+      [
+       "Lanes",
+       [
+        "lanes"
+       ]
+      ],
+      [
+       "Judgment",
+       [
+        "Course"
+       ]
+      ]
+     ],
+     "screens": [
+      {
+       "label": "Buy zone now",
+       "filters": {
+        "play": "=BUY_ZONE"
+       },
+       "group": "Play",
+       "explain": "Over the 50-day and in the bounce band or within 2% of the 20-day: the level is here."
+      },
+      {
+       "label": "Rest at support",
+       "filters": {
+        "play": "=BUY_AT_SUPPORT|WAIT_PULLBACK"
+       },
+       "group": "Play",
+       "sort": "-ss_ev28",
+       "explain": "Over the 50-day but extended: rest the buy at entry_lvl, read the resting ticket (ss_*)."
+      },
+      {
+       "label": "Beaten down (base / reclaim)",
+       "filters": {
+        "play": "=BASE_200|RECLAIM_50"
+       },
+       "group": "Play",
+       "sort": "-sm_ev28_post",
+       "explain": "Under the 50-day: read the swing lab's record for the state before sizing."
+      },
+      {
+       "label": "Short zone",
+       "filters": {
+        "play": "=SHORT_ZONE|SHORT_RALLY"
+       },
+       "group": "Play",
+       "sort": "-sm_ev28"
+      },
+      {
+       "label": "Swing beats cash in every frame",
+       "filters": {
+        "sm_ev28": ">0",
+        "sm_ev28_recent": ">0",
+        "sm_ev28_post": ">0"
+       },
+       "sort": "-sm_ev28",
+       "explain": "The +10% / -7% ticket at the mark is positive over cash in the same-vol, recent and since-split frames."
+      },
+      {
+       "label": "Resting order beats cash",
+       "filters": {
+        "ss_ev28": ">0",
+        "ss_ev28_post": ">0"
+       },
+       "sort": "-ss_ev28"
+      },
+      {
+       "label": "Held / plan",
+       "filters": {
+        "role": "=book|plan"
+       },
+       "group": "Role"
+      },
+      {
+       "label": "Catalyst (prints in 14 days)",
+       "filters": {
+        "role": "=catalyst"
+       },
+       "group": "Role",
+       "sort": "earn_days"
+      },
+      {
+       "label": "Longs",
+       "filters": {
+        "role": "=book|plan|long|catalyst"
+       },
+       "group": "Role"
+      }
+     ],
+     "extra_from": "courses",
+     "extra_columns": [
+      "Course"
+     ]
+    },
+    {
+     "type": "table",
+     "title": "{row.lane_label}: the lane's first 120 names by the 28-day forecast (Wide ranking has every name)",
+     "source": {
+      "duckdb": "{PACK}/focus_book/focus_book.duckdb",
+      "sql": "SELECT \"symbol\", \"ind\", \"seg\", \"oil\", \"mcap_b\", \"book_usd\", \"lens\", \"n_lens\", \"stretch\", \"n_stretch\", \"qv_lane\", \"best_lane\", \"avoid\", \"close\", \"day\", \"w\", \"m1\", \"m3\", \"r_12m\", \"rsi\", \"vs20\", \"vs50\", \"vs200\", \"to_hi52_pct\", \"relvol\", \"tape_state\", \"since_prev_pct\", \"since_low_pct\", \"d_rsi\", \"d_vs50\", \"d_eps_rev_1m\", \"d_street_1m_pct\", \"dec_prev\", \"d_dec\", \"gap_prev\", \"d_gap\", \"dec_28d\", \"pred_28d\", \"dec_56d\", \"pred_56d\", \"peer_gap_pct\", \"peer_prem_pct\", \"peer_just_pct\", \"pe_nfy\", \"pe_nfy_vs_own\", \"fv_upside_pct\", \"pt_up\", \"street_px\", \"opm\", \"fcf_margin\", \"nd_ebitda\", \"rev_yoy\", \"fwd_eps_g\", \"eps_rev_3m\", \"rev_rev_3m\", \"eps_rev_breadth\", \"pat_up\", \"pat_dn\", \"det\", \"warn_level\", \"er_letters\", \"mix\", \"bounce_low\", \"bounce_high\", \"bounce_kill\", \"band_state\", \"first_target\", \"atrp_now\", \"earn_date\", \"earn_days\", \"next_kind\", \"next_date\", \"setup_cell\", \"bar_tape\", \"bar_rev\", \"call_day\", \"call_course\", \"call_px\", \"since_call_pct\", \"call_kill\", \"call_target\", \"lanes\" FROM wide WHERE lanes LIKE '%[{row.lane_key}]%' ORDER BY pred_28d DESC NULLS LAST",
+      "drop_missing_columns": true
+     },
+     "column_groups": [
+      [
+       "Name",
+       [
+        "symbol",
+        "ind",
+        "seg",
+        "oil",
+        "mcap_b",
+        "book_usd"
+       ]
+      ],
+      [
+       "Letters",
+       [
+        "lens",
+        "n_lens",
+        "stretch",
+        "n_stretch",
+        "qv_lane",
+        "best_lane",
+        "avoid"
+       ]
+      ],
+      [
+       "Move / technical",
+       [
+        "close",
+        "day",
+        "w",
+        "m1",
+        "m3",
+        "r_12m",
+        "rsi",
+        "vs20",
+        "vs50",
+        "vs200",
+        "to_hi52_pct",
+        "relvol",
+        "tape_state"
+       ]
+      ],
+      [
+       "Progression",
+       [
+        "since_prev_pct",
+        "since_low_pct",
+        "d_rsi",
+        "d_vs50",
+        "d_eps_rev_1m",
+        "d_street_1m_pct",
+        "dec_prev",
+        "d_dec",
+        "gap_prev",
+        "d_gap"
+       ]
+      ],
+      [
+       "Model",
+       [
+        "dec_28d",
+        "pred_28d",
+        "dec_56d",
+        "pred_56d"
+       ]
+      ],
+      [
+       "Peers / value",
+       [
+        "peer_gap_pct",
+        "peer_prem_pct",
+        "peer_just_pct",
+        "pe_nfy",
+        "pe_nfy_vs_own",
+        "fv_upside_pct",
+        "pt_up",
+        "street_px"
+       ]
+      ],
+      [
+       "Quality / estimates",
+       [
+        "opm",
+        "fcf_margin",
+        "nd_ebitda",
+        "rev_yoy",
+        "fwd_eps_g",
+        "eps_rev_3m",
+        "rev_rev_3m",
+        "eps_rev_breadth"
+       ]
+      ],
+      [
+       "Signals",
+       [
+        "pat_up",
+        "pat_dn",
+        "det",
+        "warn_level",
+        "er_letters",
+        "mix"
+       ]
+      ],
+      [
+       "Levels",
+       [
+        "bounce_low",
+        "bounce_high",
+        "bounce_kill",
+        "band_state",
+        "first_target",
+        "atrp_now"
+       ]
+      ],
+      [
+       "Catalysts",
+       [
+        "earn_date",
+        "earn_days",
+        "next_kind",
+        "next_date",
+        "setup_cell",
+        "bar_tape",
+        "bar_rev"
+       ]
+      ],
+      [
+       "Prior call",
+       [
+        "call_day",
+        "call_course",
+        "call_px",
+        "since_call_pct",
+        "call_kill",
+        "call_target"
+       ]
+      ],
+      [
+       "Lanes",
+       [
+        "lanes"
+       ]
+      ]
+     ],
+     "screens": [
+      {
+       "label": "Not oil-linked",
+       "filters": {
+        "oil": "=0"
+       },
+       "explain": "oil = 0: not an oil, gas, coal, refining, drilling or tanker industry."
+      },
+      {
+       "label": "Lens 5+",
+       "filters": {
+        "n_lens": "5..7"
+       },
+       "sort": "-pred_28d",
+       "group": "Lens",
+       "explain": "Five or more of the seven long letters on."
+      },
+      {
+       "label": "Quality (Q)",
+       "filters": {
+        "lens": "q"
+       },
+       "sort": "-fcf_margin",
+       "group": "Lens"
+      },
+      {
+       "label": "Cheaper than its profile (P)",
+       "filters": {
+        "lens": "p"
+       },
+       "sort": "-peer_gap_pct",
+       "group": "Lens"
+      },
+      {
+       "label": "Estimates rising (R)",
+       "filters": {
+        "lens": "r"
+       },
+       "sort": "-eps_rev_3m",
+       "group": "Lens"
+      },
+      {
+       "label": "Deep quality-value lane",
+       "filters": {
+        "qv_lane": "=LONG_DEEP_QV"
+       },
+       "sort": "-pred_28d",
+       "group": "QV"
+      },
+      {
+       "label": "Mid quality-value lane",
+       "filters": {
+        "qv_lane": "=LONG_MID_QV"
+       },
+       "sort": "-pred_28d",
+       "group": "QV"
+      },
+      {
+       "label": "Short lane (bottom on 3 of 3)",
+       "filters": {
+        "qv_lane": "=SHORT_BOTTOM_3"
+       },
+       "sort": "pred_28d",
+       "group": "QV"
+      },
+      {
+       "label": "Stretched, estimates cut",
+       "filters": {
+        "stretch": "s",
+        "eps_rev_3m": "<0"
+       },
+       "sort": "-vs50",
+       "explain": "S on and the 3-month EPS revision negative: the measured short cell."
+      },
+      {
+       "label": "Model up since the last session",
+       "filters": {
+        "d_dec": ">0"
+       },
+       "sort": "-d_dec",
+       "group": "Progress"
+      },
+      {
+       "label": "Estimates up this month",
+       "filters": {
+        "d_eps_rev_1m": ">2"
+       },
+       "sort": "-d_eps_rev_1m",
+       "group": "Progress"
+      },
+      {
+       "label": "Book",
+       "filters": {
+        "book_usd": ">0"
+       }
+      }
+     ],
+     "limit": 120
+    }
+   ]
+  },
+  {
+   "label": "Catalysts first",
+   "blocks": [
+    {
+     "type": "callout",
+     "from": "pages.focus_book.blocks.catalyst_read"
     },
     {
      "type": "table",
@@ -156,898 +1304,1116 @@
       "Bar / odds",
       "Why (data)"
      ],
-     "from": "pages.focus_book.blocks.events"
+     "from": "pages.focus_book.blocks.events",
+     "wide": true
     },
     {
      "type": "table",
-     "title": "Reporters in the next 14 days: model and value agree, at most one letter (ranked by up / risk, 2 per industry)",
+     "title": "Focus names printing inside 14 days, with levels and tickets (default order: days to the print)",
+     "source": {
+      "duckdb": "{PACK}/focus_book/focus_book.duckdb",
+      "sql": "SELECT \"symbol\", \"seg\", \"role\", \"ind\", \"mcap_b\", \"book_usd\", \"play\", \"close\", \"day\", \"since_prev_pct\", \"since_low_pct\", \"m1\", \"rsi\", \"vs50\", \"atrp\", \"bounce_high\", \"bounce_low\", \"bounce_kill\", \"sma20\", \"sma50\", \"sma200\", \"low_4w\", \"close_low_day\", \"high_4w\", \"t1\", \"hi52\", \"street_px\", \"own_p_up10_14d\", \"own_p_dn10_14d\", \"swings_up10_since\", \"swings_dn10_since\", \"max_rally10_since\", \"last_up10_day\", \"swing_tgt\", \"swing_stop\", \"sm_p_win_28\", \"sm_p_loss_28\", \"sm_ev28\", \"sm_ev28_recent\", \"sm_ev28_pre\", \"sm_ev28_post\", \"sm_p_need\", \"sm_days_win\", \"entry_lvl\", \"lvl_from_mark_pct\", \"ss_p_fill_28\", \"ss_p_win_28\", \"ss_p_loss_28\", \"ss_ev28\", \"ss_ev28_post\", \"ss_missed_28\", \"t1_ev28\", \"t1_ev28_pre\", \"t1_ev28_post\", \"t1_p_need\", \"st_ev56\", \"st_ev56_post\", \"lens\", \"n_lens\", \"stretch\", \"qv_lane\", \"dec_28d\", \"pred_28d\", \"peer_gap_pct\", \"pt_up\", \"eps_rev_3m\", \"fcf_margin\", \"warn_level\", \"earn_date\", \"earn_days\", \"lanes\" FROM view WHERE try_cast(earn_days AS DOUBLE) BETWEEN 0 AND 14 ORDER BY try_cast(earn_days AS DOUBLE), mcap_b DESC",
+      "drop_missing_columns": true
+     },
+     "column_groups": [
+      [
+       "Name",
+       [
+        "symbol",
+        "seg",
+        "role",
+        "ind",
+        "mcap_b",
+        "book_usd",
+        "play"
+       ]
+      ],
+      [
+       "Price",
+       [
+        "close",
+        "day",
+        "since_prev_pct",
+        "since_low_pct",
+        "m1",
+        "rsi",
+        "vs50",
+        "atrp"
+       ]
+      ],
+      [
+       "Supports",
+       [
+        "bounce_high",
+        "bounce_low",
+        "bounce_kill",
+        "sma20",
+        "sma50",
+        "sma200",
+        "low_4w",
+        "close_low_day"
+       ]
+      ],
+      [
+       "Resistances",
+       [
+        "high_4w",
+        "t1",
+        "hi52",
+        "street_px"
+       ]
+      ],
+      [
+       "Swing record",
+       [
+        "own_p_up10_14d",
+        "own_p_dn10_14d",
+        "swings_up10_since",
+        "swings_dn10_since",
+        "max_rally10_since",
+        "last_up10_day"
+       ]
+      ],
+      [
+       "Swing at the mark",
+       [
+        "swing_tgt",
+        "swing_stop",
+        "sm_p_win_28",
+        "sm_p_loss_28",
+        "sm_ev28",
+        "sm_ev28_recent",
+        "sm_ev28_pre",
+        "sm_ev28_post",
+        "sm_p_need",
+        "sm_days_win"
+       ]
+      ],
+      [
+       "Swing at the level",
+       [
+        "entry_lvl",
+        "lvl_from_mark_pct",
+        "ss_p_fill_28",
+        "ss_p_win_28",
+        "ss_p_loss_28",
+        "ss_ev28",
+        "ss_ev28_post",
+        "ss_missed_28"
+       ]
+      ],
+      [
+       "House tickets",
+       [
+        "t1_ev28",
+        "t1_ev28_pre",
+        "t1_ev28_post",
+        "t1_p_need",
+        "st_ev56",
+        "st_ev56_post"
+       ]
+      ],
+      [
+       "Quality / value",
+       [
+        "lens",
+        "n_lens",
+        "stretch",
+        "qv_lane",
+        "dec_28d",
+        "pred_28d",
+        "peer_gap_pct",
+        "pt_up",
+        "eps_rev_3m",
+        "fcf_margin",
+        "warn_level"
+       ]
+      ],
+      [
+       "Catalyst",
+       [
+        "earn_date",
+        "earn_days"
+       ]
+      ],
+      [
+       "Lanes",
+       [
+        "lanes"
+       ]
+      ],
+      [
+       "Judgment",
+       [
+        "Course"
+       ]
+      ]
+     ],
+     "screens": [
+      {
+       "label": "Outside chips & DC",
+       "filters": {
+        "seg": "=OUTSIDE"
+       },
+       "group": "Segment",
+       "explain": "seg OUTSIDE: away from chips, data-center infrastructure and the hyperscalers."
+      },
+      {
+       "label": "Chips",
+       "filters": {
+        "seg": "=CHIPS"
+       },
+       "group": "Segment"
+      },
+      {
+       "label": "Data-center infra",
+       "filters": {
+        "seg": "=DC_INFRA"
+       },
+       "group": "Segment"
+      },
+      {
+       "label": "Hyperscalers",
+       "filters": {
+        "seg": "=HYPERSCALER"
+       },
+       "group": "Segment"
+      },
+      {
+       "label": "Swing beats cash in every frame",
+       "filters": {
+        "sm_ev28": ">0",
+        "sm_ev28_recent": ">0",
+        "sm_ev28_post": ">0"
+       },
+       "sort": "-sm_ev28",
+       "explain": "The +10% / -7% ticket at the mark is positive over cash in the same-vol, recent and since-split frames."
+      },
+      {
+       "label": "Resting order beats cash",
+       "filters": {
+        "ss_ev28": ">0",
+        "ss_ev28_post": ">0"
+       },
+       "sort": "-ss_ev28"
+      }
+     ],
+     "extra_from": "courses",
+     "extra_columns": [
+      "Course"
+     ],
+     "screens_from": {
+      "duckdb": "{PACK}/focus_book/focus_book.duckdb",
+      "sql": "SELECT label, \"group\", filter_col, filter_val, explain FROM screens"
+     }
+    },
+    {
+     "type": "table",
+     "title": "Tonight's reporters: measured pointers per horizon (print_night)",
      "optional": true,
      "source": {
-      "csv": "{PACK}/analysis_scans/two_week_events.csv"
+      "csv": "{PACK}/print_night/names.csv"
      },
+     "sort": "-mcap_b",
+     "columns": [
+      "symbol",
+      "slot",
+      "mcap_b",
+      "close",
+      "runup",
+      "react_abs_mean",
+      "rx_up",
+      "rx_dn",
+      "h7_up",
+      "h7_dn",
+      "h28_up",
+      "h28_dn",
+      "h28_up_list",
+      "h28_dn_list",
+      "setup_cell",
+      "setup_rx_q10",
+      "setup_rx_q90",
+      "tail_starter_usd",
+      "bounce_low",
+      "bounce_high",
+      "bounce_kill"
+     ]
+    },
+    {
+     "type": "table",
+     "title": "This week's and next week's reporters and their beat bar (beat_bar, US $3B+)",
+     "optional": true,
+     "source": {
+      "csv": "{PACK}/beat_bar/names.csv"
+     },
+     "where": "mcap_b>=3",
+     "sort": "earn_date",
      "columns": [
       "symbol",
       "ind",
-      "mcap_b",
+      "week",
       "earn_date",
-      "earn_slot",
-      "earn_days",
+      "slot",
       "close",
       "day",
-      "m1",
-      "entry_px",
-      "bounce_low",
-      "bounce_high",
-      "bounce_kill",
-      "month_up_pct",
-      "risk_pct",
-      "payoff",
+      "runup",
+      "rsi",
+      "vs50",
+      "pt_up",
+      "eps_rev_3m",
       "setup_cell",
-      "setup_mean",
-      "bar_tape",
-      "bar_rev",
+      "c_bar_text",
+      "c_beat_rate",
+      "c_rx_beat",
+      "c_rx_miss",
       "c_beat_sold",
+      "c_h28_beat",
       "p_beat",
       "ev_h28",
-      "beat_q90_usd",
-      "miss_q10_usd",
       "dec_28d",
-      "pred_28d",
-      "det",
-      "peer_gap_pct",
-      "pe_nfy",
-      "eps_rev_3m",
-      "beta"
-     ],
-     "extra_columns": [
-      "Course",
-      "Reason"
-     ],
-     "extra_from": "courses",
-     "tone_field": "Course",
-     "screens": [
-      {
-       "label": "This week",
-       "filters": {
-        "earn_days": "0..3"
-       },
-       "sort": "earn_days",
-       "group": "When",
-       "explain": "Prints within three days."
-      },
-      {
-       "label": "Next week",
-       "filters": {
-        "earn_days": "4..14"
-       },
-       "sort": "earn_days",
-       "group": "When",
-       "explain": "Prints in 4 to 14 days."
-      },
-      {
-       "label": "Low bar",
-       "filters": {
-        "c_beat_sold": "<=0.3"
-       },
-       "sort": "-ev_h28",
-       "explain": "Beats sold in at most 30% of past prints in this positioning cell."
-      },
-      {
-       "label": "Best set-up cell",
-       "filters": {
-        "setup_mean": ">=2"
-       },
-       "sort": "-setup_mean",
-       "explain": "The pre-print set-up cell held through by 2+ pp over 28 days."
-      }
+      "bounce_low",
+      "bounce_high",
+      "bounce_kill",
+      "mcap_b"
      ]
     }
    ]
   },
   {
-   "label": "Month lanes",
+   "label": "Key levels",
    "blocks": [
     {
      "type": "callout",
-     "from": "pages.focus_book.blocks.lanes_read"
+     "from": "pages.focus_book.blocks.levels_read"
     },
     {
      "type": "table",
-     "title": "Focus lane: no letter, model 7+, cheaper than peers with the same profile, positive FCF, the drawdown state paid, no AI cluster (ranked by up / risk, 2 per industry)",
-     "optional": true,
+     "title": "Focus set: every level, its swing record and the tickets (default order: the swing ticket at the mark, same-vol frame)",
      "source": {
-      "csv": "{PACK}/analysis_scans/focus_book.csv"
+      "duckdb": "{PACK}/focus_book/focus_book.duckdb",
+      "sql": "SELECT \"symbol\", \"seg\", \"role\", \"ind\", \"mcap_b\", \"book_usd\", \"play\", \"close\", \"day\", \"since_prev_pct\", \"since_low_pct\", \"m1\", \"rsi\", \"vs50\", \"atrp\", \"bounce_high\", \"bounce_low\", \"bounce_kill\", \"sma20\", \"sma50\", \"sma200\", \"low_4w\", \"close_low_day\", \"high_4w\", \"t1\", \"hi52\", \"street_px\", \"own_p_up10_14d\", \"own_p_dn10_14d\", \"swings_up10_since\", \"swings_dn10_since\", \"max_rally10_since\", \"last_up10_day\", \"swing_tgt\", \"swing_stop\", \"sm_p_win_28\", \"sm_p_loss_28\", \"sm_ev28\", \"sm_ev28_recent\", \"sm_ev28_pre\", \"sm_ev28_post\", \"sm_p_need\", \"sm_days_win\", \"entry_lvl\", \"lvl_from_mark_pct\", \"ss_p_fill_28\", \"ss_p_win_28\", \"ss_p_loss_28\", \"ss_ev28\", \"ss_ev28_post\", \"ss_missed_28\", \"t1_ev28\", \"t1_ev28_pre\", \"t1_ev28_post\", \"t1_p_need\", \"st_ev56\", \"st_ev56_post\", \"lens\", \"n_lens\", \"stretch\", \"qv_lane\", \"dec_28d\", \"pred_28d\", \"peer_gap_pct\", \"pt_up\", \"eps_rev_3m\", \"fcf_margin\", \"warn_level\", \"earn_date\", \"earn_days\", \"lanes\" FROM view WHERE true ORDER BY sm_ev28 DESC NULLS LAST",
+      "drop_missing_columns": true
      },
-     "columns": [
-      "symbol",
-      "ind",
-      "mcap_b",
-      "close",
-      "day",
-      "m1",
-      "entry_px",
-      "bounce_low",
-      "bounce_high",
-      "bounce_kill",
-      "month_up_pct",
-      "risk_pct",
-      "payoff",
-      "street_px",
-      "b28d_q80",
-      "dec_28d",
-      "pred_28d",
-      "dd",
-      "det",
-      "cnt_fx_28d_mean",
-      "cnt_fx_28d_hit",
-      "cnt_p_dn_28d",
-      "peer_gap_pct",
-      "mos_peer_pct",
-      "pe_nfy",
-      "fv_upside_pct",
-      "eps_rev_3m",
-      "fcf_margin",
-      "beta",
-      "rvol_20",
-      "next_kind",
-      "next_date",
-      "earn_date",
-      "earn_days"
+     "column_groups": [
+      [
+       "Name",
+       [
+        "symbol",
+        "seg",
+        "role",
+        "ind",
+        "mcap_b",
+        "book_usd",
+        "play"
+       ]
+      ],
+      [
+       "Price",
+       [
+        "close",
+        "day",
+        "since_prev_pct",
+        "since_low_pct",
+        "m1",
+        "rsi",
+        "vs50",
+        "atrp"
+       ]
+      ],
+      [
+       "Supports",
+       [
+        "bounce_high",
+        "bounce_low",
+        "bounce_kill",
+        "sma20",
+        "sma50",
+        "sma200",
+        "low_4w",
+        "close_low_day"
+       ]
+      ],
+      [
+       "Resistances",
+       [
+        "high_4w",
+        "t1",
+        "hi52",
+        "street_px"
+       ]
+      ],
+      [
+       "Swing record",
+       [
+        "own_p_up10_14d",
+        "own_p_dn10_14d",
+        "swings_up10_since",
+        "swings_dn10_since",
+        "max_rally10_since",
+        "last_up10_day"
+       ]
+      ],
+      [
+       "Swing at the mark",
+       [
+        "swing_tgt",
+        "swing_stop",
+        "sm_p_win_28",
+        "sm_p_loss_28",
+        "sm_ev28",
+        "sm_ev28_recent",
+        "sm_ev28_pre",
+        "sm_ev28_post",
+        "sm_p_need",
+        "sm_days_win"
+       ]
+      ],
+      [
+       "Swing at the level",
+       [
+        "entry_lvl",
+        "lvl_from_mark_pct",
+        "ss_p_fill_28",
+        "ss_p_win_28",
+        "ss_p_loss_28",
+        "ss_ev28",
+        "ss_ev28_post",
+        "ss_missed_28"
+       ]
+      ],
+      [
+       "House tickets",
+       [
+        "t1_ev28",
+        "t1_ev28_pre",
+        "t1_ev28_post",
+        "t1_p_need",
+        "st_ev56",
+        "st_ev56_post"
+       ]
+      ],
+      [
+       "Quality / value",
+       [
+        "lens",
+        "n_lens",
+        "stretch",
+        "qv_lane",
+        "dec_28d",
+        "pred_28d",
+        "peer_gap_pct",
+        "pt_up",
+        "eps_rev_3m",
+        "fcf_margin",
+        "warn_level"
+       ]
+      ],
+      [
+       "Catalyst",
+       [
+        "earn_date",
+        "earn_days"
+       ]
+      ],
+      [
+       "Lanes",
+       [
+        "lanes"
+       ]
+      ],
+      [
+       "Judgment",
+       [
+        "Course"
+       ]
+      ]
      ],
-     "extra_columns": [
-      "Course",
-      "Reason"
-     ],
-     "extra_from": "courses",
-     "tone_field": "Course",
      "screens": [
       {
-       "label": "Up / risk 2+",
+       "label": "Outside chips & DC",
        "filters": {
-        "payoff": ">=2"
+        "seg": "=OUTSIDE"
        },
-       "sort": "-payoff",
-       "explain": "At least two points of month upside per point of risk to the kill."
+       "group": "Segment",
+       "explain": "seg OUTSIDE: away from chips, data-center infrastructure and the hyperscalers."
       },
       {
-       "label": "Margin of safety 30%+",
+       "label": "Chips",
        "filters": {
-        "mos_peer_pct": ">=30"
+        "seg": "=CHIPS"
        },
-       "sort": "-mos_peer_pct",
-       "explain": "Price at least 30% under the peer multiple on forward earnings."
+       "group": "Segment"
       },
       {
-       "label": "Low beta",
+       "label": "Data-center infra",
        "filters": {
-        "beta": "<0.8"
+        "seg": "=DC_INFRA"
        },
-       "sort": "beta",
-       "explain": "Beta under 0.8: lowers the Book's beta per dollar."
+       "group": "Segment"
       },
       {
-       "label": "Large caps",
+       "label": "Hyperscalers",
        "filters": {
-        "mcap_b": ">=30"
+        "seg": "=HYPERSCALER"
        },
-       "sort": "-payoff",
-       "group": "Size",
-       "explain": "$30B and up."
+       "group": "Segment"
       },
       {
-       "label": "Small / mid",
+       "label": "Buy zone now",
        "filters": {
-        "mcap_b": "<30"
+        "play": "=BUY_ZONE"
        },
-       "sort": "-payoff",
-       "group": "Size",
-       "explain": "Under $30B."
+       "group": "Play",
+       "explain": "Over the 50-day and in the bounce band or within 2% of the 20-day: the level is here."
       },
       {
-       "label": "Model 9+",
+       "label": "Rest at support",
        "filters": {
-        "dec_28d": ">=9"
+        "play": "=BUY_AT_SUPPORT|WAIT_PULLBACK"
        },
-       "sort": "-pred_28d",
-       "explain": "28-day model decile 9 or 10."
+       "group": "Play",
+       "sort": "-ss_ev28",
+       "explain": "Over the 50-day but extended: rest the buy at entry_lvl, read the resting ticket (ss_*)."
+      },
+      {
+       "label": "Beaten down (base / reclaim)",
+       "filters": {
+        "play": "=BASE_200|RECLAIM_50"
+       },
+       "group": "Play",
+       "sort": "-sm_ev28_post",
+       "explain": "Under the 50-day: read the swing lab's record for the state before sizing."
+      },
+      {
+       "label": "Short zone",
+       "filters": {
+        "play": "=SHORT_ZONE|SHORT_RALLY"
+       },
+       "group": "Play",
+       "sort": "-sm_ev28"
+      },
+      {
+       "label": "Swing beats cash in every frame",
+       "filters": {
+        "sm_ev28": ">0",
+        "sm_ev28_recent": ">0",
+        "sm_ev28_post": ">0"
+       },
+       "sort": "-sm_ev28",
+       "explain": "The +10% / -7% ticket at the mark is positive over cash in the same-vol, recent and since-split frames."
+      },
+      {
+       "label": "Resting order beats cash",
+       "filters": {
+        "ss_ev28": ">0",
+        "ss_ev28_post": ">0"
+       },
+       "sort": "-ss_ev28"
+      },
+      {
+       "label": "Already +10% off the washout",
+       "filters": {
+        "since_low_pct": ">=10"
+       },
+       "sort": "-since_low_pct"
+      },
+      {
+       "label": "Swings often (3+ since the split)",
+       "filters": {
+        "swings_up10_since": ">=3"
+       },
+       "sort": "-own_p_up10_14d"
+      },
+      {
+       "label": "Held / plan",
+       "filters": {
+        "role": "=book|plan"
+       },
+       "group": "Role"
+      },
+      {
+       "label": "Catalyst (prints in 14 days)",
+       "filters": {
+        "role": "=catalyst"
+       },
+       "group": "Role",
+       "sort": "earn_days"
+      },
+      {
+       "label": "Longs",
+       "filters": {
+        "role": "=book|plan|long|catalyst"
+       },
+       "group": "Role"
+      },
+      {
+       "label": "Shorts",
+       "filters": {
+        "role": "=short"
+       },
+       "group": "Role"
       }
-     ]
+     ],
+     "extra_from": "courses",
+     "extra_columns": [
+      "Course"
+     ],
+     "screens_from": {
+      "duckdb": "{PACK}/focus_book/focus_book.duckdb",
+      "sql": "SELECT label, \"group\", filter_col, filter_val, explain FROM screens"
+     }
     }
    ]
   },
   {
-   "label": "Bounce tiers",
+   "label": "Swing lab",
    "blocks": [
     {
      "type": "callout",
-     "from": "pages.focus_book.blocks.bounce_read"
+     "from": "pages.focus_book.blocks.swing_read"
     },
     {
      "type": "table",
-     "title": "Bounce tiers: the judgment's pick from the tier table (one budget)",
-     "headers": [
-      "#",
-      "Symbol",
-      "Tier",
-      "Families",
-      "Buy band",
-      "Kill (close)",
-      "Target",
-      "Up %",
-      "Risk %",
-      "Up / risk",
-      "Hold",
-      "Media check",
-      "Why (data)"
-     ],
-     "from": "pages.focus_book.blocks.bounce_picks",
-     "optional": true
-    },
-    {
-     "type": "table",
-     "title": "Bounce tier table: washed out (w), business intact (f), margin of safety (m), drawdown state paid (s), band in reach (b); A = all five, B = w f b plus m or s (ranked by up / risk, 2 per industry, WARN_STRONG out)",
-     "optional": true,
+     "title": "Where the +10% swings came from: start states on the store, +10% / -7% long and -10% / +7% short tickets (US $3B+, 28 days)",
      "source": {
-      "csv": "{PACK}/analysis_scans/bounce_tiers.csv"
+      "duckdb": "{PACK}/focus_book/focus_book.duckdb",
+      "sql": "SELECT * FROM swing_lab ORDER BY side, state, regime, cut"
      },
-     "columns": [
-      "symbol",
-      "tier",
-      "fam",
-      "ind",
-      "mcap_b",
-      "close",
-      "day",
-      "w",
-      "m1",
-      "entry_px",
-      "bounce_low",
-      "bounce_high",
-      "bounce_kill",
-      "month_up_pct",
-      "risk_pct",
-      "payoff",
-      "street_px",
-      "b28d_q80",
-      "dec_7d",
-      "dec_28d",
-      "pred_28d",
-      "to_hi52_pct",
-      "rsi",
-      "det",
-      "cnt_fx_28d_mean",
-      "cnt_fx_28d_hit",
-      "cnt_p_dn_28d",
-      "peer_gap_pct",
-      "mos_peer_pct",
-      "pe_nfy",
-      "fv_upside_pct",
-      "street_left",
-      "eps_rev_3m",
-      "fcf_margin",
-      "nd_ebitda",
-      "beta",
-      "rvol_20",
-      "ai_cluster",
-      "warn_level",
-      "next_kind",
-      "next_date",
-      "earn_date",
-      "earn_days"
-     ],
-     "extra_columns": [
-      "Course",
-      "Reason"
-     ],
-     "extra_from": "courses",
-     "tone_field": "Course",
      "screens": [
       {
-       "label": "Tier A",
+       "label": "Since the split",
        "filters": {
-        "tier": "=A"
+        "regime": "=since"
        },
-       "sort": "-payoff",
-       "explain": "All five families: washed out, business intact, cheaper than peers, the state paid, band in reach.",
-       "group": "Tier"
+       "group": "Regime"
       },
       {
-       "label": "Tier B",
+       "label": "Before the split",
        "filters": {
-        "tier": "=B"
+        "regime": "=before"
        },
-       "sort": "-payoff",
-       "explain": "Washed out, intact, band in reach, plus either margin of safety or a paid state.",
-       "group": "Tier"
+       "group": "Regime"
+      },
+      {
+       "label": "Whole store",
+       "filters": {
+        "regime": "=all"
+       },
+       "group": "Regime"
+      },
+      {
+       "label": "All names",
+       "filters": {
+        "cut": "=all"
+       },
+       "group": "Cut"
       },
       {
        "label": "Outside AI",
        "filters": {
-        "ai_cluster": "=0"
+        "cut": "=outside AI"
        },
-       "sort": "-payoff",
-       "explain": "Not in the AI / data-center cluster.",
-       "group": "Cluster"
-      },
-      {
-       "label": "AI bounce",
-       "filters": {
-        "ai_cluster": "=1"
-       },
-       "sort": "-payoff",
-       "explain": "The AI / data-center cluster: fade-only, 1-5 day holds until 2 of 4 repair triggers.",
-       "group": "Cluster"
-      },
-      {
-       "label": "Up / risk 2+",
-       "filters": {
-        "payoff": ">=2"
-       },
-       "sort": "-payoff",
-       "explain": "At least two points of month upside per point of risk to the kill."
-      },
-      {
-       "label": "Model 9+",
-       "filters": {
-        "dec_28d": ">=9"
-       },
-       "sort": "-pred_28d",
-       "explain": "28-day model decile 9 or 10."
-      },
-      {
-       "label": "Low beta",
-       "filters": {
-        "beta": "<0.8"
-       },
-       "sort": "beta",
-       "explain": "Beta under 0.8."
-      },
-      {
-       "label": "Red on the day",
-       "filters": {
-        "day": "<=0"
-       },
-       "sort": "-payoff",
-       "explain": "Down on the day of the scan: closest to a fill."
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "label": "Up-slope",
-   "blocks": [
-    {
-     "type": "callout",
-     "from": "pages.focus_book.blocks.upslope_read"
-    },
-    {
-     "type": "table",
-     "title": "Up-slope strength: above the 50- and 200-day, 3 months up, rsi under 70, no letter, estimates up, FCF positive, not priced over its profile, model 7+, pullback band within 8%; families u trend, g growth, q quality, p revisions up 3%+, b band in reach; A = g q p, B = (g or q) and p",
-     "optional": true,
-     "source": {
-      "csv": "{PACK}/analysis_scans/upslope_strength.csv"
-     },
-     "columns": [
-      "symbol",
-      "tier",
-      "fam",
-      "ind",
-      "mcap_b",
-      "close",
-      "day",
-      "w",
-      "m1",
-      "entry_px",
-      "bounce_low",
-      "bounce_high",
-      "bounce_kill",
-      "month_up_pct",
-      "risk_pct",
-      "payoff",
-      "street_px",
-      "b28d_q80",
-      "dec_7d",
-      "dec_28d",
-      "pred_28d",
-      "vs50",
-      "vs200",
-      "m3",
-      "rsi",
-      "rev_yoy",
-      "fwd_eps_g",
-      "opm",
-      "fcf_margin",
-      "eps_rev_3m",
-      "peer_gap_pct",
-      "pe_nfy",
-      "fv_upside_pct",
-      "beta",
-      "rvol_20",
-      "ai_cluster",
-      "warn_level",
-      "next_kind",
-      "next_date",
-      "earn_date",
-      "earn_days"
-     ],
-     "extra_columns": [
-      "Course",
-      "Reason"
-     ],
-     "extra_from": "courses",
-     "tone_field": "Course",
-     "screens": [
-      {
-       "label": "Tier A",
-       "filters": {
-        "tier": "=A"
-       },
-       "sort": "-payoff",
-       "explain": "Growth, quality and revisions all up.",
-       "group": "Tier"
-      },
-      {
-       "label": "Tier B",
-       "filters": {
-        "tier": "=B"
-       },
-       "sort": "-payoff",
-       "explain": "Growth or quality, with revisions up.",
-       "group": "Tier"
-      },
-      {
-       "label": "Outside AI",
-       "filters": {
-        "ai_cluster": "=0"
-       },
-       "sort": "-payoff",
-       "explain": "Not in the AI / data-center cluster.",
-       "group": "Cluster"
-      },
-      {
-       "label": "Model 9+",
-       "filters": {
-        "dec_28d": ">=9"
-       },
-       "sort": "-pred_28d",
-       "explain": "28-day model decile 9 or 10."
-      },
-      {
-       "label": "Low beta",
-       "filters": {
-        "beta": "<0.8"
-       },
-       "sort": "beta",
-       "explain": "Beta under 0.8."
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "label": "Media protocol",
-   "blocks": [
-    {
-     "type": "callout",
-     "from": "pages.focus_book.blocks.media_read"
-    },
-    {
-     "type": "list",
-     "from": "pages.focus_book.blocks.media_protocol"
-    },
-    {
-     "type": "table",
-     "title": "Media check on the picks (OUTSIDE: timing and grade only, never a sort key or a size)",
-     "headers": [
-      "Symbol",
-      "Date",
-      "What the media says",
-      "Tone",
-      "Checked in data",
-      "Effect",
-      "Source"
-     ],
-     "from": "pages.focus_book.blocks.media"
-    }
-   ]
-  },
-  {
-   "label": "Unpriced",
-   "blocks": [
-    {
-     "type": "callout",
-     "from": "pages.focus_book.blocks.unpriced_read"
-    },
-    {
-     "type": "table",
-     "title": "Estimates up over 3 months, price down over 1: revisions the tape has not paid (ranked by eps_rev_3m)",
-     "optional": true,
-     "source": {
-      "csv": "{PACK}/analysis_scans/unpriced_revisions.csv"
-     },
-     "columns": [
-      "symbol",
-      "ind",
-      "mcap_b",
-      "close",
-      "day",
-      "m1",
-      "m3",
-      "eps_rev_3m",
-      "rev_rev_3m",
-      "pt_drift_3m",
-      "entry_px",
-      "bounce_low",
-      "bounce_high",
-      "bounce_kill",
-      "month_up_pct",
-      "risk_pct",
-      "payoff",
-      "dec_28d",
-      "pred_28d",
-      "dd",
-      "cnt_fx_28d_mean",
-      "peer_gap_pct",
-      "pe_nfy",
-      "beta",
-      "next_kind",
-      "next_date"
-     ],
-     "extra_columns": [
-      "Course",
-      "Reason"
-     ],
-     "extra_from": "courses",
-     "tone_field": "Course"
-    },
-    {
-     "type": "table",
-     "title": "Moving without a print: up 4%+ on the week, no print in 10 days or the next 3, model 7+ and cheaper than peers (ranked by w)",
-     "optional": true,
-     "source": {
-      "csv": "{PACK}/analysis_scans/quiet_accumulation.csv"
-     },
-     "columns": [
-      "symbol",
-      "ind",
-      "mcap_b",
-      "close",
-      "day",
-      "w",
-      "m1",
-      "relvol",
-      "updown_vol",
-      "tape_state",
-      "since_print",
-      "earn_days",
-      "entry_px",
-      "bounce_high",
-      "bounce_kill",
-      "month_up_pct",
-      "risk_pct",
-      "payoff",
-      "dec_28d",
-      "pred_28d",
-      "det",
-      "peer_gap_pct",
-      "beta"
-     ],
-     "extra_columns": [
-      "Course",
-      "Reason"
-     ],
-     "extra_from": "courses",
-     "tone_field": "Course"
-    }
-   ]
-  },
-  {
-   "label": "Selloff and bottoms",
-   "blocks": [
-    {
-     "type": "callout",
-     "from": "pages.focus_book.blocks.selloff_read"
-    },
-    {
-     "type": "table",
-     "title": "Bottom signals: the judgment's read of each measured reading (judgment)",
-     "headers": [
-      "Signal",
-      "Now",
-      "Measured",
-      "Read"
-     ],
-     "from": "pages.focus_book.blocks.bottoms"
-    },
-    {
-     "type": "table",
-     "title": "Market patterns on the store: live today, episodes, and what the cap index did after (lift vs every day, pp)",
-     "optional": true,
-     "source": {
-      "duckdb": "{PACK}/sentiment/market_sentiment.duckdb",
-      "sql": "SELECT pattern, family, read, live, last, episodes, days, n_5, fwd_5, hit_5, lift_5, n_10, lift_10, n_21, fwd_21, hit_21, lift_21 FROM patterns ORDER BY live DESC, family, pattern"
-     }
-    },
-    {
-     "type": "table",
-     "title": "The store's drawdowns: market, median name and AI cluster, peak to trough, and when each recovered",
-     "optional": true,
-     "source": {
-      "duckdb": "{PACK}/downside/downside_risk.duckdb",
-      "sql": "SELECT episode, series, peak, trough, days, depth_pct, recovered_on, cap_pct, med_pct, cluster_pct, book_pct FROM episodes ORDER BY depth_pct"
-     }
-    },
-    {
-     "type": "table",
-     "title": "Industry crash steps in the last 20 sessions and what followed (excess vs the market, pp)",
-     "optional": true,
-     "source": {
-      "duckdb": "{PACK}/event_risk/event_risk.duckdb",
-      "sql": "SELECT ind, step_end, move_pct, z, n_names, after_1_xs_pct, after_5_xs_pct, after_20_xs_pct FROM crashes WHERE step_end >= (SELECT max(step_end) FROM crashes) - INTERVAL 28 DAY ORDER BY step_end DESC, z"
-     }
-    },
-    {
-     "type": "table",
-     "title": "Crash follow-through on the whole store (every industry crash step)",
-     "optional": true,
-     "source": {
-      "duckdb": "{PACK}/event_risk/event_risk.duckdb",
-      "sql": "SELECT after_steps, n_crashes, n_dates, xs_mean_pct, xs_median_pct, hit_pct, q10_xs_pct, q90_xs_pct FROM follow ORDER BY after_steps"
-     }
-    },
-    {
-     "type": "table",
-     "title": "Price-only drawdowns at a discount: 25%+ under the high, no letter, cheaper than peers with the same profile, the state's 28-day drift positive (ranked by peer_gap_pct)",
-     "optional": true,
-     "source": {
-      "csv": "{PACK}/analysis_scans/price_only_bottoms.csv"
-     },
-     "columns": [
-      "symbol",
-      "ind",
-      "mcap_b",
-      "ai_cluster",
-      "close",
-      "day",
-      "w",
-      "m1",
-      "m3",
-      "to_hi52_pct",
-      "dd",
-      "rsi",
-      "vs50",
-      "peer_gap_pct",
-      "peer_prem_pct",
-      "pe_nfy",
-      "pe_nfy_vs_own",
-      "fv_upside_pct",
-      "irr_exp_pct",
-      "hurdle_pct",
-      "eps_rev_3m",
-      "cnt_fx_28d_mean",
-      "cnt_p_half_56d",
-      "dec_28d",
-      "pred_28d",
-      "entry_px",
-      "bounce_low",
-      "bounce_high",
-      "bounce_kill",
-      "month_up_pct",
-      "risk_pct",
-      "payoff",
-      "warn_level",
-      "next_kind",
-      "next_date"
-     ],
-     "screens": [
-      {
-       "label": "Turning up",
-       "filters": {
-        "w": ">0"
-       },
-       "sort": "-w",
-       "group": "Turn",
-       "explain": "Up on the week: the selloff has paused on this name."
-      },
-      {
-       "label": "Still falling",
-       "filters": {
-        "w": "<0"
-       },
-       "sort": "w",
-       "group": "Turn",
-       "explain": "Down on the week: no turn yet; wait for the band."
-      },
-      {
-       "label": "Outside AI",
-       "filters": {
-        "ai_cluster": "=0"
-       },
-       "sort": "-peer_gap_pct",
-       "group": "Lane",
-       "explain": "Not in the AI cluster."
+       "group": "Cut"
       },
       {
        "label": "AI cluster",
        "filters": {
-        "ai_cluster": "=1"
+        "cut": "=AI cluster"
        },
-       "sort": "-peer_gap_pct",
-       "group": "Lane",
-       "explain": "AI cluster: contagion lane, stage-3 triggers first."
+       "group": "Cut"
       },
       {
-       "label": "Model 7+",
+       "label": "Vol under 2.5",
        "filters": {
-        "dec_28d": ">=7"
+        "cut": "=vol <2.5"
        },
-       "sort": "-pred_28d",
-       "explain": "28-day model decile 7 or higher."
+       "group": "Cut"
       },
       {
-       "label": "Large caps",
+       "label": "Vol 4+",
        "filters": {
-        "mcap_b": ">=30"
+        "cut": "=vol 4+"
        },
-       "sort": "-peer_gap_pct",
-       "explain": "$30B and up."
+       "group": "Cut"
+      },
+      {
+       "label": "Long states",
+       "filters": {
+        "side": "=long|any"
+       },
+       "group": "Side",
+       "sort": "-long_ret"
+      },
+      {
+       "label": "Short states",
+       "filters": {
+        "side": "=short"
+       },
+       "group": "Side",
+       "sort": "-short_ret"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Quality upside",
+   "blocks": [
+    {
+     "type": "callout",
+     "from": "pages.focus_book.blocks.quality_read"
+    },
+    {
+     "type": "table",
+     "title": "Quality longs in every lane (AI kept in), with the house and swing tickets (default order: the street leg at 56 days)",
+     "source": {
+      "duckdb": "{PACK}/focus_book/focus_book.duckdb",
+      "sql": "SELECT \"symbol\", \"seg\", \"role\", \"ind\", \"mcap_b\", \"book_usd\", \"play\", \"close\", \"day\", \"since_prev_pct\", \"since_low_pct\", \"m1\", \"rsi\", \"vs50\", \"atrp\", \"bounce_high\", \"bounce_low\", \"bounce_kill\", \"sma20\", \"sma50\", \"sma200\", \"low_4w\", \"close_low_day\", \"high_4w\", \"t1\", \"hi52\", \"street_px\", \"own_p_up10_14d\", \"own_p_dn10_14d\", \"swings_up10_since\", \"swings_dn10_since\", \"max_rally10_since\", \"last_up10_day\", \"swing_tgt\", \"swing_stop\", \"sm_p_win_28\", \"sm_p_loss_28\", \"sm_ev28\", \"sm_ev28_recent\", \"sm_ev28_pre\", \"sm_ev28_post\", \"sm_p_need\", \"sm_days_win\", \"entry_lvl\", \"lvl_from_mark_pct\", \"ss_p_fill_28\", \"ss_p_win_28\", \"ss_p_loss_28\", \"ss_ev28\", \"ss_ev28_post\", \"ss_missed_28\", \"t1_ev28\", \"t1_ev28_pre\", \"t1_ev28_post\", \"t1_p_need\", \"st_ev56\", \"st_ev56_post\", \"lens\", \"n_lens\", \"stretch\", \"qv_lane\", \"dec_28d\", \"pred_28d\", \"peer_gap_pct\", \"pt_up\", \"eps_rev_3m\", \"fcf_margin\", \"warn_level\", \"earn_date\", \"earn_days\", \"lanes\" FROM view WHERE role IN ('long', 'book', 'plan', 'catalyst') AND coalesce(pt_up, 0) >= 15 ORDER BY st_ev56 DESC NULLS LAST",
+      "drop_missing_columns": true
+     },
+     "column_groups": [
+      [
+       "Name",
+       [
+        "symbol",
+        "seg",
+        "role",
+        "ind",
+        "mcap_b",
+        "book_usd",
+        "play"
+       ]
+      ],
+      [
+       "Price",
+       [
+        "close",
+        "day",
+        "since_prev_pct",
+        "since_low_pct",
+        "m1",
+        "rsi",
+        "vs50",
+        "atrp"
+       ]
+      ],
+      [
+       "Supports",
+       [
+        "bounce_high",
+        "bounce_low",
+        "bounce_kill",
+        "sma20",
+        "sma50",
+        "sma200",
+        "low_4w",
+        "close_low_day"
+       ]
+      ],
+      [
+       "Resistances",
+       [
+        "high_4w",
+        "t1",
+        "hi52",
+        "street_px"
+       ]
+      ],
+      [
+       "Swing record",
+       [
+        "own_p_up10_14d",
+        "own_p_dn10_14d",
+        "swings_up10_since",
+        "swings_dn10_since",
+        "max_rally10_since",
+        "last_up10_day"
+       ]
+      ],
+      [
+       "Swing at the mark",
+       [
+        "swing_tgt",
+        "swing_stop",
+        "sm_p_win_28",
+        "sm_p_loss_28",
+        "sm_ev28",
+        "sm_ev28_recent",
+        "sm_ev28_pre",
+        "sm_ev28_post",
+        "sm_p_need",
+        "sm_days_win"
+       ]
+      ],
+      [
+       "Swing at the level",
+       [
+        "entry_lvl",
+        "lvl_from_mark_pct",
+        "ss_p_fill_28",
+        "ss_p_win_28",
+        "ss_p_loss_28",
+        "ss_ev28",
+        "ss_ev28_post",
+        "ss_missed_28"
+       ]
+      ],
+      [
+       "House tickets",
+       [
+        "t1_ev28",
+        "t1_ev28_pre",
+        "t1_ev28_post",
+        "t1_p_need",
+        "st_ev56",
+        "st_ev56_post"
+       ]
+      ],
+      [
+       "Quality / value",
+       [
+        "lens",
+        "n_lens",
+        "stretch",
+        "qv_lane",
+        "dec_28d",
+        "pred_28d",
+        "peer_gap_pct",
+        "pt_up",
+        "eps_rev_3m",
+        "fcf_margin",
+        "warn_level"
+       ]
+      ],
+      [
+       "Catalyst",
+       [
+        "earn_date",
+        "earn_days"
+       ]
+      ],
+      [
+       "Lanes",
+       [
+        "lanes"
+       ]
+      ],
+      [
+       "Judgment",
+       [
+        "Course"
+       ]
+      ]
+     ],
+     "screens": [
+      {
+       "label": "Outside chips & DC",
+       "filters": {
+        "seg": "=OUTSIDE"
+       },
+       "group": "Segment",
+       "explain": "seg OUTSIDE: away from chips, data-center infrastructure and the hyperscalers."
+      },
+      {
+       "label": "Chips",
+       "filters": {
+        "seg": "=CHIPS"
+       },
+       "group": "Segment"
+      },
+      {
+       "label": "Data-center infra",
+       "filters": {
+        "seg": "=DC_INFRA"
+       },
+       "group": "Segment"
+      },
+      {
+       "label": "Hyperscalers",
+       "filters": {
+        "seg": "=HYPERSCALER"
+       },
+       "group": "Segment"
+      },
+      {
+       "label": "Buy zone now",
+       "filters": {
+        "play": "=BUY_ZONE"
+       },
+       "group": "Play",
+       "explain": "Over the 50-day and in the bounce band or within 2% of the 20-day: the level is here."
+      },
+      {
+       "label": "Rest at support",
+       "filters": {
+        "play": "=BUY_AT_SUPPORT|WAIT_PULLBACK"
+       },
+       "group": "Play",
+       "sort": "-ss_ev28",
+       "explain": "Over the 50-day but extended: rest the buy at entry_lvl, read the resting ticket (ss_*)."
+      },
+      {
+       "label": "Beaten down (base / reclaim)",
+       "filters": {
+        "play": "=BASE_200|RECLAIM_50"
+       },
+       "group": "Play",
+       "sort": "-sm_ev28_post",
+       "explain": "Under the 50-day: read the swing lab's record for the state before sizing."
+      },
+      {
+       "label": "Short zone",
+       "filters": {
+        "play": "=SHORT_ZONE|SHORT_RALLY"
+       },
+       "group": "Play",
+       "sort": "-sm_ev28"
+      },
+      {
+       "label": "Swing beats cash in every frame",
+       "filters": {
+        "sm_ev28": ">0",
+        "sm_ev28_recent": ">0",
+        "sm_ev28_post": ">0"
+       },
+       "sort": "-sm_ev28",
+       "explain": "The +10% / -7% ticket at the mark is positive over cash in the same-vol, recent and since-split frames."
+      },
+      {
+       "label": "Resting order beats cash",
+       "filters": {
+        "ss_ev28": ">0",
+        "ss_ev28_post": ">0"
+       },
+       "sort": "-ss_ev28"
       }
      ],
-     "extra_columns": [
-      "Course",
-      "Reason"
-     ],
      "extra_from": "courses",
-     "tone_field": "Course"
-    },
-    {
-     "type": "table",
-     "title": "Structural drawdowns: 25%+ under the high with two or more letters beyond price ($5B+, deepest first)",
-     "optional": true,
-     "source": {
-      "csv": "{PACK}/analysis_scans/structural_selloff.csv"
-     },
-     "columns": [
-      "symbol",
-      "ind",
-      "mcap_b",
-      "ai_cluster",
-      "close",
-      "w",
-      "m1",
-      "m3",
-      "to_hi52_pct",
-      "dd",
-      "det",
-      "n_det",
-      "eps_rev_3m",
-      "rev_rev_3m",
-      "fcf_margin",
-      "peer_gap_pct",
-      "pe_nfy",
-      "cnt_fx_28d_mean",
-      "cnt_p_dn_28d",
-      "dec_28d",
-      "pred_28d",
-      "warn_level",
-      "book_usd",
-      "next_kind",
-      "next_date"
-     ],
      "extra_columns": [
-      "Course",
-      "Reason"
+      "Course"
      ],
-     "extra_from": "courses",
-     "tone_field": "Course"
-    }
-   ]
-  },
-  {
-   "label": "Memory and NASDAQ:MU",
-   "blocks": [
-    {
-     "type": "callout",
-     "from": "pages.focus_book.blocks.mu_read"
-    },
-    {
-     "type": "table",
-     "title": "NASDAQ:MU: the bottom question in data (judgment on the reads)",
-     "headers": [
-      "Question",
-      "Data",
-      "Read"
-     ],
-     "from": "pages.focus_book.blocks.mu"
-    },
-    {
-     "type": "table",
-     "title": "Memory on other markets and the outside context (OUTSIDE, checked against the data where it can be)",
-     "headers": [
-      "Market",
-      "Name",
-      "Move / fact",
-      "Checked in data",
-      "Source"
-     ],
-     "from": "pages.focus_book.blocks.memory_outside"
-    },
-    {
-     "type": "table",
-     "title": "What each memory / storage / chip price assumes about the boom ending (cycle scenarios)",
-     "optional": true,
-     "source": {
-      "duckdb": "{PACK}/cycle_scenarios/cycle_scenarios.duckdb",
-      "drop_missing_columns": true,
-      "sql": "SELECT symbol, book_usd, close, dd, det, r_12m, eps_rev_3m, pe_fwd_now, pe_ind_med, g_eps1_pct, pe_on_peak_k0, drop_in_k0, drop_state_k0, drop_in_k1, drop_state_k1, pe_need_k1_d50, up_k1_d50, pe_need_k1_d75, up_k1_d75, fv_upside_pct FROM names WHERE symbol IN ('NASDAQ:MU', 'NASDAQ:SNDK', 'NASDAQ:WDC', 'NASDAQ:STX', 'NASDAQ:NVDA', 'NASDAQ:AMD', 'NASDAQ:AVGO') ORDER BY book_usd DESC NULLS LAST, symbol"
+     "screens_from": {
+      "duckdb": "{PACK}/focus_book/focus_book.duckdb",
+      "sql": "SELECT label, \"group\", filter_col, filter_val, explain FROM screens"
      }
     },
     {
      "type": "table",
-     "title": "NASDAQ:MU's road back: odds and days to its cost, the 50-day and half-way, and the floor of its state (recovery clock)",
-     "optional": true,
+     "title": "Quality-value lanes live today (top / bottom quintile on 2+ of p_dvc, p_recov, fcf_yield)",
      "source": {
-      "duckdb": "{PACK}/recovery_clock/recovery_clock.duckdb",
-      "drop_missing_columns": true,
-      "sql": "SELECT symbol, value_usd, pnl_usd, close, dd, det, need_cost_pct, p_cost_56, p_cost_91, days_cost, need_sma50_pct, p_sma50_56, days_sma50, need_half_pct, p_half_56, p_half_91, floor_28_med_px, floor_28_q10_px, floor_28_q10_usd, fx_28_mean, n_28 FROM lines WHERE symbol = 'NASDAQ:MU'"
-     }
-    }
-   ]
-  },
-  {
-   "label": "AI lane",
-   "blocks": [
-    {
-     "type": "callout",
-     "from": "pages.focus_book.blocks.ai_read"
-    },
-    {
-     "type": "list",
-     "from": "pages.focus_book.blocks.ai_triggers"
-    },
-    {
-     "type": "table",
-     "title": "AI cluster (contagion lane): model 7+, at most one letter, cheaper than peers, 10%+ month upside; read only when the triggers fire",
-     "optional": true,
-     "source": {
-      "csv": "{PACK}/analysis_scans/ai_lane.csv"
+      "duckdb": "{PACK}/focus_book/focus_book.duckdb",
+      "sql": "SELECT \"symbol\", \"ind\", \"seg\", \"oil\", \"mcap_b\", \"book_usd\", \"lens\", \"n_lens\", \"stretch\", \"n_stretch\", \"qv_lane\", \"best_lane\", \"avoid\", \"close\", \"day\", \"w\", \"m1\", \"m3\", \"r_12m\", \"rsi\", \"vs20\", \"vs50\", \"vs200\", \"to_hi52_pct\", \"relvol\", \"tape_state\", \"since_prev_pct\", \"since_low_pct\", \"d_rsi\", \"d_vs50\", \"d_eps_rev_1m\", \"d_street_1m_pct\", \"dec_prev\", \"d_dec\", \"gap_prev\", \"d_gap\", \"dec_28d\", \"pred_28d\", \"dec_56d\", \"pred_56d\", \"peer_gap_pct\", \"peer_prem_pct\", \"peer_just_pct\", \"pe_nfy\", \"pe_nfy_vs_own\", \"fv_upside_pct\", \"pt_up\", \"street_px\", \"opm\", \"fcf_margin\", \"nd_ebitda\", \"rev_yoy\", \"fwd_eps_g\", \"eps_rev_3m\", \"rev_rev_3m\", \"eps_rev_breadth\", \"pat_up\", \"pat_dn\", \"det\", \"warn_level\", \"er_letters\", \"mix\", \"bounce_low\", \"bounce_high\", \"bounce_kill\", \"band_state\", \"first_target\", \"atrp_now\", \"earn_date\", \"earn_days\", \"next_kind\", \"next_date\", \"setup_cell\", \"bar_tape\", \"bar_rev\", \"call_day\", \"call_course\", \"call_px\", \"since_call_pct\", \"call_kill\", \"call_target\", \"lanes\" FROM wide WHERE qv_lane IN ('LONG_DEEP_QV', 'LONG_MID_QV', 'QV_NEAR_HIGH') ORDER BY pred_28d DESC NULLS LAST",
+      "drop_missing_columns": true
      },
-     "columns": [
-      "symbol",
-      "ind",
-      "mcap_b",
-      "book_usd",
-      "close",
-      "day",
-      "m1",
-      "entry_px",
-      "bounce_low",
-      "bounce_high",
-      "bounce_kill",
-      "month_up_pct",
-      "risk_pct",
-      "payoff",
-      "dec_28d",
-      "pred_28d",
-      "dd",
-      "det",
-      "cnt_fx_28d_mean",
-      "peer_gap_pct",
-      "pe_nfy",
-      "fv_upside_pct",
-      "warn_level",
-      "er_letters",
-      "beta",
-      "next_kind",
-      "next_date"
+     "column_groups": [
+      [
+       "Name",
+       [
+        "symbol",
+        "ind",
+        "seg",
+        "oil",
+        "mcap_b",
+        "book_usd"
+       ]
+      ],
+      [
+       "Letters",
+       [
+        "lens",
+        "n_lens",
+        "stretch",
+        "n_stretch",
+        "qv_lane",
+        "best_lane",
+        "avoid"
+       ]
+      ],
+      [
+       "Move / technical",
+       [
+        "close",
+        "day",
+        "w",
+        "m1",
+        "m3",
+        "r_12m",
+        "rsi",
+        "vs20",
+        "vs50",
+        "vs200",
+        "to_hi52_pct",
+        "relvol",
+        "tape_state"
+       ]
+      ],
+      [
+       "Progression",
+       [
+        "since_prev_pct",
+        "since_low_pct",
+        "d_rsi",
+        "d_vs50",
+        "d_eps_rev_1m",
+        "d_street_1m_pct",
+        "dec_prev",
+        "d_dec",
+        "gap_prev",
+        "d_gap"
+       ]
+      ],
+      [
+       "Model",
+       [
+        "dec_28d",
+        "pred_28d",
+        "dec_56d",
+        "pred_56d"
+       ]
+      ],
+      [
+       "Peers / value",
+       [
+        "peer_gap_pct",
+        "peer_prem_pct",
+        "peer_just_pct",
+        "pe_nfy",
+        "pe_nfy_vs_own",
+        "fv_upside_pct",
+        "pt_up",
+        "street_px"
+       ]
+      ],
+      [
+       "Quality / estimates",
+       [
+        "opm",
+        "fcf_margin",
+        "nd_ebitda",
+        "rev_yoy",
+        "fwd_eps_g",
+        "eps_rev_3m",
+        "rev_rev_3m",
+        "eps_rev_breadth"
+       ]
+      ],
+      [
+       "Signals",
+       [
+        "pat_up",
+        "pat_dn",
+        "det",
+        "warn_level",
+        "er_letters",
+        "mix"
+       ]
+      ],
+      [
+       "Levels",
+       [
+        "bounce_low",
+        "bounce_high",
+        "bounce_kill",
+        "band_state",
+        "first_target",
+        "atrp_now"
+       ]
+      ],
+      [
+       "Catalysts",
+       [
+        "earn_date",
+        "earn_days",
+        "next_kind",
+        "next_date",
+        "setup_cell",
+        "bar_tape",
+        "bar_rev"
+       ]
+      ],
+      [
+       "Prior call",
+       [
+        "call_day",
+        "call_course",
+        "call_px",
+        "since_call_pct",
+        "call_kill",
+        "call_target"
+       ]
+      ],
+      [
+       "Lanes",
+       [
+        "lanes"
+       ]
+      ]
      ],
-     "extra_columns": [
-      "Course",
-      "Reason"
+     "screens": [
+      {
+       "label": "Outside chips & DC",
+       "filters": {
+        "seg": "=OUTSIDE"
+       },
+       "group": "Segment",
+       "explain": "seg OUTSIDE: away from chips, data-center infrastructure and the hyperscalers."
+      },
+      {
+       "label": "Chips",
+       "filters": {
+        "seg": "=CHIPS"
+       },
+       "group": "Segment"
+      },
+      {
+       "label": "Data-center infra",
+       "filters": {
+        "seg": "=DC_INFRA"
+       },
+       "group": "Segment"
+      },
+      {
+       "label": "Hyperscalers",
+       "filters": {
+        "seg": "=HYPERSCALER"
+       },
+       "group": "Segment"
+      },
+      {
+       "label": "AI (chips, DC, hyperscalers)",
+       "filters": {
+        "seg": "=CHIPS|DC_INFRA|HYPERSCALER"
+       },
+       "group": "Segment"
+      },
+      {
+       "label": "Not oil-linked",
+       "filters": {
+        "oil": "=0"
+       },
+       "explain": "oil = 0: not an oil, gas, coal, refining, drilling or tanker industry."
+      },
+      {
+       "label": "Estimates rising (R)",
+       "filters": {
+        "lens": "r"
+       },
+       "sort": "-eps_rev_3m",
+       "group": "Lens"
+      },
+      {
+       "label": "Deep quality-value lane",
+       "filters": {
+        "qv_lane": "=LONG_DEEP_QV"
+       },
+       "sort": "-pred_28d",
+       "group": "QV"
+      }
      ],
-     "extra_from": "courses",
-     "tone_field": "Course"
+     "screens_from": {
+      "duckdb": "{PACK}/focus_book/focus_book.duckdb",
+      "sql": "SELECT label, \"group\", filter_col, filter_val, explain FROM screens"
+     }
     }
    ]
   },
@@ -1062,57 +2428,613 @@
      "type": "table",
      "title": "Short tickets (judgment; 0-1 per Daily)",
      "headers": [
+      "#",
       "Symbol",
       "Course",
-      "Short band",
-      "Stop (close)",
+      "Entry",
       "Cover",
+      "Stop",
       "Size",
-      "Why (data)"
+      "Cell",
+      "Why"
      ],
-     "from": "pages.focus_book.blocks.shorts"
+     "from": "pages.focus_book.blocks.shorts",
+     "tone_field": "Course",
+     "tone_map": {
+      "NEW": "good",
+      "ADD": "good",
+      "BUY_PRE": "good",
+      "HOLD": "info",
+      "HOLD_THROUGH": "info",
+      "HOLD_NO_ADD": "warning",
+      "WAIT": "info",
+      "WATCH": "neutral",
+      "PASS": "neutral",
+      "TRIM": "warning",
+      "DERISK": "warning",
+      "EXIT": "bad",
+      "SHORT": "bad",
+      "SHORT_WAIT": "bad",
+      "SHORT_PRE": "bad"
+     }
     },
     {
      "type": "table",
-     "title": "Two or more letters beyond price, model decile 3 or lower, rich to its profile, under the 50-day, $5B+ (ranked by pred_28d, lowest first)",
-     "optional": true,
+     "title": "Short set: levels and short tickets (default order: the short at the mark, same-vol frame)",
      "source": {
-      "csv": "{PACK}/analysis_scans/shorts_focus.csv"
+      "duckdb": "{PACK}/focus_book/focus_book.duckdb",
+      "sql": "SELECT \"symbol\", \"seg\", \"role\", \"ind\", \"mcap_b\", \"book_usd\", \"play\", \"close\", \"day\", \"since_prev_pct\", \"since_low_pct\", \"m1\", \"rsi\", \"vs50\", \"atrp\", \"bounce_high\", \"bounce_low\", \"bounce_kill\", \"sma20\", \"sma50\", \"sma200\", \"low_4w\", \"close_low_day\", \"high_4w\", \"t1\", \"hi52\", \"street_px\", \"own_p_up10_14d\", \"own_p_dn10_14d\", \"swings_up10_since\", \"swings_dn10_since\", \"max_rally10_since\", \"last_up10_day\", \"swing_tgt\", \"swing_stop\", \"sm_p_win_28\", \"sm_p_loss_28\", \"sm_ev28\", \"sm_ev28_recent\", \"sm_ev28_pre\", \"sm_ev28_post\", \"sm_p_need\", \"sm_days_win\", \"entry_lvl\", \"lvl_from_mark_pct\", \"ss_p_fill_28\", \"ss_p_win_28\", \"ss_p_loss_28\", \"ss_ev28\", \"ss_ev28_post\", \"ss_missed_28\", \"t1_ev28\", \"t1_ev28_pre\", \"t1_ev28_post\", \"t1_p_need\", \"st_ev56\", \"st_ev56_post\", \"lens\", \"n_lens\", \"stretch\", \"qv_lane\", \"dec_28d\", \"pred_28d\", \"peer_gap_pct\", \"pt_up\", \"eps_rev_3m\", \"fcf_margin\", \"warn_level\", \"earn_date\", \"earn_days\", \"lanes\" FROM view WHERE role = 'short' ORDER BY sm_ev28 DESC NULLS LAST",
+      "drop_missing_columns": true
      },
-     "columns": [
-      "symbol",
-      "ind",
-      "mcap_b",
-      "close",
-      "day",
-      "m1",
-      "m3",
-      "r_12m",
-      "vs50",
-      "rsi",
-      "det",
-      "n_det",
-      "dec_28d",
-      "pred_28d",
-      "b28d_q20",
-      "b28d_q80",
-      "peer_gap_pct",
-      "peer_prem_pct",
-      "pe_nfy",
-      "fcf_margin",
-      "nd_ebitda",
-      "beta",
-      "warn_level",
-      "er_letters",
-      "earn_date",
-      "earn_days"
+     "column_groups": [
+      [
+       "Name",
+       [
+        "symbol",
+        "seg",
+        "role",
+        "ind",
+        "mcap_b",
+        "book_usd",
+        "play"
+       ]
+      ],
+      [
+       "Price",
+       [
+        "close",
+        "day",
+        "since_prev_pct",
+        "since_low_pct",
+        "m1",
+        "rsi",
+        "vs50",
+        "atrp"
+       ]
+      ],
+      [
+       "Supports",
+       [
+        "bounce_high",
+        "bounce_low",
+        "bounce_kill",
+        "sma20",
+        "sma50",
+        "sma200",
+        "low_4w",
+        "close_low_day"
+       ]
+      ],
+      [
+       "Resistances",
+       [
+        "high_4w",
+        "t1",
+        "hi52",
+        "street_px"
+       ]
+      ],
+      [
+       "Swing record",
+       [
+        "own_p_up10_14d",
+        "own_p_dn10_14d",
+        "swings_up10_since",
+        "swings_dn10_since",
+        "max_rally10_since",
+        "last_up10_day"
+       ]
+      ],
+      [
+       "Swing at the mark",
+       [
+        "swing_tgt",
+        "swing_stop",
+        "sm_p_win_28",
+        "sm_p_loss_28",
+        "sm_ev28",
+        "sm_ev28_recent",
+        "sm_ev28_pre",
+        "sm_ev28_post",
+        "sm_p_need",
+        "sm_days_win"
+       ]
+      ],
+      [
+       "Swing at the level",
+       [
+        "entry_lvl",
+        "lvl_from_mark_pct",
+        "ss_p_fill_28",
+        "ss_p_win_28",
+        "ss_p_loss_28",
+        "ss_ev28",
+        "ss_ev28_post",
+        "ss_missed_28"
+       ]
+      ],
+      [
+       "House tickets",
+       [
+        "t1_ev28",
+        "t1_ev28_pre",
+        "t1_ev28_post",
+        "t1_p_need",
+        "st_ev56",
+        "st_ev56_post"
+       ]
+      ],
+      [
+       "Quality / value",
+       [
+        "lens",
+        "n_lens",
+        "stretch",
+        "qv_lane",
+        "dec_28d",
+        "pred_28d",
+        "peer_gap_pct",
+        "pt_up",
+        "eps_rev_3m",
+        "fcf_margin",
+        "warn_level"
+       ]
+      ],
+      [
+       "Catalyst",
+       [
+        "earn_date",
+        "earn_days"
+       ]
+      ],
+      [
+       "Lanes",
+       [
+        "lanes"
+       ]
+      ],
+      [
+       "Judgment",
+       [
+        "Course"
+       ]
+      ]
      ],
-     "extra_columns": [
-      "Course",
-      "Reason"
+     "screens": [
+      {
+       "label": "Outside chips & DC",
+       "filters": {
+        "seg": "=OUTSIDE"
+       },
+       "group": "Segment",
+       "explain": "seg OUTSIDE: away from chips, data-center infrastructure and the hyperscalers."
+      },
+      {
+       "label": "Chips",
+       "filters": {
+        "seg": "=CHIPS"
+       },
+       "group": "Segment"
+      },
+      {
+       "label": "Data-center infra",
+       "filters": {
+        "seg": "=DC_INFRA"
+       },
+       "group": "Segment"
+      },
+      {
+       "label": "Hyperscalers",
+       "filters": {
+        "seg": "=HYPERSCALER"
+       },
+       "group": "Segment"
+      },
+      {
+       "label": "Swing beats cash in every frame",
+       "filters": {
+        "sm_ev28": ">0",
+        "sm_ev28_recent": ">0",
+        "sm_ev28_post": ">0"
+       },
+       "sort": "-sm_ev28",
+       "explain": "The +10% / -7% ticket at the mark is positive over cash in the same-vol, recent and since-split frames."
+      },
+      {
+       "label": "Resting order beats cash",
+       "filters": {
+        "ss_ev28": ">0",
+        "ss_ev28_post": ">0"
+       },
+       "sort": "-ss_ev28"
+      }
      ],
      "extra_from": "courses",
-     "tone_field": "Course"
+     "extra_columns": [
+      "Course"
+     ],
+     "screens_from": {
+      "duckdb": "{PACK}/focus_book/focus_book.duckdb",
+      "sql": "SELECT label, \"group\", filter_col, filter_val, explain FROM screens"
+     }
+    },
+    {
+     "type": "table",
+     "title": "Short lab: what stretched, rich and above-street names did next (US $3B+, 28 / 56-day closes)",
+     "source": {
+      "duckdb": "{PACK}/focus_book/focus_book.duckdb",
+      "sql": "SELECT * FROM short_lab"
+     }
+    },
+    {
+     "type": "table",
+     "title": "Every short ticket measured",
+     "source": {
+      "duckdb": "{PACK}/focus_book/focus_book.duckdb",
+      "sql": "WITH op AS (SELECT symbol, label, max(ev_cash_usd) FILTER (WHERE h = 28 AND cell = 'cluster x vol band') AS ev28, max(ev_cash_usd) FILTER (WHERE h = 28 AND cell = 'cluster x recent') AS ev28_recent, max(ev_cash_usd) FILTER (WHERE h = 28 AND cell = 'cluster x vol band to Sep') AS ev28_pre, max(ev_cash_usd) FILTER (WHERE h = 28 AND cell = 'cluster x vol band from Oct') AS ev28_post, max(ev_cash_usd) FILTER (WHERE h = 56 AND cell = 'cluster x vol band') AS ev56 FROM odds GROUP BY symbol, label) SELECT t.symbol, t.label, w.seg, w.ind, w.mcap_b, w.stretch, w.rsi, w.vs50, w.m1, w.pt_up, w.eps_rev_3m, w.dec_28d, w.det, w.earn_date, round(t.mark, 2) AS mark, round(t.fill_px, 2) AS fill_px, round(t.target, 2) AS target, round(t.kill, 2) AS kill, t.p_fill_28, t.p_win_28, t.p_loss_28, round(op.ev28) AS ev28, round(op.ev28_recent) AS ev28_recent, round(op.ev28_pre) AS ev28_pre, round(op.ev28_post) AS ev28_post, round(op.ev56) AS ev56 FROM tickets t JOIN op USING (symbol, label) LEFT JOIN wide w ON w.symbol = t.symbol WHERE t.side = 'short' ORDER BY ev28 DESC NULLS LAST"
+     },
+     "screens": [
+      {
+       "label": "At the mark",
+       "filters": {
+        "label": "=short swing at the mark"
+       },
+       "group": "Leg"
+      },
+      {
+       "label": "At the 4-week high",
+       "filters": {
+        "label": "=short at the 4-week high"
+       },
+       "group": "Leg"
+      },
+      {
+       "label": "To the 50-day",
+       "filters": {
+        "label": "=short to the 50-day (+10% stop)"
+       },
+       "group": "Leg"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Wide ranking",
+   "blocks": [
+    {
+     "type": "callout",
+     "from": "pages.focus_book.blocks.wide_read"
+    },
+    {
+     "type": "table",
+     "title": "Every US $3B+ name and the Book, AI included (default order: the alpha model's 28-day forecast)",
+     "source": {
+      "duckdb": "{PACK}/focus_book/focus_book.duckdb",
+      "sql": "SELECT \"symbol\", \"ind\", \"seg\", \"oil\", \"mcap_b\", \"book_usd\", \"lens\", \"n_lens\", \"stretch\", \"n_stretch\", \"qv_lane\", \"best_lane\", \"avoid\", \"close\", \"day\", \"w\", \"m1\", \"m3\", \"r_12m\", \"rsi\", \"vs20\", \"vs50\", \"vs200\", \"to_hi52_pct\", \"relvol\", \"tape_state\", \"since_prev_pct\", \"since_low_pct\", \"d_rsi\", \"d_vs50\", \"d_eps_rev_1m\", \"d_street_1m_pct\", \"dec_prev\", \"d_dec\", \"gap_prev\", \"d_gap\", \"dec_28d\", \"pred_28d\", \"dec_56d\", \"pred_56d\", \"peer_gap_pct\", \"peer_prem_pct\", \"peer_just_pct\", \"pe_nfy\", \"pe_nfy_vs_own\", \"fv_upside_pct\", \"pt_up\", \"street_px\", \"opm\", \"fcf_margin\", \"nd_ebitda\", \"rev_yoy\", \"fwd_eps_g\", \"eps_rev_3m\", \"rev_rev_3m\", \"eps_rev_breadth\", \"pat_up\", \"pat_dn\", \"det\", \"warn_level\", \"er_letters\", \"mix\", \"bounce_low\", \"bounce_high\", \"bounce_kill\", \"band_state\", \"first_target\", \"atrp_now\", \"earn_date\", \"earn_days\", \"next_kind\", \"next_date\", \"setup_cell\", \"bar_tape\", \"bar_rev\", \"call_day\", \"call_course\", \"call_px\", \"since_call_pct\", \"call_kill\", \"call_target\", \"lanes\" FROM wide WHERE true ORDER BY pred_28d DESC NULLS LAST",
+      "drop_missing_columns": true
+     },
+     "column_groups": [
+      [
+       "Name",
+       [
+        "symbol",
+        "ind",
+        "seg",
+        "oil",
+        "mcap_b",
+        "book_usd"
+       ]
+      ],
+      [
+       "Letters",
+       [
+        "lens",
+        "n_lens",
+        "stretch",
+        "n_stretch",
+        "qv_lane",
+        "best_lane",
+        "avoid"
+       ]
+      ],
+      [
+       "Move / technical",
+       [
+        "close",
+        "day",
+        "w",
+        "m1",
+        "m3",
+        "r_12m",
+        "rsi",
+        "vs20",
+        "vs50",
+        "vs200",
+        "to_hi52_pct",
+        "relvol",
+        "tape_state"
+       ]
+      ],
+      [
+       "Progression",
+       [
+        "since_prev_pct",
+        "since_low_pct",
+        "d_rsi",
+        "d_vs50",
+        "d_eps_rev_1m",
+        "d_street_1m_pct",
+        "dec_prev",
+        "d_dec",
+        "gap_prev",
+        "d_gap"
+       ]
+      ],
+      [
+       "Model",
+       [
+        "dec_28d",
+        "pred_28d",
+        "dec_56d",
+        "pred_56d"
+       ]
+      ],
+      [
+       "Peers / value",
+       [
+        "peer_gap_pct",
+        "peer_prem_pct",
+        "peer_just_pct",
+        "pe_nfy",
+        "pe_nfy_vs_own",
+        "fv_upside_pct",
+        "pt_up",
+        "street_px"
+       ]
+      ],
+      [
+       "Quality / estimates",
+       [
+        "opm",
+        "fcf_margin",
+        "nd_ebitda",
+        "rev_yoy",
+        "fwd_eps_g",
+        "eps_rev_3m",
+        "rev_rev_3m",
+        "eps_rev_breadth"
+       ]
+      ],
+      [
+       "Signals",
+       [
+        "pat_up",
+        "pat_dn",
+        "det",
+        "warn_level",
+        "er_letters",
+        "mix"
+       ]
+      ],
+      [
+       "Levels",
+       [
+        "bounce_low",
+        "bounce_high",
+        "bounce_kill",
+        "band_state",
+        "first_target",
+        "atrp_now"
+       ]
+      ],
+      [
+       "Catalysts",
+       [
+        "earn_date",
+        "earn_days",
+        "next_kind",
+        "next_date",
+        "setup_cell",
+        "bar_tape",
+        "bar_rev"
+       ]
+      ],
+      [
+       "Prior call",
+       [
+        "call_day",
+        "call_course",
+        "call_px",
+        "since_call_pct",
+        "call_kill",
+        "call_target"
+       ]
+      ],
+      [
+       "Lanes",
+       [
+        "lanes"
+       ]
+      ]
+     ],
+     "screens": [
+      {
+       "label": "Outside chips & DC",
+       "filters": {
+        "seg": "=OUTSIDE"
+       },
+       "group": "Segment",
+       "explain": "seg OUTSIDE: away from chips, data-center infrastructure and the hyperscalers."
+      },
+      {
+       "label": "Chips",
+       "filters": {
+        "seg": "=CHIPS"
+       },
+       "group": "Segment"
+      },
+      {
+       "label": "Data-center infra",
+       "filters": {
+        "seg": "=DC_INFRA"
+       },
+       "group": "Segment"
+      },
+      {
+       "label": "Hyperscalers",
+       "filters": {
+        "seg": "=HYPERSCALER"
+       },
+       "group": "Segment"
+      },
+      {
+       "label": "AI (chips, DC, hyperscalers)",
+       "filters": {
+        "seg": "=CHIPS|DC_INFRA|HYPERSCALER"
+       },
+       "group": "Segment"
+      },
+      {
+       "label": "Not oil-linked",
+       "filters": {
+        "oil": "=0"
+       },
+       "explain": "oil = 0: not an oil, gas, coal, refining, drilling or tanker industry."
+      },
+      {
+       "label": "Lens 5+",
+       "filters": {
+        "n_lens": "5..7"
+       },
+       "sort": "-pred_28d",
+       "group": "Lens",
+       "explain": "Five or more of the seven long letters on."
+      },
+      {
+       "label": "Quality (Q)",
+       "filters": {
+        "lens": "q"
+       },
+       "sort": "-fcf_margin",
+       "group": "Lens"
+      },
+      {
+       "label": "Cheaper than its profile (P)",
+       "filters": {
+        "lens": "p"
+       },
+       "sort": "-peer_gap_pct",
+       "group": "Lens"
+      },
+      {
+       "label": "Estimates rising (R)",
+       "filters": {
+        "lens": "r"
+       },
+       "sort": "-eps_rev_3m",
+       "group": "Lens"
+      },
+      {
+       "label": "Deep quality-value lane",
+       "filters": {
+        "qv_lane": "=LONG_DEEP_QV"
+       },
+       "sort": "-pred_28d",
+       "group": "QV"
+      },
+      {
+       "label": "Mid quality-value lane",
+       "filters": {
+        "qv_lane": "=LONG_MID_QV"
+       },
+       "sort": "-pred_28d",
+       "group": "QV"
+      },
+      {
+       "label": "Short lane (bottom on 3 of 3)",
+       "filters": {
+        "qv_lane": "=SHORT_BOTTOM_3"
+       },
+       "sort": "pred_28d",
+       "group": "QV"
+      },
+      {
+       "label": "Stretched, estimates cut",
+       "filters": {
+        "stretch": "s",
+        "eps_rev_3m": "<0"
+       },
+       "sort": "-vs50",
+       "explain": "S on and the 3-month EPS revision negative: the measured short cell."
+      },
+      {
+       "label": "Model up since the last session",
+       "filters": {
+        "d_dec": ">0"
+       },
+       "sort": "-d_dec",
+       "group": "Progress"
+      },
+      {
+       "label": "Estimates up this month",
+       "filters": {
+        "d_eps_rev_1m": ">2"
+       },
+       "sort": "-d_eps_rev_1m",
+       "group": "Progress"
+      },
+      {
+       "label": "Book",
+       "filters": {
+        "book_usd": ">0"
+       }
+      }
+     ],
+     "screens_from": {
+      "duckdb": "{PACK}/focus_book/focus_book.duckdb",
+      "sql": "SELECT label, \"group\", filter_col, filter_val, explain FROM screens"
+     }
+    }
+   ]
+  },
+  {
+   "label": "Progression",
+   "blocks": [
+    {
+     "type": "callout",
+     "from": "pages.focus_book.blocks.progression_read"
+    },
+    {
+     "type": "table",
+     "title": "Every name called before (the journal's last call before today) and where it is now",
+     "source": {
+      "duckdb": "{PACK}/focus_book/focus_book.duckdb",
+      "sql": "SELECT symbol, ind, seg, call_day, call_course, call_px, \"close\", since_call_pct, call_kill, call_target, since_prev_pct, since_low_pct, dec_prev, dec_28d, d_dec, gap_prev, peer_gap_pct, d_gap, d_rsi, d_eps_rev_1m, d_street_1m_pct, lens, stretch, warn_level, lanes FROM wide WHERE call_course IS NOT NULL ORDER BY since_call_pct DESC NULLS LAST",
+      "drop_missing_columns": true
+     },
+     "screens": [
+      {
+       "label": "Long calls",
+       "filters": {
+        "call_course": "NEW|ADD|HOLD|WATCH|WAIT"
+       },
+       "group": "Call"
+      },
+      {
+       "label": "Short calls",
+       "filters": {
+        "call_course": "SHORT"
+       },
+       "group": "Call"
+      },
+      {
+       "label": "Down 10%+ since the call",
+       "filters": {
+        "since_call_pct": "<-10"
+       }
+      }
+     ]
     }
    ]
   },
@@ -1121,62 +3043,134 @@
    "blocks": [
     {
      "type": "callout",
-     "from": "pages.focus_book.blocks.sentiment_read"
+     "from": "pages.focus_book.blocks.outside_read"
     },
     {
      "type": "table",
      "title": "Outside context, checked against the data (OUTSIDE: timing and grade only, never a sort key or a size)",
      "headers": [
-      "Date",
       "Item",
-      "Names",
-      "Checked in data",
+      "Read",
+      "Data check",
       "Source"
      ],
-     "from": "pages.focus_book.blocks.outside"
+     "from": "pages.focus_book.blocks.outside",
+     "wide": true
     }
    ]
   },
   {
-   "label": "Rules",
+   "label": "{row.label}",
+   "repeat": {
+    "from": "pages.focus_book.extra_tabs"
+   },
    "blocks": [
     {
-     "type": "list",
-     "from": "pages.focus_book.blocks.rules"
-    }
-   ]
-  },
-  {
-   "label": "Sources",
-   "blocks": [
+     "type": "callout",
+     "title": "{row.read_title}",
+     "text": "{row.read_text}",
+     "tone": "info"
+    },
     {
-     "type": "list",
-     "from": "pages.focus_book.blocks.sources"
+     "type": "table",
+     "title": "{row.title}",
+     "source": {
+      "csv": "{row.csv}"
+     },
+     "optional": true
     }
    ]
   }
  ],
+ "guide": {
+  "intro": "The focus book is built by tv_scan_cli.py focus-book (data, lanes, focus set, levels, tickets and odds) plus the day judgment's pages.focus_book. Read it in this order: Plan (the one budget, with each ticket's measured dollars), Lanes (where the market prices names up and why, where estimates lead the price, which measured lanes are live), one tab per lane, Catalysts first, Key levels, Swing lab, Quality upside, Shorts, Wide ranking, Progression, Outside.",
+  "sections": [
+   {
+    "title": "How lanes are picked (default, no prompt needed)",
+    "items": [
+     "Segment lanes are always there: AI (chips, data-center infrastructure, hyperscalers) kept in its own lane beside everything outside it.",
+     "PRICED_UP: an industry whose median month beats the floor's with most names over the 50-day (T) and at least one supporting letter: R estimates rising, M model decile, Q quality, V cheaper than peers, C prints within 21 days. The tape says where money goes; the letters say why.",
+     "MEASURED: the lane book's long lanes whose 28-day record beats the median name (t and live count in the recipe), with names live today.",
+     "UNPRICED: estimates rising while the month lags the floor: fundamentals ahead of the price.",
+     "A lane mostly inside the AI tab is listed, not tabbed; oil-linked industries never get a tab (profile no_oil)."
+    ]
+   },
+   {
+    "title": "Flex it for a custom ask",
+    "items": [
+     "tv_scan_cli.py focus-book --lane 'key|label|SQL on the wide table' adds a lane with its own tab (repeatable); --ids / --theme add plan names.",
+     "The judgment's pages.focus_book.lanes ([{key, label, where | ids | theme}]) does the same and is replayed on UPDATE.",
+     "pages.focus_book.extra_tabs ([{label, read_title, read_text, title, csv}]) adds a tab per one-off scan instead of growing the template.",
+     "pages.focus_book.lane_reads.<lane_key> puts the judgment's read on top of that lane's tab."
+    ]
+   },
+   {
+    "title": "Reading a row",
+    "items": [
+     "play is a label from the levels (BUY_ZONE, BUY_AT_SUPPORT, WAIT_PULLBACK, BASE_200, RECLAIM_50, SHORT_ZONE, SHORT_RALLY).",
+     "sm_* is the +10% / -7% swing at the mark, ss_* the same swing resting at entry_lvl, t1_* / st_* the house legs to T1 and the street.",
+     "Dollars over cash per $2.5k in each frame (same-vol, recent, before / since the regime split): each frame its own column, never summed."
+    ]
+   }
+  ]
+ },
  "ledger": {
   "auto": true,
   "entries": [
    {
-    "group": "Letters (det: deterioration; pat_up / pat_dn: winners anatomy)",
+    "group": "Letters (lens, stretch, det, pat_up / pat_dn, lane why)",
     "rows": [
      [
-      "E",
-      "det: next-FY EPS estimate cut by more than 1% over about 3 months. pat_up: not used."
+      "Q",
+      "lens: quality, FCF margin >= 10% and operating margin >= 15%."
+     ],
+     [
+      "P",
+      "lens: cheaper than its profile earns vs peers (peer_gap_pct > 0)."
+     ],
+     [
+      "V",
+      "lens: forward value above the price and the forward P/E under its own history. pat_up: 3-month return in its lowest quintile, street upside in its top quintile, estimates not cut."
      ],
      [
       "R",
-      "det: next-FY revenue estimate cut by more than 1% over about 3 months."
+      "lens: 3-month EPS revision >= +3%. det: next-FY revenue estimate cut by more than 1% over about 3 months. Lane why: the lane's median 3-month EPS revision >= +3%."
+     ],
+     [
+      "T",
+      "lens: above the 50-day and RSI under 70. Lane why: the lane's median month beats the floor's and 60%+ of its names are over the 50-day."
+     ],
+     [
+      "M",
+      "lens: alpha model 28-day decile 8 or higher. Lane why: the lane's median decile >= 7."
      ],
      [
       "C",
-      "det: free cash flow margin under 0 (cash burn). pat_up: street upside in its top quintile, a print within 28 days, estimates not cut, under the 200-day."
+      "lens: a print within 21 days. det: free cash flow margin under 0 (cash burn). pat_up: street upside in its top quintile, a print within 28 days, estimates not cut, under the 200-day. Lane why: 30%+ of the lane prints within 21 days."
      ],
      [
       "S",
-      "det: last reported EPS under its estimate."
+      "stretch: RSI >= 70 or 20%+ over the 50-day. det: last reported EPS under its estimate."
+     ],
+     [
+      "H",
+      "stretch: the 52-week high within 3% above the close. pat_up: far from its 91-day high (hi_prox lowest quintile) with p_dvc in its top quintile."
+     ],
+     [
+      "X",
+      "stretch: 25%+ richer than its profile vs peers (peer_gap_pct <= -25). pat_dn: breakout score in its top quintile with weekly consensus in its lowest."
+     ],
+     [
+      "A",
+      "stretch: at or above the street target (pt_up <= 0)."
+     ],
+     [
+      "E",
+      "stretch: 3-month EPS revision negative. det: next-FY EPS estimate cut by more than 1% over about 3 months."
+     ],
+     [
+      "W",
+      "stretch: alpha model 28-day decile 3 or lower."
      ],
      [
       "O",
@@ -1188,27 +3182,15 @@
      ],
      [
       "I",
-      "pat_up: the industry's 3-month return in its lowest quintile while the industry's last surprises are in their top quintile."
+      "pat_up: the industry's 3-month return in its lowest quintile while its last surprises are in their top quintile."
      ],
      [
       "D",
       "pat_up: 1-month return in its lowest quintile with p_dvc in its top quintile (a durable compounder that fell)."
      ],
      [
-      "H",
-      "pat_up: far from its 91-day high (hi_prox lowest quintile) with p_dvc in its top quintile."
-     ],
-     [
-      "V",
-      "pat_up: 3-month return in its lowest quintile, street upside in its top quintile, estimates not cut."
-     ],
-     [
       "L",
-      "pat_up: 1-month return in its lowest quintile, street upside in its top quintile, a print within 28 days."
-     ],
-     [
-      "X",
-      "pat_dn: breakout score in its top quintile with weekly consensus in its lowest (a breakout nobody confirms)."
+      "pat_up: 1-month return in its lowest quintile, street upside in its top quintile, a print within 28 days. Lane why on a MEASURED lane: the lane book's record."
      ],
      [
       "Y",
@@ -1217,160 +3199,13 @@
      [
       "Z",
       "pat_dn: 1-month return in its top quintile with p_fwd in its lowest quintile (a run without a forward read)."
-     ]
-    ]
-   },
-   {
-    "group": "Plan tab (judgment tables)",
-    "rows": [
-     [
-      "Lane",
-      "Why the row is in the focus book: unpriced value, low-beta large cap, post-print (beat sold / re-entry), pre-print, event build-up, Book add, AI lane, deep-discount lane, short."
      ],
      [
-      "Value",
-      "The line's market value in USD at the pack's close."
-     ],
-     [
-      "P&L",
-      "The line's unrealized gain or loss in USD against its cost."
-     ],
-     [
-      "Bar / odds",
-      "What the print's measured cells say: the set-up cell's mean, the big-move odds (u10_hi) and the hold-through counts (h28 up / down pointers)."
-     ],
-     [
-      "Question",
-      "The question the MU table answers from the pack."
-     ],
-     [
-      "Data",
-      "The pack's numbers for that question (cycle scenarios, deterioration cell, recovery clock, event risk), or an OUTSIDE fact tagged as such."
-     ],
-     [
-      "Move / fact",
-      "An outside market fact (OUTSIDE, dated and sourced), not measured into any column."
-     ],
-     [
-      "Checked in data",
-      "What the pack shows for the same thing, or why it cannot be checked (not in the scans)."
-     ],
-     [
-      "Item",
-      "The outside event or reading (OUTSIDE): timing and grade only, never a sort key or a size."
-     ],
-     [
-      "Signal",
-      "A measured market or name reading used to judge whether the selloff has bottomed (sentiment pattern, crash follow-through, drawdown episode, deterioration cell)."
-     ],
-     [
-      "Now",
-      "The reading's value on this pack (live today or not, the level, the count)."
-     ],
-     [
-      "Measured",
-      "What the store says followed that reading: lift vs every day / excess vs the market over the next sessions, hit rate and n. Direction, not proof."
-     ],
-     [
-      "Read",
-      "The judgment: what the reading changes in timing or size (never a sort key)."
-     ],
-     [
-      "z",
-      "The crash step's move in standard deviations of that industry's own 5-step moves (negative = crash)."
-     ],
-     [
-      "hit_pct",
-      "Share of crash steps after which the industry beat the market over that many steps, %."
-     ]
-    ]
-   },
-   {
-    "group": "Families (fam) and tiers",
-    "rows": [
-     [
-      "fam",
-      "The families the row passes, one lowercase letter each; a tier is an intersection of letters, never a sum."
-     ],
-     [
-      "w",
-      "Bounce: washed out, at least 13% under the 52-week high (to_hi52_pct 15+) with RSI 50 or under or the month down 5%+."
-     ],
-     [
-      "f",
-      "Bounce: business intact, no deterioration letter, next-FY EPS estimate not cut over 3 months, FCF margin above 0, net debt / EBITDA under 3."
-     ],
-     [
-      "m",
-      "Bounce: margin of safety, cheaper than peers with the same profile (peer_gap_pct above 0) and the forward-value base or the street at least 15% over the close."
-     ],
-     [
-      "s",
-      "Bounce: the drawdown state paid, the deterioration count cell beat the median over 28 days on the store (cnt_fx_28d_mean above 0)."
-     ],
-     [
-      "b",
-      "Band in reach: the bounce band top within 6% under the close (bounce tier) or 8% (up-slope)."
-     ],
-     [
-      "u",
-      "Up-slope: above the 50-day and the 200-day, 3 months up, rsi under 70."
-     ],
-     [
-      "g",
-      "Up-slope: growth, revenue up 10%+ year on year or next-FY EPS growth 15%+."
-     ],
-     [
-      "q",
-      "Up-slope: quality, FCF margin 10%+ and operating margin 15%+."
-     ],
-     [
-      "p",
-      "Up-slope: next-FY EPS estimate raised 3%+ over 3 months."
-     ],
-     [
-      "tier",
-      "Bounce: A = w f m s b, B = w f b plus m or s. Up-slope: A = g q p, B = g or q with p, C = the lane's floor only."
-     ],
-     [
-      "Families",
-      "The fam letters of the pick (see above)."
-     ],
-     [
-      "Hold",
-      "The planned holding period: days for an AI bounce, weeks to a month outside it."
-     ],
-     [
-      "Media check",
-      "The media protocol's read on the name (OUTSIDE): confirm, neutral or contra; contra delays the entry, never sizes it."
-     ],
-     [
-      "Tone",
-      "The media read: confirm, neutral or contra (OUTSIDE)."
-     ],
-     [
-      "What the media says",
-      "The dated outside headline or read, in brief (OUTSIDE)."
-     ],
-     [
-      "Effect",
-      "What the read changes: timing or grade only."
-     ],
-     [
-      "Short band",
-      "Short entry: the price zone, or the close that triggers the short (a failed bounce)."
-     ],
-     [
-      "Stop (close)",
-      "Short stop: a close above this price covers the short."
-     ],
-     [
-      "Cover",
-      "Short target: where the short is covered."
+      "why",
+      "A lane's support letters, only the ones on, in the order T R M Q V C ('-' = none; L = a lane book record): T tape, R estimates, M model, Q quality, V cheaper than peers, C catalysts (rules on each letter). Counted, never summed."
      ]
     ]
    }
   ]
- },
- "description": "Operator page template. Lanes come from {PACK}/analysis_scans (focus scans on the board, recorded in the judgment scans); judgment from logs/canvases/{DAY}/judgment.json pages.focus_book. Render: tv_scan_cli.py page --template focus_book --day YYYYMMDD --judgment J --out-dir RUN_DIR --strict."
+ }
 }

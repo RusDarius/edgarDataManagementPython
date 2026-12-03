@@ -48,6 +48,9 @@
     {"key": "p_dvc", "family": "Value", "store": "p_dvc", "label": "Move-prediction p_dvc (value / cash-flow profile)"},
     {"key": "p_cons_w", "family": "Model", "store": "p_cons_w", "label": "Move-prediction weekly consensus"},
     {"key": "peer_rx", "family": "Peers", "derived": "peer_rx", "label": "Mean reaction vs the market of the industry's prints in the prior peer_window_days"},
+    {"key": "turnover", "family": "Liquidity", "store": "turnover", "label": "Turnover: 30-day average dollar volume as % of market cap, per day"},
+    {"key": "dollar_vol", "family": "Liquidity", "store": "dollar_vol", "label": "Log 30-day average dollar volume"},
+    {"key": "vol_trend", "family": "Liquidity", "store": "vol_trend", "label": "Volume building: 10-day vs 30-day average volume (%)"},
     {"key": "own_abs", "family": "Size", "derived": "own_abs", "measures": ["rx_up10", "rx_dn10", "rx_bal10"], "label": "Mean |reaction vs the market| of the name's earlier lab prints (pp)"},
     {"key": "mcap", "family": "Size", "store": "mcap", "calendar": "mcap", "measures": ["rx_up10", "rx_dn10", "rx_bal10"], "label": "Market cap before the print (USD)"},
     {"key": "rev_yoy", "family": "Size", "store": "rev_yoy", "print_moves": true, "measures": ["rx_up10", "rx_dn10", "rx_bal10"], "label": "Revenue growth, year on year (%)"}

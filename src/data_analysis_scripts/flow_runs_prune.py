@@ -13,8 +13,13 @@ Which runs stay in a day (in this order, until ``keep`` is reached; protected ru
 1. every run a reader resolves today: the backtest timeline's pick per day (``backtests.timeline.discover_*``), the
    newest run by mtime (``run_resolution.discover_latest_edge_parent_run_dir`` / ``forward_value.discover_latest_projection_db``
    rule) and every run the newest briefing pack's ``sources`` point at;
-2. the newest run of each kind in the day (finproj: growth, value, price);
-3. the newest remaining runs.
+2. the newest run of each kind in the day (finproj: growth, value, price); with ``prefer_open`` (default) the newest
+   open-hours run of that kind when it has one (US cash session 09:30-16:00 New York, ``session_marks.us_phase`` =
+   cash, from the run's start stamp; market holidays are not in the clock);
+3. with ``prefer_open``: the remaining open-hours runs, newest first;
+4. the newest remaining runs. ``prefer_open=False`` (CLI ``--no-prefer-open``) skips the open-hours order.
+
+``days`` limits a plan or a prune to those scan days (the month-by-month runner ``src/run_storage_prune.py``).
 
 A run folder is removed whole, so the dry run's byte count is exact. Days on or after today's UTC date and runs
 written in the last hour are left alone. ``--apply`` fingerprints every file under each flow root and the readers'
@@ -34,7 +39,7 @@ import sys
 from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
 from pathlib import Path
-from typing import Any, Callable, Sequence
+from typing import Any, Callable, Collection, Sequence
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 LOGS = PROJECT_ROOT / "logs" / "tradingview_analysis"
@@ -44,6 +49,7 @@ MANIFEST_DIR_NAME = "_flow_runs_prune_manifests"
 BACKUP_DIR_NAME = "_prune_backup"
 RECENT_SECONDS = 3600
 FLOW_NAMES = ("edge", "mtp", "finproj")
+OPEN_PHASE = "cash"  # US regular session (session_marks.us_phase)
 
 _EDGE_MTP_STAMP = re.compile(r"_(\d{8})_(\d{4})_utc_[0-9a-f]+$")
 _FINPROJ_NAME = re.compile(r"^(fingrowth|finvalue|finproj)_(\d{8}T\d{6})Z$")
@@ -64,6 +70,12 @@ class FlowRun:
     @property
     def run_id(self) -> str:
         return self.path.name
+
+    @property
+    def phase(self) -> str | None:
+        from generic_utils.session_marks import us_phase
+
+        return us_phase(self.created)
 
 
 @dataclass
@@ -227,32 +239,36 @@ def _protected(flow: str, root: Path, runs: list[FlowRun], pack_sources: list[st
 # ---------------------------------------------------------------- plan
 
 
-def choose_runs(runs: list[FlowRun], keep: int, protected: dict[str, str]) -> dict[str, str]:
+def choose_runs(runs: list[FlowRun], keep: int, protected: dict[str, str], prefer_open: bool = True) -> dict[str, str]:
     """run_id -> why, for one day's runs (see the module docstring for the order)."""
     newest_first = sorted(runs, key=lambda r: (r.created, r.run_id), reverse=True)
+    order = [r for r in newest_first if r.phase == OPEN_PHASE] + [r for r in newest_first if r.phase != OPEN_PHASE]         if prefer_open else newest_first
     chosen: dict[str, str] = {r.run_id: protected[r.run_id] for r in newest_first if r.run_id in protected}
-    for r in newest_first:
+    for r in order:
         if len(chosen) >= keep:
             break
         if r.run_id not in chosen and not any(c.kind == r.kind for c in runs if c.run_id in chosen):
-            chosen[r.run_id] = f"newest_{r.kind}"
-    for r in newest_first:
+            chosen[r.run_id] = f"{'open' if prefer_open and r.phase == OPEN_PHASE else 'newest'}_{r.kind}"
+    for r in order:
         if len(chosen) >= keep:
             break
-        chosen.setdefault(r.run_id, "newest")
+        chosen.setdefault(r.run_id, "open_hours" if prefer_open and r.phase == OPEN_PHASE else "newest")
     return chosen
 
 
 def plan_flow(flow: str, root: Path, keep: int = DEFAULT_KEEP, *, today: date | None = None,
               pack_sources: list[str] | None = None, now: float | None = None,
-              sizes: bool = True, recent_seconds: int = RECENT_SECONDS) -> tuple[list[DayGroup], list[Path], dict[str, str]]:
+              sizes: bool = True, recent_seconds: int = RECENT_SECONDS, prefer_open: bool = True,
+              days: Collection[date] | None = None) -> tuple[list[DayGroup], list[Path], dict[str, str]]:
     runs, unreadable = discover_runs(flow, root, sizes=sizes)
     today = today or datetime.now(timezone.utc).date()
     now = now if now is not None else datetime.now(timezone.utc).timestamp()
     protected = _protected(flow, root, runs, pack_sources if pack_sources is not None else _pack_sources(None))
     by_day: dict[date, list[FlowRun]] = {}
+    wanted = set(days) if days is not None else None
     for run in runs:
-        by_day.setdefault(run.day, []).append(run)
+        if wanted is None or run.day in wanted:
+            by_day.setdefault(run.day, []).append(run)
     groups = []
     for day in sorted(by_day):
         g = DayGroup(flow, day, by_day[day])
@@ -263,7 +279,7 @@ def plan_flow(flow: str, root: Path, keep: int = DEFAULT_KEEP, *, today: date | 
         elif any(now - r.mtime < recent_seconds for r in g.runs):
             g.skipped = "a run was written in the last hour"
         else:
-            g.keep = choose_runs(g.runs, keep, protected)
+            g.keep = choose_runs(g.runs, keep, protected, prefer_open)
             g.drop = sorted((r for r in g.runs if r.run_id not in g.keep), key=lambda r: r.created)
         groups.append(g)
     return groups, unreadable, protected
@@ -330,7 +346,8 @@ def _gb(n: int) -> str:
 def prune_flow_runs(keep: int = DEFAULT_KEEP, apply: bool = False, *, flows: Sequence[str] = FLOW_NAMES,
                     roots: dict[str, Path] | None = None, keep_backup: bool = False, logs_dir: Path = LOGS,
                     pack_json: Path | None = None, today: date | None = None, verbose: bool = True,
-                    recent_seconds: int = RECENT_SECONDS,
+                    recent_seconds: int = RECENT_SECONDS, prefer_open: bool = True,
+                    days: Collection[date] | None = None,
                     printer: Callable[[str], None] = print) -> dict[str, Any]:
     """Dry run by default (exact bytes per dropped run folder). ``apply=True`` removes them and validates per flow."""
     if keep < 1:
@@ -339,11 +356,11 @@ def prune_flow_runs(keep: int = DEFAULT_KEEP, apply: bool = False, *, flows: Seq
     sources = _pack_sources(pack_json)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
     manifest_dir = logs_dir / MANIFEST_DIR_NAME / stamp if apply else None
-    report: dict[str, Any] = {"keep": keep, "apply": apply, "flows": {}}
+    report: dict[str, Any] = {"keep": keep, "apply": apply, "prefer_open": prefer_open, "flows": {}}
     for flow in flows:
         root = roots[flow]
         groups, unreadable, protected = plan_flow(flow, root, keep, today=today, pack_sources=sources,
-                                                recent_seconds=recent_seconds)
+                                                recent_seconds=recent_seconds, prefer_open=prefer_open, days=days)
         all_runs = [r for g in groups for r in g.runs]
         drops = [r for g in groups for r in g.drop]
         summary = {
@@ -403,7 +420,9 @@ def prune_flow_runs(keep: int = DEFAULT_KEEP, apply: bool = False, *, flows: Seq
                         "backup": str(backup_root) if backup_root else None})
         with (logs_dir / LOG_NAME).open("a", encoding="utf-8") as fh:
             fh.write(json.dumps({"at_utc": stamp, "flow": flow, "dropped": before["dropped"],
-                                 "bytes_dropped": summary["bytes_dropped"], "backup": summary["backup"],
+                                 "bytes_dropped": summary["bytes_dropped"],
+                                 "per_run": {r.run_id: {"day": r.day.isoformat(), "bytes": r.bytes} for r in drops},
+                                 "backup": summary["backup"],
                                  "checks": len(findings), "failed": summary["failed"]}) + "\n")
         if verbose:
             printer(f"   removed {len(drops)} runs; {len(findings) - len(summary['failed'])}/{len(findings)} checks passed")
@@ -447,13 +466,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--apply", action="store_true", help="remove the runs (default: dry run with exact bytes)")
     parser.add_argument("--keep-backup", action="store_true", help="move removed runs to <root>/_prune_backup/<stamp>/")
     parser.add_argument("--drop-backups", action="store_true", help="delete every <root>/_prune_backup/ folder")
+    parser.add_argument("--no-prefer-open", action="store_true",
+                        help="fill the free slots newest first, without putting US cash-session (open-hours) runs first")
     parser.add_argument("--json", default=None, help="write the report here")
     args = parser.parse_args(argv)
     if args.drop_backups:
         drop_backups()
         return 0
     flows = [f.strip() for f in args.flows.split(",") if f.strip()]
-    report = prune_flow_runs(args.keep, args.apply, flows=flows, keep_backup=args.keep_backup)
+    report = prune_flow_runs(args.keep, args.apply, flows=flows, keep_backup=args.keep_backup,
+                             prefer_open=not args.no_prefer_open)
     if args.json:
         Path(args.json).write_text(json.dumps(report, indent=1, default=str), encoding="utf-8")
     return 1 if any(f.get("failed") for f in report["flows"].values()) else 0

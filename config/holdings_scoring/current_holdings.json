@@ -4,7 +4,7 @@
   "portfolio_currency": "USD",
   "description": "Current book — set invested_sum/average_price in their currencies; portfolio aggregates in USD. Use optional symbol (EXCHANGE:TICKER) when ticker alone is ambiguous. Optional instrument_type is stock (default) or etf; ETFs join the latest ETF analysis scan.",
   "cash_position": {
-    "value": 49500,
+    "value": 31000,
     "currency": "USD"
   },
   "holdings": [
@@ -16,6 +16,33 @@
       "average_price": 858,
       "price_currency": "USD",
       "notes": "Micron; +$5,000 added 17 Nov 2026"
+    },
+    {
+      "ticker": "ANET",
+      "sleeve": "core",
+      "invested_sum": 7500,
+      "invested_currency": "USD",
+      "average_price": 191.5,
+      "price_currency": "USD",
+      "notes": "Arista Networks"
+    },
+    {
+      "ticker": "CRM",
+      "sleeve": "core",
+      "invested_sum": 5000,
+      "invested_currency": "USD",
+      "average_price": 194.6,
+      "price_currency": "USD",
+      "notes": "Salesforce"
+    },
+    {
+      "ticker": "SNDK",
+      "sleeve": "core",
+      "invested_sum": 9000,
+      "invested_currency": "USD",
+      "average_price": 88.96,
+      "price_currency": "USD",
+      "notes": "SanDisk - had a stock split 8 to 1"
     },
     {
       "ticker": "NOVO_B",

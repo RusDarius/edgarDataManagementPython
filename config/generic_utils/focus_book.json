@@ -1,0 +1,108 @@
+{
+ "_note": "Focus book knobs (tv_scan_cli.py focus-book; generic_utils/focus_book.py). The tool joins the board with the store's progression, the journal's last call, the quality-value lanes and the lane book into one wide table with lens / stretch letters and a segment; finds the lanes where the market prices names up (tape) and why (estimates, model, quality, value, catalysts), the lanes where fundamentals lead an unmoved price, and the lane book's measured lanes live today; builds the focus set (Book, the judgment's plan names, the top names of each lane tab, this fortnight's reporters, stretched shorts), its levels (name-levels), swing / house tickets and their odds (ticket-odds), and the levels view the page reads. Thresholds here are readings and set membership, never a score or a size: each column keeps its own order.",
+ "universe": {"exchanges": ["NASDAQ", "NYSE", "AMEX"], "mcap_b_min": 3},
+ "segments": {
+  "_note": "Checked in order; the first match wins. A theme contributes its industries and ids. AI segments are kept in by default (their own lane, never a cap).",
+  "default": "OUTSIDE",
+  "rules": [
+   {"seg": "HYPERSCALER", "themes": ["hyperscalers"], "ids": ["GOOG"]},
+   {"seg": "OUTSIDE", "themes": ["solar_clean"]},
+   {"seg": "CHIPS", "themes": ["chips_semicap"]},
+   {"seg": "DC_INFRA", "themes": ["datacenter_infra"]}
+  ],
+  "ai": ["CHIPS", "DC_INFRA", "HYPERSCALER"]
+ },
+ "ai_cluster": {"_note": "Store-level AI flag for the swing lab cut (the ticket-odds cluster plus the neoclouds).", "themes": ["ai_buildout", "hyperscalers"], "ids": ["GOOG", "AMAT", "LRCX", "KLAC", "CRWV", "NBIS"]},
+ "profile": {
+  "_note": "The operator's standing profile: no oil / energy tilt (oil names stay in the wide table, flagged oil = 1, but never fill a lane tab or the long set); drug names are not shorted on stretch (binary trial news).",
+  "no_oil": true,
+  "oil_industries": ["Integrated Oil", "Oil & Gas Production", "Oil Refining/Marketing", "Oil & Gas Pipelines", "Contract Drilling", "Oilfield Services/Equipment", "Coal", "Marine Shipping"],
+  "oil_ids": ["VNOM", "SUN", "UGP", "TPL", "BSM", "KRP", "DMLP", "SJT", "PBT", "CRT", "NRT", "SBR", "PVL", "MTR"],
+  "short_exclude_industries": ["Biotechnology", "Pharmaceuticals: Major", "Pharmaceuticals: Other", "Pharmaceuticals: Generic"],
+  "software_industries": ["Packaged Software", "Internet Software/Services", "Information Technology Services"],
+  "miner_industries": ["Precious Metals", "Other Metals/Minerals"]
+ },
+ "lens": [
+  {"letter": "Q", "sql": "coalesce(b.fcf_margin, 0) >= 10 AND coalesce(b.opm, 0) >= 15"},
+  {"letter": "P", "sql": "coalesce(b.peer_gap_pct, 0) > 0"},
+  {"letter": "V", "sql": "coalesce(b.fv_upside_pct, 0) > 0 AND coalesce(b.pe_nfy_vs_own, 0) < 0"},
+  {"letter": "R", "sql": "coalesce(b.eps_rev_3m, 0) >= 3"},
+  {"letter": "T", "sql": "coalesce(b.vs50, -1) > 0 AND coalesce(b.rsi, 100) < 70"},
+  {"letter": "M", "sql": "coalesce(b.dec_28d, 0) >= 8"},
+  {"letter": "C", "sql": "coalesce(b.earn_days, 99) BETWEEN 0 AND 21"}
+ ],
+ "stretch": [
+  {"letter": "S", "sql": "coalesce(b.rsi, 0) >= 70 OR coalesce(b.vs50, 0) >= 20"},
+  {"letter": "H", "sql": "coalesce(b.to_hi52_pct, 99) <= 3"},
+  {"letter": "X", "sql": "coalesce(b.peer_gap_pct, 0) <= -25"},
+  {"letter": "A", "sql": "b.pt_up IS NOT NULL AND b.pt_up <= 0"},
+  {"letter": "E", "sql": "coalesce(b.eps_rev_3m, 0) < 0"},
+  {"letter": "W", "sql": "coalesce(b.dec_28d, 10) <= 3"}
+ ],
+ "store": {
+  "_note": "regime_split dates the before / since cuts (the store's AI cluster rose into late September and fell from October). low_day 'auto' = the newest file within low_day_lookback_days whose median vs50 (US $2B+) was lowest: the market's washout close, the anchor of since_low_pct and close_low_day.",
+  "regime_split": "2026-10-01",
+  "swing_window_days": 155,
+  "own_window_days": 92,
+  "low_day": "auto",
+  "low_day_lookback_days": 30,
+  "swing_lab_mcap_floor": 3e9,
+  "cash_rate_pct": 4.75
+ },
+ "lanes": {
+  "_note": "Lane discovery. Segment lanes are the default tabs (AI kept in beside the rest). Industry lanes come from the day: PRICED_UP = the industry's median month beats the floor's and most of it is over the 50-day (T), with a supporting letter beside it (why: R estimates, M model, Q quality, V cheaper than peers, C catalysts); UNPRICED = estimates rising (R) while the month lags the floor (fundamentals lead an unmoved price). MEASURED = the lane book's long lanes whose 28-day record beats the base row, live today. Custom lanes (CLI --lane, judgment pages.focus_book.lanes) always get a tab. Order inside a kind is that kind's own column (tape: xs_m1; unpriced: med_eps_rev_3m; measured: xs_28), never a blend.",
+  "segment_lanes": [
+   {"key": "ai", "label": "AI: chips, DC, hyperscalers", "where": "seg IN ('CHIPS', 'DC_INFRA', 'HYPERSCALER')", "top": 30, "absorbs": true,
+    "_absorbs": "an industry lane half or more inside this one (Semiconductors, Computer Peripherals) is listed on the Lanes tab, not given its own tab",
+    "core_themes": ["hyperscalers"],
+    "core_ids": ["NASDAQ:NVDA", "NASDAQ:AVGO", "NYSE:TSM", "NASDAQ:AMD", "NASDAQ:ASML", "NASDAQ:AMAT", "NASDAQ:LRCX", "NASDAQ:KLAC", "NASDAQ:ARM",
+                 "NYSE:ANET", "NYSE:VRT", "NYSE:GEV", "NYSE:DELL", "NASDAQ:ANT"],
+    "_core": "core names are kept in the set whatever the quality filter says (the operator keeps AI in every list): each gets its levels and tickets"},
+   {"key": "outside_ai", "label": "Outside chips & DC", "where": "seg = 'OUTSIDE' AND oil = 0", "top": 60, "industry_cap": 4, "miner_cap": 6}
+  ],
+  "_filters": "Segment lanes fill the set with the quality filter (focus_set.long); dynamic and custom lanes with the basic filter (focus_set.basic: size, no WARN_STRONG, at most one deterioration letter, no avoid lane, no oil) so the names the day prices up get levels and tickets even before they meet the quality bar. A lane spec can set \"filter\": \"quality\" | \"basic\".",
+  "industry": {
+   "min_names": 5,
+   "top_priced_up": 3,
+   "top_unpriced": 2,
+   "members_top": 12,
+   "why": {"T_share_over50": 0.6, "R_med_eps_rev_3m": 3, "M_med_dec_28d": 7, "Q_med_fcf_margin": 10, "Q_med_opm": 15, "V_med_peer_gap": 5, "C_share_print_21d": 0.3},
+   "support_letters": "RMQVC",
+   "overlap_skip": 0.5
+  },
+  "measured": {"split": "all", "min_xs_28": 1.0, "min_t_28": 1.0, "min_live": 3, "top": 2, "members_top": 12},
+  "max_tabs": 8,
+  "screens_per_kind": 4
+ },
+ "focus_set": {
+  "long": {"mcap_b_min": 5, "max_det": 1, "min_pt_up": 15, "min_lens_with_q": 4, "min_dec_alt": 9, "min_lens_alt": 4, "qv_lanes": ["LONG_DEEP_QV", "LONG_MID_QV"]},
+  "basic": {"mcap_b_min": 5, "max_det": 1},
+  "catalyst": {"days": 14, "top": 30, "mcap_b_min": 5, "max_det": 1},
+  "shorts": {
+   "stretch_cut": {"top": 30, "mcap_b_min": 3},
+   "rich_above_street": {"top": 25, "mcap_b_min": 3},
+   "structural": {"top": 10, "mcap_b_min": 5, "max_dec": 3}
+  },
+  "plan_courses_skip": ["PASS"]
+ },
+ "tickets": {
+  "_note": "Legs are the house's (mark / band to T1 and the street, kill = the bounce kill or the judgment's kill on a held line) and the swing legs (+10% / -7% from the fill at the mark and resting at the nearest support; shorts -10% / +7% at the mark and at the 4-week high, and to the 50-day with a +10% stop). Sizes are the starter split; the plan scales dollars to its own size.",
+  "size_usd": 2500,
+  "swing_target_pct": 10,
+  "swing_stop_pct": 7,
+  "support_window_pct": [2, 15],
+  "short_high_window_pct": [2, 12],
+  "short_50d_min_gap_pct": 3,
+  "short_stop_pct": 10
+ },
+ "odds_frames": {
+  "_note": "ticket_odds cells read into the view: <prefix>_ev28 same-vol frame, _recent the last 60 days of starts, _pre / _post starts before / since the regime split, ev56 at 56 days.",
+  "ev28": ["cluster x vol band", 28],
+  "ev28_recent": ["cluster x recent", 28],
+  "ev28_pre": ["cluster x vol band to Sep", 28],
+  "ev28_post": ["cluster x vol band from Oct", 28],
+  "ev56": ["cluster x vol band", 56],
+  "ev56_post": ["cluster x vol band from Oct", 56]
+ },
+ "plan_groups": ["today", "hold", "catalyst", "queue", "ai", "short", "watch"]
+}

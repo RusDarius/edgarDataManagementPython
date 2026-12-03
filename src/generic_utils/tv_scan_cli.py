@@ -1717,6 +1717,78 @@ def _cmd_recovery(args: argparse.Namespace) -> dict[str, Any]:
     return {"spec": spec, "export": exported}
 
 
+def _cmd_ticket_odds(args: argparse.Namespace) -> dict[str, Any]:
+    from generic_utils.ticket_odds import build_ticket_odds, load_recipe, read_tickets, write_ticket_odds
+
+    pack = _resolve_pack_dir(args.pack)
+    payload = build_ticket_odds(read_tickets(args.tickets), recipe=load_recipe(args.recipe), store=args.store, source=args.tickets)
+    exported = write_ticket_odds(payload, args.out_dir or f"{pack}/ticket_odds")
+    spec = payload["spec"]
+    if args.line:
+        h = args.h
+        print(_row_lines(payload["tickets"], ["symbol", "label", "side", "order", "size_usd", "mark", "fill_px", "target", "kill",
+                                              "vol_pct", "cluster", f"n_{h}", f"p_fill_{h}", f"p_run_{h}", f"p_win_{h}", f"p_loss_{h}",
+                                              f"win_usd_{h}", f"loss_usd_{h}", f"ev_cash_usd_{h}", f"missed_usd_{h}",
+                                              f"loss_risk_usd_{h}", f"rc_p_win_{h}", f"rc_p_loss_{h}", f"rc_ev_cash_usd_{h}", f"rc_n_{h}"]))
+    miss = f" missing={','.join(spec['missing'])}" if spec["missing"] else ""
+    print(f"tickets={spec['n_tickets']} starts={spec['starts']} store={spec['first_day']}..{spec['last_day']} "
+          f"primary={spec['primary_cell']!r} check={spec['check_cell']!r}{miss} out={exported['out_dir']}")
+    if not args.quiet and not args.line:
+        print(_dumps({"spec": spec, "export": exported}))
+    return {"spec": spec, "export": exported}
+
+
+def _cmd_add_pricing(args: argparse.Namespace) -> dict[str, Any]:
+    import json as _json
+
+    from generic_utils.add_pricing import (build_add_pricing, levels_from_pack, lines_from_candidates, lines_from_holdings,
+                                           load_recipe, write_add_pricing)
+    from generic_utils.ranking import to_float
+    from generic_utils.scan_sources import rows_from_csv
+    from generic_utils.series import match_wanted_id
+
+    pack = Path(_resolve_pack_dir(args.pack))
+    recipe = load_recipe(args.recipe)
+    extra = [x for x in (args.levels or "").split(",") if x]
+    levels = levels_from_pack(pack, recipe, extra_csvs=extra)
+    book_path = pack / "book_risk" / "book_risk.csv"
+    book = lines_from_holdings(rows_from_csv(book_path)) if book_path.exists() else []
+    pack_json = pack / "briefing_pack.json"
+    capital = (_json.loads(pack_json.read_text(encoding="utf-8")).get("capital") or {}) if pack_json.exists() else {}
+    cash = to_float(capital.get("cash_usd"))
+    nav = to_float(capital.get("nav_usd")) or (sum(to_float(l.get("value_usd")) or 0.0 for l in book) + (cash or 0.0)) or None
+    wanted = list(_theme_or_ids(args)) if (args.ids or args.theme) else []
+    wanted += [str(r.get("symbol")) for r in (rows_from_csv(args.csv) if args.csv else []) if r.get("symbol")]
+    if wanted:
+        held = {l["symbol"]: l for l in book}
+        lines, seen = [], set()
+        for want in wanted:
+            sym = (next((s for s in held if match_wanted_id(s, [want])), None)
+                   or next((s for s in levels if match_wanted_id(s, [want])), None) or want)
+            if sym not in seen:
+                seen.add(sym)
+                lines.append(held.get(sym) or lines_from_candidates([{"symbol": sym}])[0])
+        what = f"{len(lines)} named ids (held ones as Book lines)"
+    else:
+        lines, what = book, "every Book line (PACK/book_risk)"
+    payload = build_add_pricing(lines, levels, recipe=recipe, nav_usd=nav, cash_usd=cash,
+                                sources={"levels_pack": pack.as_posix(), "extra_levels": extra, "lines": what})
+    exported = write_add_pricing(payload, args.out_dir or f"{pack}/add_pricing")
+    spec = payload["spec"]
+    if args.line:
+        print(_row_lines(payload["lines"], ["symbol", "held", "close", "live_px", "avg_px", "pnl_pct", "be_from_close_pct", "band_px",
+                                            "kill", "kill_dist_pct", "street_px", "up_street_pct", "ret_street_pct", "fair_px",
+                                            "up_fair_pct", "first_px", "up_first_pct", "add_be_street_usd", "add_cash_street_usd",
+                                            "add_be_first_usd", "add_cash_first_usd", "add_r10_first_usd", "risk_cap_1_usd",
+                                            "risk_cap_1_band_usd"]))
+    miss = f" missing_levels={','.join(spec['missing_levels'])}" if spec["missing_levels"] else ""
+    print(f"lines={spec['n_lines']} solve={spec['n_solve']} sizes={spec['n_sizes']} nav={spec['nav_usd']} "
+          f"cash_room={spec['cash_room_usd']}{miss} out={exported['out_dir']}")
+    if not args.quiet and not args.line:
+        print(_dumps({"spec": spec, "export": exported}))
+    return {"spec": spec, "export": exported}
+
+
 def _cmd_recovery_clock(args: argparse.Namespace) -> dict[str, Any]:
     from generic_utils.recovery_clock import build_recovery_clock, load_recipe, write_recovery_clock
 
@@ -1827,6 +1899,49 @@ def _cmd_lane_book(args: argparse.Namespace) -> dict[str, Any]:
     if not args.quiet and not args.line:
         print(_dumps({"spec": spec, "export": exported}))
     return {"spec": spec, "export": exported}
+
+
+def _cmd_focus_book(args: argparse.Namespace) -> dict[str, Any]:
+    from generic_utils.canvas_page import write_template_page
+    from generic_utils.focus_book import STEPS, build_focus_book, day_of_pack, load_recipe, parse_lane_arg, write_focus_book
+
+    pack = _resolve_pack_dir(args.pack)
+    ids = _theme_or_ids(args) if (args.ids or args.theme) else []
+    steps = [s.strip() for s in args.steps.split(",")] if args.steps else list(STEPS)
+    unknown = [s for s in steps if s not in STEPS]
+    if unknown:
+        raise SystemExit(f"unknown steps {unknown}; known: {','.join(STEPS)}")
+    custom = [parse_lane_arg(x) for x in args.lane or []]
+    say = (lambda *_: None) if (args.quiet or args.line) else (lambda m: print(f"[focus-book] {m}", flush=True))
+    payload = build_focus_book(pack, recipe=load_recipe(args.recipe), judgment_path=args.judgment, ids=ids, custom_lanes=custom,
+                               store=args.store, steps=steps, out_dir=args.out_dir, log=say)
+    exported = write_focus_book(payload)
+    spec = payload["spec"]
+    if args.line:
+        lanes = [r for r in payload["tables"]["lanes"].to_dict("records") if r.get("tab")]
+        print(_row_lines(lanes, ["lane_no", "kind", "why", "n_names", "med_m1", "xs_m1", "share_over50", "med_eps_rev_3m", "med_dec_28d",
+                                 "xs_28", "t_28", "top_names"], id_field="lane_key"))
+    print(f"day={spec['day']} wide={spec['n_wide']} set={spec['n_set']} tickets={spec['n_tickets']} plan={spec['n_plan']} "
+          f"lane_tabs={' | '.join(spec['lane_tabs'])} washout_day={spec['mapping'].get('LOW_DAY')} out={exported['out_dir']}")
+    result: dict[str, Any] = {"spec": spec, "export": exported}
+    if args.page:
+        day = args.day or day_of_pack(Path(pack))
+        judgment = args.judgment or f"logs/canvases/{day}/judgment.json"
+        page = write_template_page(args.template, pack=str(pack), day=day, judgment_path=judgment if Path(judgment).exists() else None,
+                                   out_dir=args.run_dir)
+        warnings = list(page.get("warnings") or [])
+        spec_path = Path(page["html"]).with_suffix(".json") if page.get("html") else None
+        if spec_path and spec_path.exists():
+            warnings += list(json.loads(spec_path.read_text(encoding="utf-8")).get("id_warnings") or [])
+        print(f"page={page.get('html')} tabs={len(page.get('tabs') or [])} warnings={len(warnings)}")
+        for w in warnings:
+            print(f"  warning: {w}")
+        result["page"] = page
+        if args.strict and warnings:
+            raise SystemExit(f"{len(warnings)} page warnings (--strict)")
+    if not args.quiet and not args.line:
+        print(f"highlights: {Path(exported['out_dir']) / 'highlights.log'}")
+    return result
 
 
 def _cmd_rotation_pairs(args: argparse.Namespace) -> dict[str, Any]:
@@ -2489,6 +2604,17 @@ def _cmd_page_run(args: argparse.Namespace) -> dict[str, Any]:
     write_index()
     root = Path(__file__).resolve().parents[2]
     payload = {"run_dir": run.resolve().relative_to(root).as_posix() if root in run.resolve().parents else run.as_posix()}
+    print(_dumps(payload))
+    return payload
+
+
+def _cmd_page_assets(args: argparse.Namespace) -> dict[str, Any]:
+    from generic_utils.canvas_page import upgrade_page_assets
+
+    root = Path(args.root) if args.root else Path(__file__).resolve().parents[2] / "logs" / "canvases"
+    rep = upgrade_page_assets(root, apply=not args.dry_run)
+    payload = {"root": rep["root"], "apply": rep["apply"], "counts": rep["counts"],
+               "skipped": rep["skipped"][:20], "skipped_more": max(0, len(rep["skipped"]) - 20)}
     print(_dumps(payload))
     return payload
 
@@ -3190,6 +3316,29 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
     rl_p.add_argument("--quiet", action="store_true", help="Print the summary line only.")
     rl_p.set_defaults(func=_cmd_recovery)
 
+    ap_p = sub.add_parser("add-pricing", help="Add pricing per line: the add at the close / live price / bounce band after which the analysts' target, our forward-value price, the peer-fit price or the first structure target returns break-even, the cash rate or +10% on the whole line; the line's return there as it stands, a new dollar's upside, the add's loss at the kill and the largest add whose loss at the kill is 0.5% / 1% of NAV. Book lines by default; --ids / --theme / --csv price candidates as new lines.")
+    ap_p.add_argument("--pack", default="latest")
+    ap_p.add_argument("--ids", default=None, help="Comma ids (held ones use the Book line, others are new lines); bare tickers resolve.")
+    ap_p.add_argument("--theme", default=None, help="Comma theme names from config/generic_utils/themes.json.")
+    ap_p.add_argument("--csv", default=None, help="Candidate CSV with a symbol column (new lines unless held).")
+    ap_p.add_argument("--levels", default=None, help="Comma extra level CSVs (symbol + board field names, e.g. a name-levels safety_band.csv) that fill fields the board leaves empty.")
+    ap_p.add_argument("--recipe", default=None, help="Default config/generic_utils/add_pricing.json.")
+    ap_p.add_argument("--out-dir", default=None, help="Default PACK/add_pricing.")
+    ap_p.add_argument("--line", action="store_true", help="One line per line plus the summary.")
+    ap_p.add_argument("--quiet", action="store_true", help="Print the summary line only.")
+    ap_p.set_defaults(func=_cmd_add_pricing)
+
+    to_p = sub.add_parser("ticket-odds", help="Ticket odds: each ticket's limit / target / kill (in units of its own volatility) laid on the panel store's analog price paths: odds of a fill, of the target before the fill (missed win), of the target or the kill first, the dollars won / lost / missed, and the EV against cash per horizon and cell.")
+    to_p.add_argument("--pack", default="latest")
+    to_p.add_argument("--tickets", required=True, help="CSV: symbol, side (long / short), size_usd, mark, limit (empty = mark order), target, kill; optional vol, cluster, label and any pass-through columns.")
+    to_p.add_argument("--store", default=None, help="Panel store DuckDB (panel_store.json path by default).")
+    to_p.add_argument("--recipe", default=None, help="Default config/generic_utils/ticket_odds.json.")
+    to_p.add_argument("--out-dir", default=None, help="Default PACK/ticket_odds.")
+    to_p.add_argument("--h", type=int, default=28, help="Horizon (days) shown by --line.")
+    to_p.add_argument("--line", action="store_true", help="One line per ticket at --h plus the summary.")
+    to_p.add_argument("--quiet", action="store_true", help="Print the summary line only.")
+    to_p.set_defaults(func=_cmd_ticket_odds)
+
     rc_p = sub.add_parser("recovery-clock", help="Recovery clock: how long each drawdown state took to regain a rise, half the gap and the high on the panel store (Kaplan-Meier, censored), how far it fell first, and each Book line's odds and median days to its cost, the 50-day and half-way.")
     rc_p.add_argument("--pack", default="latest")
     rc_p.add_argument("--ids", default=None, help="Comma ids read beside the Book; bare tickers resolve.")
@@ -3246,6 +3395,26 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
     lb_p.add_argument("--line", action="store_true", help="One line per lane (split all) and per Book / named name, plus the summary.")
     lb_p.add_argument("--quiet", action="store_true", help="Print the summary line only.")
     lb_p.set_defaults(func=_cmd_lane_book)
+
+    fb_p = sub.add_parser("focus-book", help="Focus book data (and page): one wide table with segment, lens / stretch letters and progression; the day's lanes (AI and outside-AI segments, industries the market prices up and why, revisions the tape has not paid, the lane book's measured lanes, custom lanes) with tabs; the focus set (Book, the judgment's plan names, each lane tab's top quality names, this fortnight's reporters, stretched shorts); its levels, swing / house tickets and their odds; the levels view and the judgment's plan joined to odds. Writes PACK/focus_book; --page renders the focus_book template.")
+    fb_p.add_argument("--pack", default="latest")
+    fb_p.add_argument("--judgment", default=None, help="Day judgment (default logs/canvases/<pack day>/judgment.json): plan names, kills, plan_rows, custom lanes.")
+    fb_p.add_argument("--ids", default=None, help="Comma ids added to the set as plan names; bare tickers resolve.")
+    fb_p.add_argument("--theme", default=None, help="Comma theme names from config/generic_utils/themes.json (added like --ids).")
+    fb_p.add_argument("--lane", action="append", default=None,
+                      help="Custom lane 'key|label|SQL on the wide table' (repeatable), e.g. \"rev_q|Revisions up, quality|lens LIKE '%%R%%' AND lens LIKE '%%Q%%'\". Always gets a tab.")
+    fb_p.add_argument("--steps", default=None, help="Comma steps (default all): data,lanes,set,levels,odds,view,plan. 'plan' alone re-joins an edited judgment.")
+    fb_p.add_argument("--recipe", default=None, help="Default config/generic_utils/focus_book.json.")
+    fb_p.add_argument("--store", default=None, help="Panel store DuckDB (panel_store.json path by default).")
+    fb_p.add_argument("--out-dir", default=None, help="Default PACK/focus_book.")
+    fb_p.add_argument("--page", action="store_true", help="Also render the page template (default focus_book) into --run-dir.")
+    fb_p.add_argument("--template", default="focus_book", help="Page template for --page.")
+    fb_p.add_argument("--day", default=None, help="Page day YYYYMMDD (default the pack's day).")
+    fb_p.add_argument("--run-dir", default=None, help="Run folder for --page (default the open run / day folder).")
+    fb_p.add_argument("--strict", action="store_true", help="With --page: fail on any page warning.")
+    fb_p.add_argument("--line", action="store_true", help="One line per lane tab and the summary.")
+    fb_p.add_argument("--quiet", action="store_true", help="Print the summary line only.")
+    fb_p.set_defaults(func=_cmd_focus_book)
 
     rp_p = sub.add_parser("rotation-pairs", help="Rotation pairs: what moves against what on the panel store - baskets of industries / themes / tickers as cap-weighted step series, each recipe pair's correlation (raw and with the floor's step out), A over B per window, where today's relative move sits among past ones (z, percentile) and what followed past extremes; plus the industry pairs that move most against each other.")
     rp_p.add_argument("--pack", default="latest", help="Pack whose folder gets rotation_pairs/ (the read itself is the store's).")
@@ -3691,6 +3860,15 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
     run_p.add_argument("--pack", default="latest", help="Pack recorded in run.json (default: newest).")
     run_p.add_argument("--origin", default="opened from the IDE")
     run_p.set_defaults(func=_cmd_page_run)
+
+    assets_p = sub.add_parser(
+        "page-assets",
+        help="Give pages already rendered the current page style and script (grid tools such as column resizing); "
+             "tables, text and file times are kept.",
+    )
+    assets_p.add_argument("--root", default=None, help="Folder searched for *.html (default logs/canvases).")
+    assets_p.add_argument("--dry-run", action="store_true", help="Count what would change; write nothing.")
+    assets_p.set_defaults(func=_cmd_page_assets)
 
     priors_p = sub.add_parser(
         "priors",

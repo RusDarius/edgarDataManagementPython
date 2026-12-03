@@ -564,3 +564,105 @@ revived the AI trade; Philadelphia semis +2.8% on 26 Oct.
 - Lanes (non-AI, 28 days): quality repair and turning +6.55 (t 1.79), cheap and turning +4.57 (t 3.11), quality from depth +4.14 (t 2.01), street deep value +4.08 (t 2.60); AI quality dips -1.31 (32% odds of -10%).
 - Print cells: beat / beat drift +0.97 over 28 days (t 4.35, n 3759); after-hours read Q5 (+2.3% or more, AMC) gave back 1.34 by the next close and drifted -3.93 (t -1.98): the cell that frames NASDAQ:NVDA's +3% premarket after its beat.
 - Alpha model: 28d WEAK (IC 0.049, beats baselines), 7d WEAK, 1d DEGRADED, 56d FAILING. Month-ahead industries: refiners +2.90, integrated oil +2.72, property and casualty insurance +2.65, marine shipping +2.57; against gas distributors -2.44, biotech -2.40, electric utilities -2.39.
+
+## 2026-11-25 (13:11 ET scan): what beats cash - quality-value lanes by depth, and the long-short pair
+
+- Three scores carried the store's forward returns (signal lab): p_dvc (56d IC 0.165, STRONG), p_recov (0.127, CONSISTENT), fcf_yield (0.133); street upside pt_up had none (IC 0.014, t_indep 0.28). Scans `metric_lab`, `metric_lab_months`, `qv_live`, `metric_ranks` (judgment scans, 25 Nov).
+- Per 28 days raw, US $2B+, Jun-Oct 2026 (cash 4.75% a year = 0.36%): top quintile on 2+ of the three and 30%+ under the 52-week high +3.42% (name-weighted +4.24%, 62% beat the median; 56 days +5.26%, 23% odds of +20%, 10% of -20%); the same quality under 15% from the high -0.35% (below cash); bottom quintile on all three -4.04% (56 days -7.72%, 29% odds of -20%).
+- By market direction: when the median name's next 28 days fell, the deep lane lost 1.25% and the bottom-3 lane fell 5.78%; long deep / short bottom-3 made +7.46 pp per 28 days on average, positive in every month (Jun +16.9, Jul +9.8, Aug +2.6, Sep +6.3, Oct +8.4) and +4.53 pp in down months.
+- Today the deep lane is mostly gold and silver miners (16 names; OUTSIDE: gold fell as rate-cut bets faded), memory and AI semis (NASDAQ:SNDK, NASDAQ:SKHY, NASDAQ:MU lead all three scores), Brazil / oil (NYSE:PBR) and lithium (NYSE:SQM). Street upside ranks decile-1 names first (NASDAQ:NBIS, NASDAQ:CRWV, NASDAQ:ASTS).
+- Caveat: in-sample (the three scores were picked from the signal-lab table), about 5 independent 28-day periods, the scores start in June. Re-test on the December store before a second round.
+
+## 2026-11-26 (Thanksgiving, 12:43 UTC scan): does the quality-value lens travel, and were crash days bought abroad?
+
+- Source: 117 all-fields day files (3 Jun - 26 Nov 2026, every market, primary listings, $5B+, local currency); scans `global_qv_lab`, `global_drop_lab`, `global_tape`, `global_live` / `global_levels` (judgment scans, 26 Nov). The panel store is US-only, so the lens uses fields every market reports: FCF yield, earnings yield (100 / P/E) and ROE, quintiles per day inside US / Europe / Asia.
+- The proxy reproduces the US store result: top quintile on 2+ and 30%+ under the high +5.72% per 28 days (66.5% beat the median, 11.9% odds of +20% vs 2.0% of -20%). Europe: top on all three +4.02% (63% hit), deep +3.69%, all names +0.89%. It failed in Korea (deep -7.45%, Korea's $5B+ median -4.7% per 28 days: the memory unwind) and Japan (deep -3.61%). The bottom lane fell in Asia (-4.27%, China/HK -4.77%) and the US (-2.31%).
+- Crash days (cap-weighted region basket, -3% or worse): Korea 32 events since June: next session +0.33% (59% up), 7 days +1.39% (52%), 28 days -3.21% (46%); Korea's +1.5% days were followed by -9.04% over 28 days. Taiwan 14 events: +3.31% in 7 days (75%), +4.89% in 28 (71%). Japan 6 events: +2.66% / +2.44%. Single $5B+ names after a -8% day: a one-week bounce in Korea, Japan and the US (+2.0% to +2.4%), then a lag over 28 days (US -4.96 pp vs the median); Taiwan's kept going (+3.79 pp).
+- Use: no Korea line after its 25 Nov -6.2% day (memory is already the Book's largest risk through NASDAQ:MU); the Taiwan leg is NYSE:TSM on its band, funded by the NASDAQ:MU third; Europe's lane is a watch list for red days (OMXCOP:NOVO_B held; OMXHEX:NESTE and XETR:MBG are cyclicals at peak profit).
+- Caveat: in-sample, one regime (an AI / memory unwind), local-currency returns (no FX), crash-day counts small outside Korea. Re-test after December.
+
+## 2026-11-27 (US half day, 13:22 UTC scan): the AI trade from a 20% drawdown, thrust days and rebounds
+
+Source: PACK/analysis_scans ai_thrust_cells, ai_rebound_cells, ai_giveback_cells, ai_capitulation_days and cycle_scenarios on briefing_pack_20261127_1328_utc_693d4b8c (panel store 2026-03-29..2026-11-27, US $2B+; AI = the build-out industries plus the AI ticker list).
+- The US AI cluster sat 20.1% under its high at the 25 Nov close (deepest -23.0% on 20 Nov). Friday 27 Nov premarket: AI hardware +3% to +10% on 0.1-5.6% of a day's volume, after Asia's AI hardware rose +4% (Korea) to +11% (China).
+- Thrust days (the cluster up about 6% in a day; 3 episodes): week one gave back (all AI names -0.8% over 7 days; names 30%+ under the high -1.7%; the day's leaders -1.6%), then 28 days paid: 30%+ under the high +4.16 pp over the median name (63.6% beat it, 8.5% fell 10%+), the day's leaders +3.49 pp, strong fundamentals +2.2 pp; weak-fundamental laggards -3.65 pp (17.9% beat). Names within 10% of the high -2.89 pp.
+- Rebound days by depth: inside a 15-20% drawdown (n 6, all November) the cluster was -0.55% five sessions and -5.92% ten sessions later (two thirds fell 5%+ within five sessions); near the high (0-5%, n 82) +0.86% / +1.56%. The 20 Nov capitulation (-6.1%, 23% under the high) was followed by +8.1% the next session and +4.0% after five.
+- Single-name big days: an AI big day followed by a 5%+ giveback lagged by -5.46 pp over 28 days (51.5% fell 10%+); held or added the next day with mid fundamentals +1.07 pp over 7 days.
+- Cycle scenarios split the chain: NASDAQ:MU (drop_in_k0 131%), NASDAQ:SNDK (147%) and NASDAQ:SMCI (128%) are priced for a bust; NASDAQ:NVDA needs a 35x exit P/E if EPS halved, NASDAQ:AVGO 63x, NYSE:VRT 59x, NYSE:ANET 94x, NASDAQ:ALAB 112x, NASDAQ:AMD 128x (priced for the boom).
+- Use: buy the giveback inside bands, not the thrust-day gap (half at the close only where the band is far); one name per layer (foundry, then compute, then semicap); kill on a close; pass names priced for perfection; size through the AI cluster cap.
+- Caveat: three thrust episodes and one drawdown episode, in-sample; the deep-depth rebound cells are this November alone. Re-test after the 9 Dec FOMC and the December prints.
+
+## 2026-11-28 (weekend, Friday 27 Nov closes): liquidity sets the size of a print gap, the bar sets its direction; the paying lanes paid outside AI only
+
+Source: briefing_pack_20261128_2025_utc_dfd1629f (panel store 2026-03-29..2026-11-28, 164 files; 6,679 lab prints to 2026-11-25). New store feature `turnover` (30-day average dollar volume as % of market cap per day); print_night Liquidity pointers (turnover, dollar_vol, vol_trend); beat-bar variant `config/generic_utils/beat_bar_liquidity.json` (cell = terciles of 3-month EPS estimate change x 3-month return x turnover); lane_book lanes split ai / other; rotation_pairs.
+- Turnover sets the size of the reaction, not its direction: the least-traded fifth (under 0.6% a day) moved 10 pp or more vs the market on 5% of prints up and 5% down, the most-traded fifth (1.8% or more) on 16% up and 14% down (both directions t 7 to 9, halves agree); tail balance about 0. Log dollar volume barely moved the tails. Thin names drift, they do not gap.
+- What a beat paid: lowest dollar-volume fifth +2.2 pp on the reaction vs +0.6 for the most liquid (t 3.3), but its misses kept falling (7-day -3.1, 28-day -3.3).
+- Grid cells (n 64-232 each): estimates cut + tape down + turnover top tercile (E1 R1 L3, n 194) paid +4.64 on a beat and -1.30 on a miss (all prints +2.19, one beat in ten +15.1, 28-day hold +4.31; t 4.1, halves +4.66 / +3.50); the same set-up at thin turnover (E1 R1 L1) paid +0.50 on a beat but drifted +5.06 over 28 days. Mirror cells: estimates raised + tape up + heavy turnover (E3 R3 L3) +0.27 on a beat, -8.44 on a miss (miss q10 -22.4), 28-day -1.86; E3 R3 L2 all prints -1.43, 28-day -2.88 (halves -0.16 / -2.59).
+- Lanes over 28 days, outside AI vs inside (lane book cluster): base +0.60 vs -0.75 (odds of -10% 15.0% vs 25.5%); discount_turn +3.91 (t 2.4, hit 62%) vs +1.21; quality_repair +3.64 vs -1.60; quality_repair_turn +5.94 vs -3.85; street_deep_value +3.58 (t 2.5) vs -1.76; low_bar_pre_print +2.97 vs -4.51; ai_quality_dip -2.50 (odds of -10% 35.8%).
+- Residual correlation with the AI cluster (market move removed): staples -0.84, insurance -0.84, health -0.80, utilities -0.66, energy -0.50, telecom -0.14, software -0.07, industrials +0.18.
+- Use: a pre-print gap ticket needs the bar for direction and turnover for size; buy the low bar with heavy turnover, short or avoid the high bar with heavy turnover, treat thin low-bar names as 28-day drift. New money goes outside AI into lanes that paid outside it; the AI sleeve stays capped and staged (page upside-ex-ai-20261128).
+- Caveat: in-sample and one regime (the Oct-Nov AI drawdown); prints cluster by date and industry, so print t-stats are optimistic; most lane t-stats are under 2.5. Re-test after the December prints and the 9 Dec FOMC.
+
+## 2026-11-30 (Monday, focused scan 10:03 UTC: Asia closed, Europe live, US premarket): the AI dip pays only in an AI uptrend, and the store cannot price a turn from today's depth
+
+- Store 29 Mar - 30 Nov (165 files; 28-day labels to 2 Nov). Pack `briefing_pack_20261130_1115_utc_5ad71ec4`; scans in `PACK/analysis_scans` (ai_dip_regime on the panel store, global_ai_tape on the day file, ai_universe, upside_map).
+- AI build-out cluster: -23.0% under the store high at the 20 Nov close, +8.1% on 23 Nov, now -18.2% (+6.3% off the low), 9.6% under its 50-day; 32% of AI build-out names over their 50-day vs 58% of the rest. The store holds no earlier thrust from a deep drawdown (the only +4% cluster days: 30 Mar from the high, 14 Sep at -0.9%).
+- The ai_quality_dip lane (AI cluster, FCF margin 10%+, estimates not cut, net debt under 2x, 20%+ under the high) by month of entry, 28-day excess vs the median name: Jun -3.7, Jul -0.7, Aug +4.0, Sep +6.3, Oct -16.2 (odds of -10% 66%), Nov -7.8. quality_repair and street_deep_value inside AI follow the same path (Sep +7 to +8, Oct -15). Outside AI the same lanes stayed positive or flat through October.
+- Cut by the cluster's regime on the day bought (cluster vs its 21-step average, its 10-step move, its depth under the high): no bucket is positive (all -0.9 to -7.9 pp; after a +5% 10-step cluster move -7.9, hit 30%). No labelled day sits 15%+ under the high, so a turn from here has no in-store precedent: trade it as a staged option on dated gates, not as a measured edge.
+- Rotation pairs: hyperscalers vs chips at the 94th percentile; past top-tail extremes saw hyperscalers lag chips by 2.0 pp over 5 sessions (80% reversal, about 4 independent episodes); memory basket -52% from its high, chips -33.6%.
+- Live read (OUTSIDE plus the scan): Seoul +6.2% on an expanded stabilization fund, SK Hynix +11.4%, Kioxia +12.4%, TSMC +4.6%; EU chip equipment +2.4 to +3.5% on light volume; US premarket AI build-out median +2.0% (memory +4.4, foundry +3.7, semicap +2.7) vs +0.2% for everything else.
+- Alpha model 28-day state WEAK (OOS IC 0.046, t 1.4); its top decile leans on fcf_yield / fcf_margin / ey_fwd and p_dvc, which puts memory (MU, SNDK, SKHY, WDC) and TSM / NVDA at the top: read as a reading order, not a size.
+- Use: a rebound is bought by swapping inside the 25% AI cap (MU trim into TSM, NVDA after its 4 Dec 10-Q, semicap only after the cluster reclaims its 50-day), one tranche per clean gate (1-4 Dec, 9-10 Dec, 17 Dec); a new cluster low under -23% cancels staged AI orders (page ai-rebound-suite-20261130).
+- Caveat: one cycle of AI up / down in the store; the monthly lane cells hold a few hundred name-days each and overlap within the month. Re-run ai_dip_regime once November entries carry 28-day labels (late December).
+
+## 2026-11-30 (afternoon): ticket odds - no AI long beats cash in any AI frame; resting band limits lost to the mark
+
+`tv_scan_cli.py ticket-odds` (new, generic_utils/ticket_odds.py) on 197 tickets from the 30 Nov suite (levels from name-levels, marks = premarket), 139,692 analog starts, levels in volatility units, closes only, complete windows (starts 14 Apr - 5 Nov).
+
+- AI-cluster longs at the mark to the 50-day, against their bounce kill: EV over cash negative in every AI frame, including the 14 Apr - 30 Sep uptrend (MU -$52, TSM -$13, NVDA -$65 per $2.5k over 28 days) and deeply negative from 1 Oct (-$230 to -$540). Positive only on the all-names frame (MU +$125, NVDA +$116). Break-even confidence in "AI trades like every other name": SNDK 66%, CRDO 69%, MU 75%, NVDA 76%, TSM 90%. Semicap (AMAT / LRCX, read as AI) the same.
+- AI shorts (NBIS, CLS, SMCI, ORCL at the mark, cover at the band low) were positive in every AI frame, uptrend included; DLR short negative in every frame.
+- Non-AI longs at the mark beat cash in the same-vol, recent and uptrend frames (RDDT, OSCR, ALNY, MNDY, PBR, EXPE: +$20-32 per $2.5k), mostly negative from October; GS was the only long positive in every frame (+$6-13).
+- Resting limits at the bounce-band top had lower EV than the mark leg on almost every name (they fill on the paths that keep falling and miss the runs: p_run 5-55%). Closes only, so intraday fills are not seen and the band reads low; the gap is still wide. This qualifies the 25 Nov chase study (10 sessions, same returns): at 28 days the mark won.
+- Caveat: young, mostly rising store; overlapping starts; the 20 Nov low is not in any complete window yet. Re-run after the 1-4 Dec and 9-10 Dec gates.
+
+## 2026-11-30 (US open re-measure): a rally does not improve the AI long tickets; refiners positive in every frame
+
+Ticket odds re-run at the 16:40 UTC marks (283 tickets: the suite, 30 lane-scan candidates, NASDAQ:MU and NASDAQ:NBIS also on their published levels), same store and windows as the entry above.
+
+- Correction to the entry above: in the uptrend frame (starts to 30 Sep) seven large AI caps at the mark do beat cash, by $3-16 per $2.5k (NASDAQ:MSFT, NASDAQ:GOOG, NASDAQ:META, NASDAQ:AVGO, NYSE:GDDY, NYSE:COHR, NYSE:ST). None of the 38 AI longs beats cash in the same-vol, recent or Oct-Nov frame.
+- A +4% to +9% AI day raised the marks against unchanged kills, so every AI long ticket read worse (NASDAQ:MU at the mark -$73 per $2.5k, Oct-Nov -$272); NASDAQ:NBIS short on its published cover / stop read better at the higher entry (+$44 same-vol, +$118 Oct-Nov).
+- Positive in every frame, Oct-Nov and 'all' included: NYSE:DINO, NYSE:PARR, NYSE:JEF, NYSE:BWA, NYSE:GS (+$1 to +$26 per $2.5k). Small edges; they work as a park, not alpha.
+- Lane scan (lane_book names, discount_turn / quality_repair_turn / low_bar_pre_print, US $3B+, no avoid lane): 104 live; NYSE:HUBS (+$27 / +$27 / +$36, Oct-Nov -$24) the best new one with low kill odds (13%).
+- The day was narrow_up (39% of names up on +0.87%): the pattern's record is -0.59 pp over 5 sessions and -1.13 pp over 21 vs all days (7 episodes).
+
+## 2026-11-30 (evening): stretched alone is not a short; stretched with estimate cuts is
+
+`stretch_lab` (panel store features x labels, US $3B+, 142 start days; recorded scan in the 30 Nov judgment). S = RSI >= 70 or 20%+ over the 50-day.
+
+- Stretched alone: +0.58% raw / +0.43 pp excess over 28 days, 20.4% odds of +10%: no short edge.
+- Stretched + 3-month EPS revision negative: -2.20% / 28 days and -5.69% / 56 days (excess -1.29 / -2.97 pp), 9.5% odds of +10% in 28 days; down in both halves (to Sep -2.50, from Oct -1.18). Adding "above the street" (S+A+E, n 515): -2.29% / -5.05%, 7.2% odds of +10%.
+- Stretched + cash burn: flat over 28 days, -5.25% over 56. Stretched + a 40%+ 3-month run + (A, E or C): -0.61% / -2.54%, but +0.27 to Sep and -11.29 from Oct: a regime cell.
+- Stretched with estimates rising and under the street kept going (+1.05% / 28 days, +2.52% / 56): never short those.
+- Ticket geometry (cover at the 20- / 50-day, stop = mark + 2.5 ATR) lost to cash for every stretched name: the analog paths do not know the setup, so these shorts need the cell's own record, a +10% stop and a 56-day horizon.
+- Quality rerun (27 Nov metric lab replayed): top on 2+ of the three quality-value reads and 30%+ under the high: +4.12% raw / +4.36 pp over 28 days, hit 62%, 23% odds of +20% over 56 days; bottom on 3 of 3: -4.16% / 28 days, -7.98% / 56. Today's deep long lane is about one in six miners.
+
+## 2026-11-30 (late): the +10% swings came from beaten-down names outside AI; waiting at support cost
+
+`swing_lab` and `swing_names` (panel store closes, US $3B+, starts 29 Mar - 2 Nov with 28 days after them; recorded scans in the 30 Nov judgment). Ticket = +10% target against a -7% stop on closes within 28 days (else the 28-day end); cash is +0.36% per 28 days.
+
+- Oct-Nov, outside AI: under the 50- and 200-day +3.32% per ticket (target first 44.5%, stop first 25.5%), RSI under 35 +3.13%, at the 50-day +2.09%; dips in uptrends +0.19%, the clean trend (over 20 / 50 / 200, RSI under 70) +0.93%, stretched -0.21%. To Sep the same beaten-down state made +1.16% and washout weeks +1.55%.
+- Volatility decides the stop: beaten-down names with ATR 4%+ made -0.04% in Oct-Nov (stop first 55.8%); under 2.5% +4.79%, 2.5-4% +3.31%. A -7% stop sits inside one day's range on the 8-14% ATR AI names.
+- AI cluster: every long state lost in Oct-Nov (best: at the 50-day -0.51%); before October its oversold dips made +2.28% and stretched AI +1.12%. Shorting stretched AI with rising estimates made +6.82% per -10% / +7% ticket in Oct-Nov: the unwind trade.
+- Stretched + estimates cut as a -10% / +7% short ticket: +0.95% overall, -0.77% in Oct-Nov: the S+E edge is the 56-day drift, so the stop must be wider than +7%.
+- Ticket odds on the 131-name focus set (18:46 UTC marks): the +10% / -7% ticket resting at the nearest support lost to the same ticket at the mark on 86 of 87 names in the same-vol frame (median outside AI +$8 at the mark vs -$30 resting per $2.5k; fill odds about 62%, median missed win $89 when the level never filled). Every chip, data-center and hyperscaler ticket is negative in the same-vol frame; NASDAQ:MSFT (84%), NASDAQ:GOOG / NASDAQ:META (90%), NASDAQ:AVGO (96%) and NYSE:ANET (99%) beat cash only if the pre-October regime returns; NASDAQ:NVDA, NYSE:TSM and the semicap lose even then.
+
+## 2026-12-02 (post-close): value calls the month, not the print night; the week-after revisions and the session decide
+
+`print_value_lab` and `gap_fade_lab` (panel store prints x features x labels, US $2B+, 5,340 prints 30 Mar - 2 Dec; recorded scans in the 2 Dec judgment). Prompted by NYSE:CRM -8.5% after hours on a double beat with a soft Q4 guide and NYSE:SNOW +8.7% on an EPS miss with 45% product growth.
+
+- Cheapness to the industry (ey_fwd_ri quintile) does not sort the reaction: 0.0 / 0.0 / +0.4 / +0.1 / +0.5% (t under 2). It sorts the month after: cheapest fifth +1.76 pp over 28 days (t 3.97), +2.9 over 56. Sales-yield and growth quintiles and the coming quarter's step are flat on the night too.
+- What sorts the night: the mix (B/B +1.37%, M/M -2.97%) and the street's next-FY revisions in the week after the print (raised +1.68%, t 9.5; cut -2.03%, t -8.9).
+- After a -7% gap: 28-day excess about +2.4 pp whether estimates were raised or cut, but regaining the pre-print close within 56 days was 49% when raised and 30% when cut (28% for an EPS beat sold on the outlook). Cheap names bounced less than not-cheap ones (+1.63 vs +2.82).
+- Software inverts value after prints: the most expensive fifth drifted +5.17 pp over 28 days (t 3.4) vs the cheapest +3.57; fast growers after a +7% gap +2.74 (t 2.0).
+- Session edges: cheap names opening 10%+ down closed +1.77% over the open (hit 60%, t 2.3, n 111; flat since October), expensive ones -1.13% (t -2.3). Top-quintile after-hours pops closed -1.85% under the after-hours price (t -2.3, week plays ah_q); +6-10% pops -4.8% (n 17). Deep after-hours drops did not recover by the close.
+- CRM's set-up (ran into, previous print up | sold 5%+) drifted +0.40 pp (t 0.43, n 189): the kill fires as written.

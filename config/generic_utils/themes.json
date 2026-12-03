@@ -51,5 +51,15 @@
   "ai_upside_catalyst": {
     "label": "AI names with large upside and a dated outside catalyst (catalyst book lane 3)",
     "ids": ["NASDAQ:SNDK", "NASDAQ:NVDA", "NASDAQ:LRCX", "NASDAQ:CRDO", "NASDAQ:PENG", "NASDAQ:AMD", "NASDAQ:ARM", "NASDAQ:APP"]
+  },
+  "chips_semicap": {
+    "label": "Chips and chip equipment: every Semiconductors name plus the semicap makers TradingView files elsewhere (Industrial Machinery, Electronic Production / Equipment). Segment CHIPS on the focus book.",
+    "industries": ["Semiconductors"],
+    "ids": ["NASDAQ:AMAT", "NASDAQ:LRCX", "NASDAQ:KLAC", "NASDAQ:TER", "NASDAQ:ENTG", "NASDAQ:MKSI", "NYSE:ONTO", "NASDAQ:NVMI", "NASDAQ:CAMT", "NASDAQ:ACMR", "NASDAQ:FORM", "NASDAQ:KLIC", "NASDAQ:COHU", "NASDAQ:UCTT", "NASDAQ:ICHR", "NASDAQ:AEHR", "NASDAQ:PLAB"]
+  },
+  "datacenter_infra": {
+    "label": "Data-center business outside the chips: servers, storage, networking and optics, connectors, power and cooling gear, data-center builders, the generators that sell to data centers, neoclouds / AI hosting and data-center REITs. Segment DC_INFRA on the focus book; hyperscalers are their own segment.",
+    "industries": ["Electronic Components"],
+    "ids": ["NYSE:ANET", "NASDAQ:STX", "NASDAQ:WDC", "NASDAQ:SNDK", "NASDAQ:NTAP", "NYSE:PSTG", "NYSE:DELL", "NYSE:HPE", "NASDAQ:SMCI", "NASDAQ:CSCO", "NYSE:CIEN", "NYSE:NOK", "NASDAQ:LITE", "NYSE:COHR", "NYSE:CLS", "NYSE:JBL", "NASDAQ:FLEX", "NASDAQ:SANM", "NASDAQ:PLXS", "NASDAQ:AEIS", "NYSE:VRT", "NYSE:GEV", "NYSE:ETN", "NYSE:NVT", "NYSE:HUBB", "NYSE:MOD", "NASDAQ:AAON", "NASDAQ:POWL", "NYSE:TT", "NASDAQ:STRL", "NYSE:FIX", "NYSE:PWR", "NYSE:EME", "NYSE:MTZ", "NYSE:ECG", "NASDAQ:IESC", "NYSE:AGX", "NYSE:PRIM", "NYSE:DY", "NYSE:VST", "NASDAQ:CEG", "NASDAQ:TLN", "NYSE:NRG", "NYSE:BE", "NYSE:OKLO", "NASDAQ:CRWV", "NASDAQ:NBIS", "NASDAQ:IREN", "NASDAQ:WULF", "NASDAQ:APLD", "NASDAQ:CIFR", "NASDAQ:HUT", "NASDAQ:RIOT", "NYSE:DLR", "NASDAQ:EQIX"]
   }
 }

@@ -1,0 +1,90 @@
+{
+  "_note": "Ticket odds knobs (tv_scan_cli.py ticket-odds; generic_utils/ticket_odds.py). Analog starts are US floor names on the panel store; a ticket's limit / target / kill are put in units of its own rvol_20 and laid on every analog path in the analog's units. Cells are reading frames, not filters on the tickets; horizons, the cash rate and the clips are scenario knobs. Nothing here ranks or sizes a ticket. Dated cells (start_from / start_to) split the record by regime: the store's AI cluster rose into late September and fell from October.",
+  "floor": {
+    "exchanges": [
+      "NASDAQ",
+      "NYSE",
+      "AMEX"
+    ],
+    "mcap_min": 2000000000
+  },
+  "cluster": {
+    "label": "AI build-out (industries) + hyperscalers",
+    "themes": [
+      "ai_buildout",
+      "hyperscalers"
+    ],
+    "ids": [
+      "GOOG"
+    ]
+  },
+  "start_every_files": 2,
+  "horizons_days": [
+    14,
+    28,
+    56
+  ],
+  "window_tolerance_days": 3,
+  "vol_clip_pct": [
+    0.5,
+    25.0
+  ],
+  "clip_pct": [
+    -100.0,
+    400.0
+  ],
+  "cash_rate_pct": 4.75,
+  "cells": [
+    {
+      "cell": "all"
+    },
+    {
+      "cell": "cluster",
+      "same_cluster": true
+    },
+    {
+      "cell": "vol band",
+      "vol_ratio": [
+        0.67,
+        1.5
+      ]
+    },
+    {
+      "cell": "cluster x vol band",
+      "same_cluster": true,
+      "vol_ratio": [
+        0.67,
+        1.5
+      ]
+    },
+    {
+      "cell": "cluster x vol band to Sep",
+      "same_cluster": true,
+      "vol_ratio": [
+        0.67,
+        1.5
+      ],
+      "start_to": "2026-09-30"
+    },
+    {
+      "cell": "cluster x vol band from Oct",
+      "same_cluster": true,
+      "vol_ratio": [
+        0.67,
+        1.5
+      ],
+      "start_from": "2026-10-01"
+    },
+    {
+      "cell": "recent",
+      "recent_days": 60
+    },
+    {
+      "cell": "cluster x recent",
+      "same_cluster": true,
+      "recent_days": 60
+    }
+  ],
+  "primary_cell": "cluster x vol band",
+  "check_cell": "cluster x recent"
+}

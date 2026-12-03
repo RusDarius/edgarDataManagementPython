@@ -65,10 +65,10 @@ class ValidatorCatchesTests(unittest.TestCase):
 
         plan, before = self._snap_and_rewrite()
         con = duckdb.connect(str(self.db))
-        con.execute("DELETE FROM all_fields_rows WHERE run_id = 'pre_2' AND row_number = 0")
+        con.execute("DELETE FROM all_fields_rows WHERE run_id = 'cash_3' AND row_number = 0")
         con.close()
         bad = [f["check"] for f in val.failed(val.validate_day(before, check_folders=False))]
-        self.assertIn("all_fields_rows: kept run pre_2 identical", bad)
+        self.assertIn("all_fields_rows: kept run cash_3 identical", bad)
         self.assertIn("parquet: all_fields_rows matches the DuckDB rows", bad)
 
     def test_dropped_run_left_behind_is_caught(self):

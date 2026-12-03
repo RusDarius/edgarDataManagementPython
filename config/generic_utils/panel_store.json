@@ -133,6 +133,7 @@
     "relvol": {"family": "volume", "sql": "b.relvol", "label": "volume vs 10-day average"},
     "vol_trend": {"family": "volume", "sql": "CASE WHEN b.avgvol30 > 0 THEN (b.avgvol10 / b.avgvol30 - 1) * 100 END", "label": "10-day vs 30-day average volume %"},
     "dollar_vol": {"family": "size", "sql": "CASE WHEN b.avgvol30 > 0 AND b.close > 0 THEN ln(b.avgvol30 * b.close) END", "label": "log 30-day dollar volume"},
+    "turnover": {"family": "volume", "sql": "CASE WHEN b.avgvol30 > 0 AND b.close > 0 AND b.mcap > 0 THEN b.avgvol30 * b.close / b.mcap * 100 END", "label": "30-day average daily dollar volume as % of market cap (turnover)"},
     "size": {"family": "size", "sql": "CASE WHEN b.mcap > 0 THEN ln(b.mcap) END", "label": "log market cap"},
     "atrp": {"family": "risk", "sql": "b.atrp", "label": "ATR % of price"},
     "rvol_20": {"family": "risk", "sql": "b.rvol_20", "label": "realized daily volatility over 20 files %"},
