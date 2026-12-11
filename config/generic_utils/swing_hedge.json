@@ -1,0 +1,207 @@
+{
+  "name": "swing_hedge_v1",
+  "_scope_note": "scope per state: stock = the line's own give-back (hedge with the share CFD on the line), cluster / market = a move the line shares with its group or the tape (a cross-hedge on the index / ETF carries it at a lower cost), print = the print window (sized by the reaction tail; a stop does not protect through the gap).",
+  "description": "Swing hedge: a temporary short (CFD on the same stock) against a long line held for the long term, opened for a few sessions to carry a short-term down swing without selling the line. Each hedge state is one SQL condition on the panel store; its record is the raw move after it at 1 / 7 / 14 calendar days (the hedge's P&L is the raw move, sign flipped, less the CFD costs). Per Book line: the states live at the last store close and with the premarket overlay, and one ticket per state x horizon x hedge ratio. No ranking across states, no composite, no course.",
+  "floor": {
+    "mcap_min": 2000000000,
+    "exchanges": [
+      "NASDAQ",
+      "NYSE",
+      "AMEX"
+    ]
+  },
+  "horizons_days": [
+    1,
+    7,
+    14
+  ],
+  "sessions": {
+    "1": 1,
+    "7": 5,
+    "14": 10
+  },
+  "clip_pct": [
+    -60,
+    120
+  ],
+  "big_move_pct": 5,
+  "cluster": {
+    "themes_file": "config/generic_utils/themes.json",
+    "themes": [
+      "ai_buildout"
+    ]
+  },
+  "ind_fields": [
+    "r_1w",
+    "r_1m"
+  ],
+  "costs": {
+    "spread_bps_roundtrip": 10,
+    "financing_pct_year": 3.0,
+    "borrow_pct_year": 0.5,
+    "margin_pct": 20,
+    "from_terms": true,
+    "note": "With from_terms the cost is the default broker's share CFD from config/generic_utils/hedge_engine.json + hedge_terms.json (spread + commissions - the short's carry, which is credited when the benchmark beats the markup); the numbers above are the fallback when that recipe is missing. Dividends on an ex-date inside the window are in the hedge book (PACK/hedge), not here."
+  },
+  "ratios": [
+    0.25,
+    0.5,
+    1.0
+  ],
+  "levels": {
+    "stop_atr": 1.5,
+    "cover_atr": 2.0,
+    "min_gap_atr": 1.0
+  },
+  "defs": {
+    "ind_comeback": "ind_n >= 8 AND ind_r_1w_med >= 8 AND ind_r_1m_med <= 2",
+    "ind_lead": "ind_r_1w_pr >= 0.6667",
+    "non_print": "(dsp IS NULL OR dsp > 3) AND (dte IS NULL OR dte > 3)"
+  },
+  "states": [
+    {
+      "key": "base",
+      "scope": "stock",
+      "label": "Every floor row (the reference)",
+      "where": "TRUE",
+      "why": "What any held name did next; a state is worth a hedge only where it is lower than this after costs."
+    },
+    {
+      "key": "comeback_leader",
+      "scope": "stock",
+      "label": "Led an industry comeback week",
+      "where": "{ind_comeback} AND {ind_lead} AND r_1w >= 8",
+      "why": "3 Dec findings: industry comeback leaders gave back first (-13.3% raw at 28 days, 69% fell 10%+)."
+    },
+    {
+      "key": "week_spike",
+      "scope": "stock",
+      "label": "Up 15% or more in a week",
+      "where": "r_1w >= 15",
+      "why": "A large week on any name; the give-back window."
+    },
+    {
+      "key": "stretched",
+      "scope": "stock",
+      "label": "RSI 70+ and 15%+ over the 50-day",
+      "where": "rsi >= 70 AND vs50 >= 15",
+      "why": "Stretch above the trend."
+    },
+    {
+      "key": "over_street",
+      "scope": "stock",
+      "label": "Through the street target after a 10%+ month",
+      "where": "pt_up <= 0 AND r_1m >= 10",
+      "why": "Priced past the analysts after a run."
+    },
+    {
+      "key": "news_gap_up",
+      "scope": "stock",
+      "label": "Gap-up of 6%+ without a print",
+      "where": "gap >= 6 AND {non_print}",
+      "why": "3 Dec findings: non-print gap-ups of 8%+ closed under the open and lost 2.6 pp more the next session."
+    },
+    {
+      "key": "high_beta_run",
+      "scope": "market",
+      "label": "Beta 1.5+ after an 8%+ week",
+      "where": "beta >= 1.5 AND r_1w >= 8",
+      "why": "High beta into a strong week: the line that falls most when the tape turns."
+    },
+    {
+      "key": "ai_spike",
+      "scope": "cluster",
+      "label": "AI cluster name up 10%+ in a week",
+      "where": "ai AND r_1w >= 10",
+      "why": "The AI cluster moves as one; its spikes and its give-backs come together."
+    },
+    {
+      "key": "spike_gap_down",
+      "scope": "stock",
+      "label": "Gap-down of 3%+ while the week is still up 5%+",
+      "where": "gap <= -3 AND r_1w >= 5 AND {non_print}",
+      "why": "The first down gap after a run: does the give-back continue after the gap (a hedge opened late) or bounce?"
+    },
+    {
+      "key": "print_window",
+      "scope": "print",
+      "label": "Own print inside the next 7 days",
+      "where": "dte >= 0 AND dte <= 7",
+      "why": "A hedge over the print carries the print's tail both ways."
+    },
+    {
+      "key": "market_down_week",
+      "scope": "market",
+      "label": "The market's week down 2%+ (cap-weighted floor)",
+      "where": "mkt_r_1w <= -2",
+      "why": "Continuation risk when the whole tape is falling."
+    },
+    {
+      "key": "failed_gap_down",
+      "scope": "stock",
+      "label": "Gap-down of 2%+ that closed under its open",
+      "where": "gap <= -2 AND r_1d < gap AND {non_print}",
+      "why": "4 Dec: tests the hedge trigger itself (open the hedge at the close of a failed day). Close under the open = r_1d below gap."
+    },
+    {
+      "key": "held_gap_down",
+      "scope": "stock",
+      "label": "Gap-down of 2%+ that closed over its open",
+      "where": "gap <= -2 AND r_1d > gap AND {non_print}",
+      "why": "4 Dec: the other half of the trigger: a gap bought back during the session."
+    },
+    {
+      "key": "failed_after_run",
+      "scope": "stock",
+      "label": "Failed day (2%+ down, under the open) with the week still up 3%+",
+      "where": "r_1d <= -2 AND r_1d < gap AND r_1w >= 3 AND {non_print}",
+      "why": "4 Dec: the swing-hedge trigger on a line that ran: a red close under the open while the week still holds a gain."
+    },
+    {
+      "key": "spike_gap_failed",
+      "scope": "stock",
+      "label": "Gap-down of 3%+ after a 5%+ week that closed under its open",
+      "where": "gap <= -3 AND r_1w >= 5 AND {non_print} AND r_1d < gap",
+      "why": "4 Dec: spike_gap_down split by the session. The failed half carries the give-back: the hedge trigger is this state at the cash close."
+    },
+    {
+      "key": "spike_gap_held",
+      "scope": "stock",
+      "label": "Gap-down of 3%+ after a 5%+ week that closed over its open",
+      "where": "gap <= -3 AND r_1w >= 5 AND {non_print} AND r_1d > gap",
+      "why": "4 Dec: spike_gap_down split by the session. A gap bought back during the day: a quarter hedge at most."
+    },
+    {
+      "key": "ai_down_day",
+      "scope": "cluster",
+      "label": "AI cluster name down 7%+ on the day (no print)",
+      "where": "ai AND r_1d <= -7 AND {non_print}",
+      "why": "4 Dec: after a crash day in the AI crowd, does the next week keep falling (press a short, keep a hedge) or bounce (cover, do not open a hedge late)?"
+    }
+  ],
+  "premarket": {
+    "sources": [
+      "{PACK}/premarket_book/premarket.csv",
+      "{PACK}/premarket/premarket.csv"
+    ],
+    "field": "pre_chg",
+    "note": "Live overlay: today's premarket change stands in for the gap and is compounded into r_1d / r_1w / r_1m before the states are re-read. Skipped when the store's newest file was scanned after the US cash open (session_utc, UTC hours): that row already holds today's gap and move.",
+    "session_utc": {"dst": [13.5, 20.0], "std": [14.5, 21.0]}
+  },
+  "line_fields": [
+    "close",
+    "r_1d",
+    "r_1w",
+    "r_1m",
+    "rsi",
+    "vs20",
+    "vs50",
+    "atrp",
+    "beta",
+    "pt_up",
+    "gap",
+    "dte",
+    "dsp",
+    "ind"
+  ]
+}

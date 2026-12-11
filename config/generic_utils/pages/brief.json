@@ -169,6 +169,196 @@
       ]
     },
     {
+      "label": "Hedge",
+      "requires": "{PACK}/hedge/hedge.duckdb",
+      "blocks": [
+        {"type": "callout", "from": "pages.brief.blocks.hedge_read"},
+        {
+          "type": "text",
+          "text": "Plan first: one label per held line from fixed rules (not a course). HEDGE = a trade trigger is live (the sheet's RECOMMENDED row). INSURE = no trade edge, but a rule that cut drawdowns in the line's industry / cluster is live: optional insurance, priced by the return it gave up. The arm label = no hedge now; arm_px is the close that would turn one on (set an alert). HOLD_HEDGE / TAKE / LIFT / ROLL = an open hedge's own status (cover hit: bank it; stop or time stop: lift; time stop with a rule still live: roll). The plan_* columns are the order to type in; plan_alt_* is the same hedge at the other broker (IBKR's share CFD costs about a tenth of XTB's). Record a placed hedge with tv_scan_cli.py hedge-open --id SYMBOL (every field defaults from this plan; --units / --px for the fill) and lift it with hedge-close --id SYMBOL --px PRICE; the next refresh marks it here. On this store no timed short paid as a trade after cost (Hedge detail, Path record): the rules are insurance, not alpha."
+        },
+        {
+          "type": "table",
+          "title": "Plan per held line: the label, the sentence, the order to type in",
+          "wide": true,
+          "source": {"duckdb": "{PACK}/hedge/hedge.duckdb", "sql": "SELECT symbol, value_usd, wt_nav, plan_action, plan_text, plan_instrument, plan_units, plan_unit_label, plan_inst_px, plan_notional_usd, plan_stop_px, plan_cover_px, plan_sessions, plan_cost_usd, plan_alt_instrument, plan_alt_cost_usd, arm_px, trade_rule, insure_rule, insure_read, arm_rule, path_scope, open_units, open_pnl_usd, open_status, be_px, hedge_realized_usd, be_net_px FROM sheet WHERE held ORDER BY value_usd DESC", "drop_missing_columns": true},
+          "extra_columns": ["Course", "Reason"],
+          "extra_from": "courses",
+          "tone_field": "plan_action",
+          "tone_map": {"HEDGE": "warning", "TAKE": "good", "LIFT": "bad", "ROLL": "warning", "HOLD_HEDGE": "info", "INSURE": "info", "ARM": "neutral", "NONE": "neutral"},
+          "column_groups": [["Line", ["symbol", "value_usd", "wt_nav"]], ["Plan", ["plan_action", "plan_text"]], ["Order", ["plan_instrument", "plan_units", "plan_unit_label", "plan_inst_px", "plan_notional_usd", "plan_stop_px", "plan_cover_px", "plan_sessions", "plan_cost_usd", "plan_alt_instrument", "plan_alt_cost_usd", "arm_px"]], ["Why", ["trade_rule", "insure_rule", "insure_read", "arm_rule", "path_scope"]], ["Open", ["open_units", "open_pnl_usd", "open_status"]], ["Break-even", ["be_px", "hedge_realized_usd", "be_net_px"]]],
+          "screens": [
+            {"label": "Orders today", "filters": {"plan_action": "=HEDGE|=TAKE|=LIFT|=ROLL"}, "explain": "Labels that ask for an order at the broker today.", "group": "Plan"},
+            {"label": "Open hedges", "filters": {"plan_action": "=HOLD_HEDGE|=TAKE|=LIFT|=ROLL"}, "explain": "Lines with a hedge on.", "group": "Plan"},
+            {"label": "Insurance", "filters": {"plan_action": "=INSURE|=ARM"}, "explain": "Optional insurance live now, or an alert level that would turn it on.", "group": "Plan"}
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Open hedges (config/generic_utils/hedge_positions.json), marked on the closes since the entry",
+          "optional": true,
+          "source": {"duckdb": "{PACK}/hedge/hedge.duckdb", "sql": "SELECT hedge_id, symbol, instrument, broker, units, unit_label, entry_date, entry_px AS hedge_entry_px, mark_date, mark_px, inst_move_pct, hedge_pnl_usd, stop_px, to_stop_pct, cover_px, to_cover_pct, sessions_held, sessions_left, hit_date, hit_px, pnl_at_hit_usd, open_status, rule, mark_source, note FROM open ORDER BY symbol, entry_date"},
+          "tone_field": "open_status",
+          "tone_map": {"STOP_HIT": "bad", "COVER_HIT": "good", "TIME_UP": "warning", "LINE_SOLD": "bad", "OPEN": "info", "NO_MARK": "warning", "MANUAL": "neutral"}
+        },
+        {
+          "type": "text",
+          "text": "One row per held line: the short hedge that offsets part of its next sessions (default horizon x coverage in the recipe). call RECOMMENDED = a held line whose trigger is live (a swing state that beat its cost on day-weighted means in both halves of the store, its print inside the window, or a WARN_STRONG event); COULD = what the hedge would look like on any other held line. Read units / hedged_notional_usd (what you type at the broker), ratio +- ratio_se (notional_lo_usd..notional_hi_usd is the size range the ratio's error allows), hedge_per_1pct_usd beside line_per_1pct_usd, cost_usd, cash_min_usd (margin + the adverse move at the broker's close-out level) and cash_comfort_usd (at a 100% margin level), fit, then q05_line_usd -> q05_hedged_usd with protect_lo_usd..protect_hi_usd (bootstrap band). spec_check says which terms are from the broker's page, yours (config/generic_utils/hedge_terms.json) or estimates. The record is the store's (a rising market: giveup_usd is large); a stop does not protect through a gap."
+        },
+        {
+          "type": "table",
+          "title": "Hedge sheet: one row per held line (default horizon and coverage at the default broker)",
+          "source": {"duckdb": "{PACK}/hedge/hedge.duckdb", "sql": "SELECT symbol, value_usd, wt_nav, hedge_status, call, trigger, instrument, h_sessions, coverage, units, unit_label, inst_px, hedged_notional_usd, lot_flag, hedge_ratio, hedge_ratio_se, notional_lo_usd, notional_hi_usd, hedge_per_1pct_usd, line_per_1pct_usd, stop_px, cover_px, time_stop_sessions, hedge_cost_usd, cash_min_usd, cash_comfort_usd, fit, fit_all_cash, q05_line_usd, q05_hedged_usd, protect_usd, protect_lo_usd, protect_hi_usd, giveup_usd, he, he_oos, he_wf, breach_pct, n_wf, hedge_evidence, c_tail, c_event, state_blk_move, state_hedge_ev_pct, state_t, state_halves, pick_why, premarket, spec_check FROM sheet", "drop_missing_columns": true},
+          "sort": "-value_usd",
+          "extra_columns": ["Course", "Reason"],
+          "extra_from": "courses",
+          "tone_field": "call",
+          "tone_map": {"RECOMMENDED": "warning", "COULD": "neutral"},
+          "column_groups": [["Line", ["symbol", "value_usd", "wt_nav", "hedge_status", "call", "trigger"]], ["Hedge", ["instrument", "h_sessions", "coverage", "units", "unit_label", "inst_px", "hedged_notional_usd", "lot_flag", "hedge_ratio", "hedge_ratio_se", "notional_lo_usd", "notional_hi_usd", "hedge_per_1pct_usd", "line_per_1pct_usd"]], ["Levels", ["stop_px", "cover_px", "time_stop_sessions"]], ["Cost and cash", ["hedge_cost_usd", "cash_min_usd", "cash_comfort_usd", "fit", "fit_all_cash"]], ["Record", ["q05_line_usd", "q05_hedged_usd", "protect_usd", "protect_lo_usd", "protect_hi_usd", "giveup_usd", "he", "he_oos", "hedge_evidence", "c_tail", "c_event"]], ["Trigger record", ["state_blk_move", "state_hedge_ev_pct", "state_t", "state_halves", "pick_why"]], ["Terms", ["premarket", "spec_check"]]],
+          "screens": [
+            {"label": "Recommended", "filters": {"call": "=RECOMMENDED"}, "explain": "Held lines with a live trigger.", "group": "Call"},
+            {"label": "Could", "filters": {"call": "=COULD"}, "explain": "What a hedge would look like on the other held lines.", "group": "Call"},
+            {"label": "Fits floor cash", "filters": {"fit": "=FITS"}, "explain": "The comfort cash fits in the cash above the floor (or your broker cash).", "group": "Cash"},
+            {"label": "Fits all cash", "filters": {"fit_all_cash": "=FITS"}, "explain": "Fits if the hedge may use cash under the floor.", "group": "Cash"},
+            {"label": "Measured", "filters": {"hedge_evidence": "=MEASURED"}, "explain": "Enough independent windows, a protection band above 0, out-of-sample HE kept."}
+          ]
+        },
+        {
+          "type": "table",
+          "title": "The whole Book and the LIVE set as one line against the index / ETF hedges (per horizon and coverage)",
+          "optional": true,
+          "source": {"duckdb": "{PACK}/hedge/hedge.duckdb", "sql": "SELECT hedge_set, instrument, broker, h_sessions, coverage, value_usd, hedge_ratio, hedge_ratio_se, units, unit_label, hedged_notional_usd, lot_flag, hedge_cost_usd, cash_min_usd, cash_comfort_usd, fit, fit_all_cash, q05_line_nav_pct, q05_hedged_nav_pct, q05_hedged_lo_usd, q05_hedged_hi_usd, protect_nav_pct, giveup_nav_pct, c_tail, he, he_oos, hedge_evidence, premarket, members FROM book WHERE inst_kind <> 'put' ORDER BY hedge_set, h_sessions, coverage, broker, instrument", "drop_missing_columns": true},
+          "screens": [
+            {"label": "Book", "filters": {"hedge_set": "=BOOK"}, "group": "Set"},
+            {"label": "LIVE set", "filters": {"hedge_set": "=LIVE_SET"}, "group": "Set"},
+            {"label": "5 sessions", "filters": {"h_sessions": "=5"}, "group": "Horizon"},
+            {"label": "1 session", "filters": {"h_sessions": "=1"}, "group": "Horizon"},
+            {"label": "10 sessions", "filters": {"h_sessions": "=10"}, "group": "Horizon"},
+            {"label": "Half", "filters": {"coverage": "=0.5"}, "group": "Coverage"},
+            {"label": "Full", "filters": {"coverage": "=1.0"}, "group": "Coverage"},
+            {"label": "XTB", "filters": {"broker": "=XTB"}, "group": "Broker"},
+            {"label": "IBKR", "filters": {"broker": "=IBKR"}, "group": "Broker"}
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Hedge detail",
+      "requires": "{PACK}/hedge/hedge.duckdb",
+      "blocks": [
+        {
+          "type": "text",
+          "text": "Path record: every rule (path.rules in config/generic_utils/hedge_engine.json, plus each swing state) run on the store's daily closes as a same-name short with its stop (1.5 ATR), cover (2 ATR), exit_when and a 5-session time stop, one hedge at a time per name. Two reads, never blended. As a trade: the result per hedge after each broker's cost, its t on calendar blocks and both halves (path_evidence). As insurance: each name held long all along with half of it shorted while a hedge is on, against holding it unhedged: the drawdown cut, the worst week cut and the return given up (insure_read, dd_per_ret). The rules test four research claims on this store: a hedge after a fall pays only if falls carry on (Kaminski and Lo 2014); quiet falls tend to be given back while news falls carry on (Lehmann 1990, Jegadeesh 1990, Chan 2003); volatility forecasts volatility better than returns forecast returns (Moreira and Muir 2017); always-on insurance is the dearest. The walk-forward refits each cross-hedge's ratio on the past only and hedges the next month with it."
+        },
+        {
+          "type": "table",
+          "title": "Path record: each rule over the held lines' industries, the AI cluster and the floor (trade read and insurance read)",
+          "optional": true,
+          "source": {"duckdb": "{PACK}/hedge/hedge.duckdb", "sql": "SELECT rule, rule_family, rec_scope, scope_label, scope_names, n_hedges, names_hedged, start_days, hit_pct, gross_blk_pct, gross_t, cost_xtb_pct, net_xtb_pct, cost_ibkr_pct, net_ibkr_pct, net_blk_pct, net_t, net_h1_pct, net_h2_pct, path_evidence, insure_read, d_maxdd_pp, d_ret_pp, dd_per_ret, d_worst5_pp, hedged_time_pct, sessions_mean, exit_stop_pct, exit_cover_pct, exit_off_pct, exit_time_pct, gross_q10_pct, gross_q90_pct, first_hedge, last_hedge, rule_label, rule_where, exit_when FROM path_rules ORDER BY rec_scope, scope_label, rule", "drop_missing_columns": true},
+          "tone_field": "path_evidence",
+          "tone_map": {"MEASURED": "good", "DIRECTION": "info", "NO_EDGE": "bad", "FEW_HEDGES": "neutral"},
+          "column_groups": [["Rule", ["rule", "rule_family", "rec_scope", "scope_label", "scope_names"]], ["Hedges", ["n_hedges", "names_hedged", "start_days", "hit_pct"]], ["As a trade", ["gross_blk_pct", "gross_t", "cost_xtb_pct", "net_xtb_pct", "cost_ibkr_pct", "net_ibkr_pct", "net_blk_pct", "net_t", "net_h1_pct", "net_h2_pct", "path_evidence"]], ["As insurance", ["insure_read", "d_maxdd_pp", "d_ret_pp", "dd_per_ret", "d_worst5_pp", "hedged_time_pct"]], ["Exits", ["sessions_mean", "exit_stop_pct", "exit_cover_pct", "exit_off_pct", "exit_time_pct", "gross_q10_pct", "gross_q90_pct", "first_hedge", "last_hedge"]], ["Definition", ["rule_label", "rule_where", "exit_when"]]],
+          "screens": [
+            {"label": "Industry", "filters": {"rec_scope": "=industry"}, "group": "Scope"},
+            {"label": "AI cluster", "filters": {"rec_scope": "=cluster"}, "group": "Scope"},
+            {"label": "Floor", "filters": {"rec_scope": "=floor"}, "group": "Scope"},
+            {"label": "Rules, not states", "filters": {"rule_family": "!swing"}, "explain": "The recipe's rules (baseline, trend, drop, risk, market) without the swing states."},
+            {"label": "Trade: measured", "filters": {"path_evidence": "=MEASURED"}, "sort": "-net_t", "explain": "Paid after the default broker's cost with t and both halves."},
+            {"label": "Insurance", "filters": {"insure_read": "=FREE|=COSTS"}, "sort": "-d_maxdd_pp", "explain": "Cut the median name's drawdown."},
+            {"label": "Free insurance", "filters": {"insure_read": "=FREE"}, "sort": "-d_maxdd_pp", "explain": "Cut the drawdown with no return given up and no loss per hedge after cost."}
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Path record on each held line: every rule on the line itself, and its record in the line's scope",
+          "optional": true,
+          "source": {"duckdb": "{PACK}/hedge/hedge.duckdb", "sql": "SELECT symbol, rule, CASE WHEN live_now THEN 'yes' ELSE '' END AS rule_on, arm_px, n_hedges, hit_pct, gross_mean_pct, net_xtb_pct, net_ibkr_pct, net_usd_total, d_maxdd_pp, d_ret_pp, d_worst5_pp, hedged_time_pct, line_ret_pct, line_maxdd_pct, last_hedge, q_scope, q_evidence, q_net_pct, q_net_t, q_insure_read, q_dd_per_ret, q_d_maxdd_pp, q_d_ret_pp, rule_family FROM path_line ORDER BY symbol, rule", "drop_missing_columns": true},
+          "screens": [
+            {"label": "On now", "filters": {"rule_on": "=yes"}, "explain": "Rules true at the line's last store close."},
+            {"label": "Rules, not states", "filters": {"rule_family": "!swing"}}
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Past hedges on the held lines: the recipe's rules (closes only; dollars at today's size; always-hedged and swing-state hedges are in hedge.duckdb path_episodes)",
+          "optional": true,
+          "source": {"duckdb": "{PACK}/hedge/hedge.duckdb", "sql": "SELECT symbol, rule, hedge_start, hedge_exit, sessions_held, days_held, exit_reason, entry_px AS hedge_entry_px, exit_px AS hedge_exit_px, line_move_pct, hedge_gross_pct, hedge_net_pct, net_usd, line_hedged_pct FROM path_episodes WHERE rule NOT LIKE 'state_%' AND rule <> 'always' ORDER BY symbol, rule, hedge_start", "drop_missing_columns": true},
+          "screens": [
+            {"label": "Trend", "filters": {"rule": "=trend_down|=lost_20d"}, "group": "Rule"},
+            {"label": "Drops", "filters": {"rule": "=news_drop|=quiet_drop"}, "explain": "News drops against quiet drops: the reversal test.", "group": "Rule"}
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Walk-forward by month: each cross-hedge refitted on the past only",
+          "optional": true,
+          "source": {"duckdb": "{PACK}/hedge/hedge.duckdb", "sql": "SELECT symbol, proxy, month, wf_windows, beta_prior, he_month, q05_prior_pct, worst_line_pct, worst_hedged_pct, breaches FROM oos ORDER BY symbol, month", "drop_missing_columns": true}
+        },
+        {
+          "type": "table",
+          "title": "Closed hedges (lifted, from hedge_positions.json)",
+          "optional": true,
+          "source": {"duckdb": "{PACK}/hedge/hedge.duckdb", "sql": "SELECT id AS hedge_id, symbol, instrument, broker, units, unit_label, entry_date, entry_px AS hedge_entry_px, exit_date, exit_px AS hedge_exit_px, exit_reason, pnl_usd AS hedge_pnl_usd, rule, note FROM closed ORDER BY exit_date DESC"}
+        },
+        {
+          "type": "text",
+          "text": "The ladder is every instrument at XTB and IBKR x coverage at the default horizon for each line (the full horizons are in PACK/hedge/hedge.duckdb table ladder, and tv_scan_cli.py hedge-calc --id ID --usd N --horizon H --cover C prints one line per instrument). Ratios: the store's OLS slope on independent windows, its standard error, the prior (TradingView's beta over the ETF's), the shrunk ratio, R^2 and the out-of-sample HE. Proxies: each index / ETF proxy built from the store and its tracking against the ETF scan (the scale converts a proxy ratio into the instrument). Instruments: the terms used, their source and what is still an estimate."
+        },
+        {
+          "type": "table",
+          "title": "Ladder: every instrument at the default horizon, default and full coverage, per line (the full ladder: hedge.duckdb / hedge-calc)",
+          "optional": true,
+          "source": {"duckdb": "{PACK}/hedge/hedge.duckdb", "sql": "SELECT symbol, instrument, broker, inst_kind, h_sessions, coverage, units, unit_label, hedged_notional_usd, lot_flag, min_notional_usd, hedge_ratio, hedge_ratio_se, track_scale, hedge_cost_usd, premium_pct, iv_pct, cash_min_usd, cash_comfort_usd, fit_all_cash, q05_line_usd, q05_hedged_usd, protect_usd, protect_lo_usd, protect_hi_usd, giveup_usd, protect_per_cost, c_tail, he, he_oos, hedge_evidence, premarket FROM ladder WHERE h_sessions = (SELECT max(h_sessions) FROM sheet) AND (coverage = (SELECT max(coverage) FROM sheet) OR coverage = 1.0) ORDER BY symbol, broker, instrument, coverage", "drop_missing_columns": true},
+          "screens": [
+            {"label": "XTB", "filters": {"broker": "=XTB"}, "group": "Broker"},
+            {"label": "IBKR", "filters": {"broker": "=IBKR"}, "group": "Broker"},
+            {"label": "Half", "filters": {"coverage": "=0.5"}, "group": "Coverage"},
+            {"label": "Full", "filters": {"coverage": "=1.0"}, "group": "Coverage"},
+            {"label": "Same name", "filters": {"inst_kind": "=cfd_share"}, "group": "Kind"},
+            {"label": "Index", "filters": {"inst_kind": "cfd_index|future"}, "group": "Kind"},
+            {"label": "ETF", "filters": {"inst_kind": "cfd_etf|short_shares"}, "group": "Kind"},
+            {"label": "Puts", "filters": {"inst_kind": "=put"}, "group": "Kind"},
+            {"label": "Placeable", "filters": {"lot_flag": "="}, "explain": "Not under the instrument's minimum lot."}
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Hedge ratios: line x proxy x horizon",
+          "optional": true,
+          "source": {"duckdb": "{PACK}/hedge/hedge.duckdb", "sql": "SELECT symbol, proxy, h_sessions, ratio_src, n_indep, beta_ols, se_ols, prior, prior_se, w_data, beta_s, se_s, he, he_oos, beta_first, n_oos FROM ratios WHERE symbol LIKE '%:%' ORDER BY symbol, proxy, h_sessions", "drop_missing_columns": true},
+          "screens": [
+            {"label": "5 sessions", "filters": {"h_sessions": "=5"}, "group": "Horizon"},
+            {"label": "1 session", "filters": {"h_sessions": "=1"}, "group": "Horizon"}
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Proxies: members, tracking against the ETF scan, the scale to the instrument",
+          "optional": true,
+          "source": {"duckdb": "{PACK}/hedge/hedge.duckdb", "sql": "SELECT proxy, proxy_label, etf, proxy_source, n_members, n_steps, daily_sd_pct, gap_q99_pct, etf_close, etf_atrp, etf_beta, etf_at, track_n, track_corr, track_beta, track_se, track_scale, track_scale_se, etf_splits, members FROM proxies", "drop_missing_columns": true}
+        },
+        {
+          "type": "table",
+          "title": "Instruments and terms: what is read from the broker's page, what is yours, what is estimated",
+          "optional": true,
+          "source": {"duckdb": "{PACK}/hedge/hedge.duckdb", "sql": "SELECT instrument, broker, inst_label, inst_kind, proxy, inst_px, multiplier, lot_step, min_lot, unit_label, margin_pct, closeout_level_pct, carry, carry_short_pct_year, div_yield_pct, dividends, spread_pct_roundtrip, commission_usd_per_unit_side, commission_pct_side, premarket, hours, terms_from, spec_check, estimate_note, source FROM instruments", "drop_missing_columns": true}
+        },
+        {
+          "type": "table",
+          "title": "Swing hedge states live on each line (at the close, armed on the premarket) and the share-CFD levels",
+          "optional": true,
+          "source": {"duckdb": "{PACK}/swing_hedge/swing_hedge.duckdb", "sql": "SELECT symbol, value_usd, wt_nav, vs_cost, pre_chg, px_now, r_1w, r_1m, rsi, vs50, atrp, beta, dte, states_close, states_armed, stop_px, cover_px FROM lines", "drop_missing_columns": true},
+          "sort": "-value_usd"
+        },
+        {
+          "type": "table",
+          "title": "Swing states over 5 sessions: the record a trigger is read from (day-weighted block mean beside the row mean)",
+          "optional": true,
+          "source": {"duckdb": "{PACK}/swing_hedge/swing_hedge.duckdb", "sql": "SELECT hedge_state, scope, state_label, n_lab_days, n_live, move_mean, move_blk_mean, move_t, move_blk_h1, move_blk_h2, move_h1, move_h2, hedge_win, cost_pct, hedge_ev_pct, hedge_ev_blk_pct, move_q10, move_q90 FROM states WHERE sessions = 5 ORDER BY hedge_ev_blk_pct DESC", "drop_missing_columns": true}
+        }
+      ]
+    },
+    {
       "label": "Earnings",
       "blocks": [
         {
@@ -233,6 +423,12 @@
   "ledger": {
     "auto": true,
     "entries": [
+      {
+        "group": "Hedge (this page)",
+        "rows": [
+          ["MEASURED", "hedge_evidence value: n_indep >= evidence.min_windows independent windows, the protection band (protect_lo_usd) above 0, and for a cross-hedge he_oos >= he_oos_min (config/generic_utils/hedge_engine.json). path_evidence value: the rule paid after the default broker's cost with net_t >= path.evidence.t_min and both halves above 0. A label on the record, never a gate or a size."]
+        ]
+      },
       {
         "group": "Deterioration letters (det)",
         "rows": [

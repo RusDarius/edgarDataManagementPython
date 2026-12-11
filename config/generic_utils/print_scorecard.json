@@ -1,0 +1,259 @@
+{
+  "name": "print_scorecard_v1",
+  "description": "Point-in-time record of every pre-print read the packs published (print-night pointer counts, beat-bar cell reads, the day judgment's course) against the reaction that followed (signal-lab print events), plus context cells on the full lab (season density x software x the three-month EPS estimate bar x run-up) joined to the coming reporters. Adds evidence beside the existing tools; changes none of their cells. No ranking, no composite, no course.",
+  "floor_mcap": 2000000000,
+  "tail_pp": 10,
+  "season": {
+    "window_days": 14,
+    "edges": [
+      150,
+      600
+    ],
+    "labels": [
+      "off",
+      "shoulder",
+      "peak"
+    ],
+    "note": "Floor prints whose reaction landed in the window before the react day (scheduled ones from the outlook calendar for a coming print). Off = the stragglers between seasons (June, September, December, early April)."
+  },
+  "groups": {
+    "field": "ind",
+    "map": {
+      "software": [
+        "Packaged Software",
+        "Internet Software/Services",
+        "Information Technology Services",
+        "Data Processing Services"
+      ]
+    },
+    "other": "other"
+  },
+  "axes": {
+    "bar": {
+      "event": "eps_rev_3m_pre",
+      "live": "pos_eps_rev_3m",
+      "label": "EPS estimate change over 3 months (tercile on the lab: T3 = raised most = high bar)",
+      "fallback": "eps_rev_3m"
+    },
+    "run": {
+      "event": "runup",
+      "live": "pos_runup",
+      "label": "Run-up into the print (tercile on the lab)",
+      "fallback": "runup"
+    }
+  },
+  "measures": [
+    [
+      "react_fx",
+      "rx",
+      "Reaction session vs the market (pp)"
+    ],
+    [
+      "hold_fx_7d",
+      "h7",
+      "Hold from the pre-print close, 7 days, excess (pp)"
+    ],
+    [
+      "hold_fx_28d",
+      "h28",
+      "Hold from the pre-print close, 28 days, excess (pp)"
+    ]
+  ],
+  "studies": [
+    [
+      "season"
+    ],
+    [
+      "season",
+      "group"
+    ],
+    [
+      "season",
+      "bar"
+    ],
+    [
+      "season",
+      "run"
+    ],
+    [
+      "season",
+      "group",
+      "bar"
+    ],
+    [
+      "season",
+      "bar",
+      "run"
+    ],
+    [
+      "season",
+      "group",
+      "bar",
+      "run"
+    ]
+  ],
+  "pick": {
+    "min_n": 30,
+    "min_dates": 8,
+    "order": [
+      [
+        "season",
+        "group",
+        "bar",
+        "run"
+      ],
+      [
+        "season",
+        "bar",
+        "run"
+      ],
+      [
+        "season",
+        "group",
+        "bar"
+      ],
+      [
+        "season",
+        "bar"
+      ],
+      [
+        "season",
+        "group"
+      ],
+      [
+        "season"
+      ]
+    ]
+  },
+  "recent_sessions": 10,
+  "pre_read_sources": {
+    "print_night": [
+      "rx_up",
+      "rx_dn",
+      "h7_up",
+      "h7_dn",
+      "h28_up",
+      "h28_dn",
+      "d10_up",
+      "d10_dn",
+      "u10_up",
+      "u10_dn",
+      "b10_up",
+      "b10_dn",
+      "setup_cell",
+      "setup_rx_mean",
+      "dec_1d",
+      "dec_7d",
+      "peer_rx",
+      "mcap_b",
+      "ind",
+      "slot"
+    ],
+    "beat_bar": [
+      "cell",
+      "p_up_rx",
+      "ev_rx",
+      "ev_h28",
+      "c_beat_sold",
+      "own_rx_beat",
+      "c_bar_text"
+    ]
+  },
+  "reads": [
+    {
+      "key": "pn_rx",
+      "label": "Print-night reaction pointers (more up than down / more down / even)",
+      "expr": "CASE WHEN rx_up > rx_dn THEN 'up' WHEN rx_dn > rx_up THEN 'down' ELSE 'even' END"
+    },
+    {
+      "key": "pn_h7",
+      "label": "Print-night 7-day hold pointers",
+      "expr": "CASE WHEN h7_up > h7_dn THEN 'up' WHEN h7_dn > h7_up THEN 'down' ELSE 'even' END"
+    },
+    {
+      "key": "pn_d10",
+      "label": "Print-night pointers raising the odds of a -10 pp session minus those lowering them",
+      "expr": "CASE WHEN d10_up IS NULL THEN NULL WHEN d10_up - d10_dn >= 8 THEN 'a +8 or more' WHEN d10_up - d10_dn >= 3 THEN 'b +3..+7' WHEN d10_up - d10_dn > -3 THEN 'c -2..+2' ELSE 'd -3 or less' END"
+    },
+    {
+      "key": "pn_u10",
+      "label": "Print-night pointers raising the odds of a +10 pp session minus those lowering them",
+      "expr": "CASE WHEN u10_up IS NULL THEN NULL WHEN u10_up - u10_dn >= 8 THEN 'a +8 or more' WHEN u10_up - u10_dn >= 3 THEN 'b +3..+7' WHEN u10_up - u10_dn > -3 THEN 'c -2..+2' ELSE 'd -3 or less' END"
+    },
+    {
+      "key": "pn_b10",
+      "label": "Print-night tail side (big up odds minus big down odds pointers)",
+      "expr": "CASE WHEN b10_up IS NULL THEN NULL WHEN b10_up > b10_dn THEN 'up' WHEN b10_dn > b10_up THEN 'down' ELSE 'even' END"
+    },
+    {
+      "key": "setup_cell",
+      "label": "Week-plays set-up cell (run-up x previous reaction)",
+      "expr": "setup_cell"
+    },
+    {
+      "key": "bb_ev_rx",
+      "label": "Beat-bar ev_rx (p_beat-mixed reaction read, pp)",
+      "expr": "CASE WHEN ev_rx IS NULL THEN NULL WHEN ev_rx > 0.5 THEN 'over +0.5' WHEN ev_rx < -0.5 THEN 'under -0.5' ELSE '-0.5..+0.5' END"
+    },
+    {
+      "key": "bb_beat_sold",
+      "label": "Beat-bar cell share of beats sold",
+      "expr": "CASE WHEN c_beat_sold IS NULL THEN NULL WHEN c_beat_sold >= 0.45 THEN '45% or more' WHEN c_beat_sold < 0.38 THEN 'under 38%' ELSE '38-45%' END"
+    },
+    {
+      "key": "own_beats",
+      "label": "Own past beats' mean reaction (beat bar)",
+      "expr": "CASE WHEN own_rx_beat IS NULL THEN NULL WHEN own_rx_beat < -3 THEN 'sold (< -3)' WHEN own_rx_beat > 3 THEN 'paid (> +3)' ELSE '-3..+3' END"
+    },
+    {
+      "key": "dec_1d",
+      "label": "Alpha model 1-day decile",
+      "expr": "CASE WHEN dec_1d IS NULL THEN NULL WHEN dec_1d >= 8 THEN '8-10' WHEN dec_1d <= 3 THEN '1-3' ELSE '4-7' END"
+    },
+    {
+      "key": "course",
+      "label": "The day judgment's course before the print (first word)",
+      "expr": "course"
+    },
+    {
+      "key": "ctx_season",
+      "label": "Season density at the print",
+      "expr": "season"
+    },
+    {
+      "key": "ctx_bar",
+      "label": "Season x estimate bar",
+      "expr": "season || ' / bar ' || bar"
+    },
+    {
+      "key": "ctx_group_bar",
+      "label": "Season x software x estimate bar",
+      "expr": "season || ' / ' || grp || ' / bar ' || bar"
+    }
+  ],
+  "upcoming_weeks": [
+    "W0",
+    "W1"
+  ],
+  "upcoming_fields": [
+    "symbol",
+    "week",
+    "earn_date",
+    "slot",
+    "react_on",
+    "mcap_b",
+    "close",
+    "runup",
+    "eps_rev_3m",
+    "pt_up",
+    "cell",
+    "c_bar_text",
+    "c_beat_sold",
+    "ev_rx",
+    "dec_28d",
+    "entry_low",
+    "entry_high",
+    "kill_px",
+    "book_usd"
+  ]
+}

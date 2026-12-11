@@ -1027,8 +1027,10 @@ No logs/_tmp_*.py. No blended discount score.
 Maintenance, not a market scan. No canvas.
 Flows: all-fields day files (full export_all_tradingview_fields_duckdb + export_focused_tradingview_fields_duckdb:
 max 3 runs per day, max 2 full), edge (run_upside_opportunity_scan.py --full-flow), mtp (run_market_timing_policy.py),
-finproj (run_financial_projection.py): max 3 run folders per scan day. After the rules, US open-hours (cash session)
-runs fill the free slots first.
+finproj (run_financial_projection.py): max 3 run folders per scan day. packs (briefing_pack_* folders; the newest per
+day, the day judgment's and priors' packs, the newest overall and the capture always stay) only when the user names
+it: --flows packs. After the rules, US
+open-hours (cash session) runs fill the free slots first.
 Months: <all | YYYY-MM,YYYY-MM | --from YYYY-MM --to YYYY-MM>
 1. python src/run_storage_prune.py [--months ...]   (estimate; writes logs/tradingview_analysis/storage_prune/<stamp>_estimate/)
 2. Read its report.md: per month now / to free per flow, days over the rule, open-order swaps, already freed (logged).
@@ -1037,6 +1039,18 @@ Months: <all | YYYY-MM,YYYY-MM | --from YYYY-MM --to YYYY-MM>
    Stop at the first failed check and report it (that month's backup stays for rollback).
 Never on today, never rerun a producer, never delete a run folder or a .prune.bak by hand.
 Ask before --keep-backups, --no-prefer-open, --keep or --max-full other than the defaults.
+
+
+--- RESEARCH TRIM (one-time research runs: keep the findings, delete the datastores; estimate first) ---
+Maintenance, not a market scan. No canvas. Not reversible: a deleted datastore comes back only by rerunning its study.
+Kinds: <all | backtests,backwards,run_pool,history_agg,horizon_path,price_driven> (config/generic_utils/research_trim.json)
+1. python src/data_analysis_scripts/research_trim.py [--kinds ...]   (estimate; logs/tradingview_analysis/research_findings/_runs/<stamp>_estimate/report.md)
+2. Read report.md: per run GB now, GB of datastores, the datastores, skipped runs and why.
+3. Only when the user said apply: python src/data_analysis_scripts/research_trim.py --kinds ... --apply
+   Per run: findings built and checked, then the datastores deleted and checked; the first failed check stops it.
+4. Answer from the findings afterwards: logs/tradingview_analysis/research_findings/catalog.md, then the run's
+   _findings/FINDINGS.md or catalog.duckdb (runs, items, focus, profiles). Never print profile rows to look.
+Never a daily flow (all-fields, prediction weeks, edge, MTP, projections, packs: STORAGE PRUNE caps those).
 
 
 --- OVERRIDES (append, keep blank lines unused) ---

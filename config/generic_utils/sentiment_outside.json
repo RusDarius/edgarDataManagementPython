@@ -684,6 +684,276 @@
    "source": "Yahoo Finance live (CME FedWatch)",
    "link": "https://finance.yahoo.com/markets/live/stock-market-today-dow-sp-500-nasdaq-investors-mourn-warren-buffett-090503924.html",
    "read": "Odds of a 25 bp hike at the 9 Dec FOMC; bets on 50 bp rising; 10-year 5.08%"
+  },
+  {
+   "date": "2026-12-03",
+   "kind": "btc_usd",
+   "value": 53540.0,
+   "unit": "usd",
+   "source": "StockAnalysis 3 Dec 05:28 ET",
+   "link": "https://stockanalysis.com/news/bitcoin-sinks-cybersecurity-stocks-jump-big-tech-encryption/",
+   "read": "Bitcoin -10% to a two-year low (under the 21 Nov 55,252) after the NSA / Big Tech post-quantum encryption call; MSTR -14% (also MSCI exit), COIN -10%"
+  },
+  {
+   "date": "2026-12-03",
+   "kind": "index_futures_premarket",
+   "value": -0.54,
+   "unit": "pct",
+   "source": "Reuters via Investing.com 3 Dec 05:31 ET",
+   "link": "https://www.investing.com/news/economy-news/wall-st-futures-fall-as-investors-await-huangs-senate-hearing-5063926",
+   "read": "ES -0.54, NQ -0.41, YM -0.55 before Huang's Senate Banking hearing; CRM -10%, SNOW +8%, cyber +7-9% on the NSA post-quantum call"
+  },
+  {
+   "date": "2026-12-03",
+   "kind": "nikkei_close_pct",
+   "value": 1.61,
+   "unit": "pct",
+   "source": "Yahoo Finance live 3 Dec",
+   "link": "https://sg.finance.yahoo.com/news/live/stock-market-today-thursday-december-3-dow-sp-500-nasdaq-091840533.html",
+   "read": "Nikkei 61,609.90 +1.61%; Hang Seng -0.56%; our scan: KRX +3.2% and TWSE +1.8% cap-weighted (chips)"
+  },
+  {
+   "date": "2026-12-03",
+   "kind": "us10y_yield",
+   "value": 5.024,
+   "unit": "pct",
+   "source": "Investing.com quote 3 Dec premarket",
+   "link": "https://www.investing.com/news/economy-news/wall-st-futures-fall-as-investors-await-huangs-senate-hearing-5063926",
+   "read": "10-year 5.02%; a 25 bp hike at next week's FOMC largely priced, about 68% odds of another in January (CME FedWatch)"
+  },
+  {
+   "date": "2026-12-04",
+   "kind": "btc_usd",
+   "value": 51277.0,
+   "unit": "usd",
+   "source": "Yahoo Finance live 4 Dec",
+   "link": "https://finance.yahoo.com/markets/live/stock-market-today-friday-december-4-dow-sp-500-nasdaq-openai-jobs-090432413.html",
+   "read": "Bitcoin, -2.9%, two-year low"
+  },
+  {
+   "date": "2026-12-04",
+   "kind": "fed_dec_hike_odds",
+   "value": 92.0,
+   "unit": "pct",
+   "source": "World Today News citing CME FedWatch, 4 Dec",
+   "link": "https://www.world-today-news.com/s-fed-rate-hike-odds-at-92/",
+   "read": "Odds of a 25 bp hike at the 9 Dec FOMC"
+  },
+  {
+   "date": "2026-12-04",
+   "kind": "index_futures_premarket",
+   "value": -0.73,
+   "unit": "pct",
+   "source": "Yahoo Finance live 4 Dec ~05:00 ET",
+   "link": "https://finance.yahoo.com/markets/live/stock-market-today-friday-december-4-dow-sp-500-nasdaq-openai-jobs-090432413.html",
+   "read": "S&P 500 futures before the US open"
+  },
+  {
+   "date": "2026-12-04",
+   "kind": "kospi_close_pct",
+   "value": -5.01,
+   "unit": "pct",
+   "source": "SquawkNews 4 Dec",
+   "link": "https://squawknews.com/news/1015911-asian-markets-close-lower-nikkei-225-2-7-hang-seng-1-91-kospi-5-01",
+   "read": "Kospi close (chips, OpenAI report)"
+  },
+  {
+   "date": "2026-12-04",
+   "kind": "nasdaq_futures_premarket_pct",
+   "value": -1.87,
+   "unit": "pct",
+   "source": "Yahoo Finance live 4 Dec ~05:00 ET",
+   "link": "https://finance.yahoo.com/markets/live/stock-market-today-friday-december-4-dow-sp-500-nasdaq-openai-jobs-090432413.html",
+   "read": "Nasdaq-100 futures before the US open (OpenAI revenue report, Huang hearing)"
+  },
+  {
+   "date": "2026-12-04",
+   "kind": "nfp_nov_consensus_k",
+   "value": 90.0,
+   "unit": "thousand",
+   "source": "Yahoo Finance briefing 4 Dec (86-93k range across polls)",
+   "link": "https://finance.yahoo.com/markets/live/stock-market-today-friday-december-4-dow-sp-500-nasdaq-openai-jobs-090432413.html",
+   "read": "November payrolls consensus; prior 165k, unemployment 4.1% expected"
+  },
+  {
+   "date": "2026-12-04",
+   "kind": "nikkei_close_pct",
+   "value": -2.7,
+   "unit": "pct",
+   "source": "SquawkNews 4 Dec",
+   "link": "https://squawknews.com/news/1015911-asian-markets-close-lower-nikkei-225-2-7-hang-seng-1-91-kospi-5-01",
+   "read": "Nikkei 225 close"
+  },
+  {
+   "date": "2026-12-04",
+   "kind": "us10y_pct",
+   "value": 5.08,
+   "unit": "pct",
+   "source": "Yahoo Finance live 4 Dec",
+   "link": "https://finance.yahoo.com/markets/live/stock-market-today-friday-december-4-dow-sp-500-nasdaq-openai-jobs-090432413.html",
+   "read": "US 10-year yield"
+  },
+  {
+   "date": "2026-12-04",
+   "kind": "vix",
+   "value": 20.44,
+   "unit": "index",
+   "source": "Yahoo Finance live 4 Dec",
+   "link": "https://finance.yahoo.com/markets/live/stock-market-today-friday-december-4-dow-sp-500-nasdaq-openai-jobs-090432413.html",
+   "read": "VIX, +10.7% on the morning"
+  },
+  {
+   "date": "2026-12-09",
+   "kind": "fed_funds_upper",
+   "value": 4.25,
+   "unit": "pct",
+   "source": "FOMC 9 Dec: +25 bp to 4.00-4.25% (12-0); median dot two more hikes in 2027",
+   "link": "https://www.cnbc.com/2026/12/09/fed-rate-decision-december-2026-live-updates.html",
+   "read": ""
+  },
+  {
+   "date": "2026-12-09",
+   "kind": "spx_live_pct",
+   "value": -0.8,
+   "unit": "",
+   "source": "CNBC live about 14:59 ET, after the hike (Dow -0.8%, Nasdaq -0.7%)",
+   "link": "https://www.cnbc.com/2026/12/09/fed-rate-decision-december-2026-live-updates.html",
+   "read": ""
+  },
+  {
+   "date": "2026-12-09",
+   "kind": "us10y_yield",
+   "value": 4.971,
+   "unit": "",
+   "source": "Journalarta midday 9 Dec (from 5.004 at the 8 Dec close)",
+   "link": "https://journalarta.com/en/2026/12/10/stock-market-today-sp-500-slips-0-19-at-midday-as-micron-jumps-and-software-stocks-sag-before-the-fed",
+   "read": ""
+  },
+  {
+   "date": "2026-12-09",
+   "kind": "vix_live",
+   "value": 21.8,
+   "unit": "",
+   "source": "Journalarta midday 9 Dec (12:30 ET, before the Fed decision)",
+   "link": "https://journalarta.com/en/2026/12/10/stock-market-today-sp-500-slips-0-19-at-midday-as-micron-jumps-and-software-stocks-sag-before-the-fed",
+   "read": ""
+  },
+  {
+   "date": "2026-12-10",
+   "kind": "fed_jan_hike_odds",
+   "value": 80.0,
+   "unit": "pct",
+   "source": "CME FedWatch via Tilt: January hike odds 80% (74% a day earlier) after supercore CPI +0.45% m/m",
+   "link": "https://tilt.now/news/story/2026-12-10-january-fed-rate-hike-odds-climb-to-80-as-supercore-5e3o6npn6ba0zv12m0scfwxo6",
+   "read": "Market-implied odds of a hike at the 26-27 Jan FOMC"
+  },
+  {
+   "date": "2026-12-10",
+   "kind": "index_futures_premarket",
+   "value": -0.59,
+   "unit": "",
+   "source": "Yahoo quote widget 10 Dec premarket (Nasdaq -0.85%, Dow -0.77%) before the CPI",
+   "link": "https://finance.yahoo.com/markets/live/stock-market-today-dow-sp-500-nasdaq-futures-slide-ahead-of-cpi-report-jensen-huangs-congressional-hearing-124534215.html",
+   "read": ""
+  },
+  {
+   "date": "2026-12-10",
+   "kind": "spx_close_pct",
+   "value": -2.91,
+   "unit": "pct",
+   "source": "CNBC live blog: S&P 500 -2.91% to 7,046.57, Nasdaq -3.03% to 23,334.34, Dow -3.13% to 49,148.59 (other outlets conflict; store floor -2.88% at the 16:24 ET scan agrees)",
+   "link": "https://www.cnbc.com/2026/12/09/stock-market-today-live-updates.html",
+   "read": "S&P 500 day change at the cash close"
+  },
+  {
+   "date": "2026-12-10",
+   "kind": "spx_live_pct",
+   "value": -2.56,
+   "unit": "",
+   "source": "Yahoo quote bar 10 Dec midday (S&P 7,072.54; Nasdaq -2.66%, Dow -2.75%, R2K -2.35%)",
+   "link": "https://finance.yahoo.com/markets/stocks/articles/stock-market-midday-dec-10-173445175.html",
+   "read": ""
+  },
+  {
+   "date": "2026-12-10",
+   "kind": "stoxx600_live_pct",
+   "value": -0.3,
+   "unit": "",
+   "source": "Reuters via Yahoo / Business Recorder, EU open 10 Dec (-0.2 to -0.5% across timestamps; tech -1.2%)",
+   "link": "https://finance.yahoo.com/markets/world-indices/articles/european-shares-slip-fed-signals-081830463.html",
+   "read": ""
+  },
+  {
+   "date": "2026-12-10",
+   "kind": "us10y_yield",
+   "value": 4.919,
+   "unit": "",
+   "source": "Yahoo quote bar 10 Dec midday (day high 4.99% after the CPI)",
+   "link": "https://finance.yahoo.com/markets/stocks/articles/stock-market-midday-dec-10-173445175.html",
+   "read": ""
+  },
+  {
+   "date": "2026-12-10",
+   "kind": "vix_intraday",
+   "value": 25.48,
+   "unit": "",
+   "source": "Yahoo quote bar 10 Dec midday (+23%)",
+   "link": "https://finance.yahoo.com/markets/stocks/articles/stock-market-midday-dec-10-173445175.html",
+   "read": ""
+  },
+  {
+   "date": "2026-12-10",
+   "kind": "vix_premarket",
+   "value": 21.25,
+   "unit": "",
+   "source": "Yahoo quote widget 10 Dec premarket",
+   "link": "https://finance.yahoo.com/markets/live/stock-market-today-dow-sp-500-nasdaq-futures-slide-ahead-of-cpi-report-jensen-huangs-congressional-hearing-124534215.html",
+   "read": ""
+  },
+  {
+   "date": "2026-12-11",
+   "kind": "hyperscaler_credit_spread_bp",
+   "value": 165.0,
+   "unit": "",
+   "source": "24/7 Wall St. 11:48 ET (from about 100 bp)",
+   "link": "https://247wallst.com/investing/2026/12/11/stock-market-today-dow-sp-500-and-nasdaq-in-focus-heading-into-noon-trading/",
+   "read": ""
+  },
+  {
+   "date": "2026-12-11",
+   "kind": "index_futures_premarket",
+   "value": 0.27,
+   "unit": "",
+   "source": "Reuters via Investing.com 11 Dec 06:49 ET: S&P 500 E-minis +0.27%, Dow E-minis +0.17%; MU +3.5%, AVGO +1.6%, NVDA +1.3% premarket",
+   "link": "https://au.investing.com/news/economy-news/wall-street-futures-edge-higher-as-ai-sector-recovers-ground-4829477",
+   "read": "S&P futures before the cash open"
+  },
+  {
+   "date": "2026-12-11",
+   "kind": "us10y_yield",
+   "value": 4.869,
+   "unit": "",
+   "source": "MLQ / CNBC 10:49 ET",
+   "link": "https://mlq.ai/news/nasdaq-rises-08-after-thursdays-rout-as-chips-rebound-and-oil-sinks/",
+   "read": ""
+  },
+  {
+   "date": "2026-12-11",
+   "kind": "us2y_yield",
+   "value": 4.713,
+   "unit": "",
+   "source": "MLQ / CNBC 10:49 ET",
+   "link": "https://mlq.ai/news/nasdaq-rises-08-after-thursdays-rout-as-chips-rebound-and-oil-sinks/",
+   "read": ""
+  },
+  {
+   "date": "2026-12-11",
+   "kind": "wti_usd",
+   "value": 77.13,
+   "unit": "usd",
+   "source": "Swingfolio morning 11 Dec: January WTI -5.84% premarket on Iran de-escalation hopes (House resolution limiting military action; other outlets -5 to -7%)",
+   "link": "https://swingfolio.com/daily/us/2026-12-11/morning",
+   "read": "Front-month WTI crude; an inflation-expectations input"
   }
  ]
 }

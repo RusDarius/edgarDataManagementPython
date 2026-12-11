@@ -131,3 +131,11 @@ the print. Page: the outlook's Tonight tabs (screens and a Guide tab); per-name 
 
 - One regime (rate-up, AI capex, two down months at the end). Re-read `print_cells` each season.
 - Cells overlap (a name is in several); t is optimistic; no transaction costs.
+
+## Context and the record of the reads (2026-12-03, `tv_scan_cli.py print-scorecard`)
+
+Added beside rules 0-7, which stand. PACK/print_scorecard: `scorecard` (each pre-print read binned on its own against the reaction that followed, all and the last 10 react days), `context` (season x software x estimate bar x run-up on the lab), `upcoming` (the coming reporters with their context cell).
+
+8. Season first. Off-season (under 150 floor prints reacted in the 14 days before: June, September, December, early April) sells beats more often and punishes high bars: estimates raised most (bar T3) -1.91 pp, 12.6% odds of -10 pp vs 3.4% of +10 pp; with a sold-into run-up -2.73 (19% / 3.2%). No pre-print long in an off-season T3 name or off-season software; an off-season T3 name with both halves negative is the only pre-print short cell (event or short budget, sized by the cell's up tail, covered on the reaction close or after it). Off-season low bars (T1) are the long side (+2.7 pp at 28 days), entered in the band, not chased.
+9. Size, not side. On our own published reads (1,021 prints, 30 Oct - 3 Dec) the direction reads (print-night reaction leans, `ev_rx`, set-up cells, `dec_1d`) had no sign edge and our pre-print NEWs lost (-2.6 pp); the tail counts (`d10_*` / `u10_*`) did say how far (16.8% / 20.8% odds of a 10 pp session at +8 or more). Use them to size or skip. The sign read that held in both halves is a beat-bar cell selling under 38% of beats (+1.45 pp).
+10. The bar is the guide. A beat over the cell's EPS bar still sold on the guide (3 Dec: NYSE:GWRE EPS +21.6%, -12.6% after hours). On high-revision names read the coming quarter's guide OUTSIDE before calling the bar met; the post-print estimate step is the data trace.

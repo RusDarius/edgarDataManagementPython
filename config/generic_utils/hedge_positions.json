@@ -1,0 +1,10 @@
+{
+  "_how": [
+    "Hedges you placed. hedge-open / hedge-close keep this file; you can also edit it by hand.",
+    "open: one row per hedge on. units in the instrument's unit (shares, lots, contracts); entry_px in the instrument's own quote.",
+    "closed: lifted hedges with exit_px, exit_date, exit_reason (stop / cover / time / hand) and pnl_usd.",
+    "The hedge suite marks open rows on the store each refresh: mark_px, pnl_usd, sessions_held, status."
+  ],
+  "open": [],
+  "closed": []
+}

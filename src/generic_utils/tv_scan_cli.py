@@ -2189,6 +2189,274 @@ def _cmd_beat_bar(args: argparse.Namespace) -> dict[str, Any]:
     return {"spec": spec, "export": exported}
 
 
+def _cmd_swing_hedge(args: argparse.Namespace) -> dict[str, Any]:
+    from generic_utils.swing_hedge import build_swing_hedge, load_recipe, write_swing_hedge
+
+    pack = _resolve_pack_dir(args.pack)
+    ids = _theme_or_ids(args) if (args.ids or args.theme) else []
+    payload = build_swing_hedge(pack, recipe=load_recipe(args.recipe), ids=ids, store=args.store)
+    exported = write_swing_hedge(payload, args.out_dir or f"{pack}/swing_hedge")
+    spec = payload["spec"]
+    if args.line:
+        cols = ["symbol", "value_usd", "wt_nav", "vs_cost", "pre_chg", "px_now", "r_1w", "r_1m", "rsi", "vs50", "atrp", "beta", "dte",
+                "states_close", "states_pre", "stop_px", "cover_px", "note"]
+        rows = payload["lines"]
+        if ids:
+            wanted = {i.split(":")[-1].upper() for i in ids}
+            rows = [r for r in rows if str(r["symbol"]).split(":")[-1].upper() in wanted]
+        print(_row_lines(rows, cols))
+    print(f"store={spec['store_day']} states={spec['n_states']} lines={spec['n_lines']} tickets={spec['n_tickets']} "
+          f"premarket={spec['n_premarket']} out={exported['out_dir']}")
+    if not args.quiet and not args.line:
+        print(_dumps({"spec": spec, "export": exported}))
+    return {"spec": spec, "export": exported}
+
+
+HEDGE_LINE_COLS = ["hedge_status", "call", "instrument", "h_sessions", "coverage", "units", "unit_label", "hedged_notional_usd",
+                   "lot_flag", "hedge_ratio", "hedge_ratio_se", "hedge_cost_usd", "cash_min_usd", "cash_comfort_usd", "fit", "fit_all_cash",
+                   "q05_line_usd", "q05_hedged_usd", "protect_usd", "protect_lo_usd", "protect_hi_usd", "hedge_evidence", "trigger",
+                   "pick_why"]
+
+
+def _cmd_hedge(args: argparse.Namespace) -> dict[str, Any]:
+    from generic_utils.hedge_book import build_hedge_book, load_recipe, write_hedge_book
+    from generic_utils.hedge_instruments import load_terms
+
+    pack = _resolve_pack_dir(args.pack)
+    ids = _theme_or_ids(args) if (args.ids or args.theme) else []
+    payload = build_hedge_book(pack, recipe=load_recipe(args.recipe), terms=load_terms(args.terms) if args.terms else None,
+                               ids=ids, usd=args.usd, store=args.store, positions=args.positions)
+    exported = write_hedge_book(payload, args.out_dir or f"{pack}/hedge")
+    spec = payload["spec"]
+    if args.line:
+        rows = payload["sheet"]
+        if ids:
+            wanted = {i.split(":")[-1].upper() for i in ids}
+            rows = [r for r in rows if str(r["symbol"]).split(":")[-1].upper() in wanted]
+        print(_row_lines(rows, HEDGE_LINE_COLS))
+    if args.plan:
+        for r in payload["sheet"]:
+            if r.get("plan_action"):
+                print(f"{r['symbol']:16} {r['plan_action']:10} {r.get('plan_text')}")
+    print(f"store={spec['store_day']} lines={spec['n_lines']} live={spec['n_live']} ladder={spec['n_ladder']} "
+          f"book_rows={len(payload['book'])} open={spec.get('n_open')} out={exported['out_dir']}")
+    if not args.quiet and not args.line:
+        print(_dumps({"spec": spec, "export": exported}))
+    return {"spec": spec, "export": exported}
+
+
+def _cmd_hedge_calc(args: argparse.Namespace) -> dict[str, Any]:
+    """The pocket calculator: one id, one size, one horizon and coverage; one line per instrument."""
+    from generic_utils.hedge_book import build_hedge_book, load_recipe
+    from generic_utils.hedge_instruments import load_terms
+
+    recipe = load_recipe(args.recipe)
+    d = dict(recipe.get("defaults") or {})
+    h = int(args.horizon or d.get("horizon_sessions", 5))
+    c = float(args.cover if args.cover is not None else d.get("coverage", 0.5))
+    d.update({"horizon_sessions": h, "coverage": c, "horizons_sessions": [h], "ladder_coverage": [c]})
+    recipe["defaults"] = d
+    payload = build_hedge_book(_resolve_pack_dir(args.pack), recipe=recipe, terms=load_terms(args.terms) if args.terms else None,
+                               ids=[args.id], usd=args.usd, store=args.store, instrument=args.instrument, book=False)
+    rows = [r for r in payload["ladder"] if args.broker is None or r["broker"] == args.broker.upper()]
+
+    def money(v: Any) -> str:
+        return "-" if v is None else f"${float(v):,.0f}"
+
+    for r in rows:
+        size = (f"{r.get('units')} {r.get('unit_label')} @ {r.get('inst_px')} = {money(r.get('hedged_notional_usd'))}"
+                + (f" {r['lot_flag']} (min {money(r.get('min_notional_usd'))})" if r.get("lot_flag") else ""))
+        levels = (f"strike {r.get('strike_px')} iv {r.get('iv_pct')}% ({r.get('iv_src')})" if r.get("inst_kind") == "put"
+                  else f"stop {r.get('stop_px')} cover {r.get('cover_px')}")
+        print(f"{r['symbol']} {money(r.get('value_usd'))} | {r['instrument']} {h}s c={c}: {size} | ratio {r.get('hedge_ratio')}±{r.get('hedge_ratio_se')} "
+              f"(notional {money(r.get('notional_lo_usd'))}..{money(r.get('notional_hi_usd'))}); per 1%: hedge {money(r.get('hedge_per_1pct_usd'))} "
+              f"vs line {money(r.get('line_per_1pct_usd'))} | cost {money(r.get('hedge_cost_usd'))} | cash {money(r.get('cash_min_usd'))} close-out / "
+              f"{money(r.get('cash_comfort_usd'))} 100% ({r.get('fit')}/{r.get('fit_all_cash')}) | {levels}, time stop {h}s | "
+              f"q05 {money(r.get('q05_line_usd'))} -> {money(r.get('q05_hedged_usd'))} protect {money(r.get('protect_usd'))} "
+              f"[{money(r.get('protect_lo_usd'))}..{money(r.get('protect_hi_usd'))}] {r.get('hedge_evidence')} | {r.get('spec_check')}")
+    if not rows:
+        print(f"no rows: {'; '.join(payload['spec'].get('notes') or []) or 'check --id / --instrument / --broker'}")
+    return {"spec": payload["spec"], "rows": len(rows)}
+
+
+def _hedge_rows(pack: Path, symbol: str) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """The symbol's sheet row and its ladder rows at the sheet's horizon and coverage from PACK/hedge (empty when the
+    hedge suite has not run on that pack)."""
+    import duckdb
+
+    db = Path(pack) / "hedge" / "hedge.duckdb"
+    if not db.exists():
+        return {}, []
+    con = duckdb.connect(str(db), read_only=True)
+    try:
+        def rows(sql: str, params: list[Any]) -> list[dict[str, Any]]:
+            cur = con.execute(sql, params)
+            heads = [c[0] for c in cur.description]
+            return [dict(zip(heads, v)) for v in cur.fetchall()]
+
+        sheet = (rows("SELECT * FROM sheet WHERE symbol = ?", [symbol]) or [{}])[0]
+        ladder = rows("SELECT * FROM ladder WHERE symbol = ? AND h_sessions = ? AND coverage = ?",
+                      [symbol, sheet.get("h_sessions"), sheet.get("coverage")]) if sheet else []
+    finally:
+        con.close()
+    return sheet, ladder
+
+
+def _hedge_journal(symbol: str, text: str, source: str) -> str:
+    """A dated journal note (kind hedge) for an opened or lifted hedge; the journal is optional."""
+    from datetime import datetime, timezone
+
+    try:
+        from generic_utils import journal as jr
+
+        recipe = jr.load_recipe()
+        con = jr.connect(recipe=recipe)
+        try:
+            now = datetime.now(timezone.utc)
+            n = jr.add_notes(con, [{"symbol": symbol, "kind": "hedge", "text": text, "source": source}], day=now.date(),
+                             at=now.replace(tzinfo=None), session_id=None, recipe=recipe)
+        finally:
+            con.close()
+        return f"journal +{n}"
+    except Exception as exc:  # noqa: BLE001 - a locked or missing journal never blocks recording the hedge
+        return f"journal skipped ({type(exc).__name__}: {exc})"
+
+
+def _cmd_hedge_open(args: argparse.Namespace) -> dict[str, Any]:
+    """Record a hedge you placed. Every field defaults from today's plan on the pack (PACK/hedge sheet / ladder): the
+    instrument, units, price, stop, cover, time stop and rule; give --units / --px for the actual fill (a different
+    --px moves the stop and cover by the same percent)."""
+    from datetime import datetime, timezone
+
+    from generic_utils.hedge_book import load_recipe
+    from generic_utils.hedge_instruments import instruments_from, load_terms
+    from generic_utils.hedge_positions import load_positions, open_position, save_positions
+    from generic_utils.panel_store import REPO_ROOT
+
+    sym = _qualify_one(args.id)
+    recipe = load_recipe(args.recipe)
+    terms = load_terms(args.terms or REPO_ROOT / recipe.get("terms_file", "config/generic_utils/hedge_terms.json"))
+    sheet, ladder = _hedge_rows(_resolve_pack_dir(args.pack), sym)
+    key = args.instrument or sheet.get("plan_instrument") or "SAME"
+    if ":" not in key:
+        key = f"{(args.broker or terms.get('default_broker') or 'XTB').upper()}:{key.upper()}"
+    insts = {i.key: i for i in instruments_from(recipe, terms)}
+    if key not in insts:
+        raise SystemExit(f"unknown instrument {key}; one of {', '.join(sorted(insts))}")
+    inst = insts[key]
+    row = next((r for r in ladder if r.get("instrument") == key), {})
+    ref_px = row.get("inst_px")
+    px = float(args.px) if args.px is not None else ref_px
+    units = args.units if args.units is not None else row.get("units")
+    if not px or not units:
+        raise SystemExit(f"no plan row for {sym} in {key} on this pack: give --units and --px")
+    scale = (px / float(ref_px)) if (args.px is not None and ref_px) else 1.0
+    stop = args.stop if args.stop is not None else (row["stop_px"] * scale if row.get("stop_px") else None)
+    cover = args.cover if args.cover is not None else (row["cover_px"] * scale if row.get("cover_px") else None)
+    sessions = int(args.sessions or row.get("time_stop_sessions") or (recipe.get("defaults") or {}).get("horizon_sessions", 5))
+    rule = args.rule or sheet.get("trade_rule") or sheet.get("insure_rule") or sheet.get("trigger_state") or "hand"
+    day = args.date or datetime.now(timezone.utc).date().isoformat()
+    data = load_positions(args.file)
+    pos = open_position(data, symbol=sym, instrument=key, broker=inst.broker, units=float(units), entry_px=round(float(px), 4),
+                        entry_date=day, multiplier=inst.multiplier, unit_label=inst.unit_label,
+                        stop_px=round(stop, 2) if stop else None, cover_px=round(cover, 2) if cover else None,
+                        time_stop_sessions=sessions, rule=rule, kind="put" if inst.is_put else "short", note=args.note or "")
+    text = (f"HEDGE OPEN {pos['units']:g} {inst.unit_label} {key} at {pos['entry_px']} ({day}); stop {pos['stop_px']} / cover "
+            f"{pos['cover_px']} / {sessions} sessions; rule {rule}; plan {sheet.get('plan_action') or '-'}")
+    journal = "dry run"
+    if not args.dry_run:
+        path = save_positions(data, args.file)
+        journal = "no journal" if args.no_journal else _hedge_journal(sym, text, "hedge-open")
+    print(f"{sym} {text} -> {'(not saved)' if args.dry_run else path} [{journal}]")
+    return {"position": pos, "saved": not args.dry_run}
+
+
+def _cmd_hedge_close(args: argparse.Namespace) -> dict[str, Any]:
+    """Lift an open hedge (all of it, or --units of it, oldest first) at --px; the result moves to ``closed`` and the
+    line's break-even after banked hedge P&L is printed from the pack's Book."""
+    from datetime import datetime, timezone
+
+    from generic_utils.hedge_positions import close_position, load_positions, net_breakeven, realized_by_symbol, save_positions
+
+    sym = _qualify_one(args.id)
+    day = args.date or datetime.now(timezone.utc).date().isoformat()
+    data = load_positions(args.file)
+    done = close_position(data, symbol=sym, exit_px=float(args.px), exit_date=day, instrument=args.instrument,
+                          units=args.units, reason=args.reason, pnl=args.pnl)
+    pnl = sum(r.get("pnl_usd") or 0.0 for r in done)
+    be = {}
+    book = Path(_resolve_pack_dir(args.pack)) / "book_risk" / "book_risk.csv"
+    if book.exists():
+        from generic_utils.scan_sources import rows_from_csv
+
+        line = next((r for r in rows_from_csv(book) if r.get("symbol") == sym), None)
+        if line:
+            be = net_breakeven(float(line.get("cost_usd") or 0) or None, float(line.get("shares") or 0) or None,
+                               realized_by_symbol(data.get("closed") or []).get(sym, 0.0))
+    text = (f"HEDGE CLOSE {sum(float(r['units']) for r in done):g} {done[0].get('unit_label')} {done[0]['instrument']} at {args.px} "
+            f"({day}, {args.reason}): {pnl:+,.0f} USD" + (f"; break-even {be['be_px']} -> {be['be_net_px']} after banked hedges" if be else ""))
+    journal = "dry run"
+    if not args.dry_run:
+        path = save_positions(data, args.file)
+        journal = "no journal" if args.no_journal else _hedge_journal(sym, text, "hedge-close")
+    print(f"{sym} {text} -> {'(not saved)' if args.dry_run else path} [{journal}]")
+    return {"closed": done, "pnl_usd": round(pnl), **be}
+
+
+def _cmd_hedge_plan(args: argparse.Namespace) -> dict[str, Any]:
+    """Print today's plan per held line (and the open hedges) from the pack's hedge run; no recompute."""
+    import duckdb
+
+    pack = Path(_resolve_pack_dir(args.pack))
+    db = pack / "hedge" / "hedge.duckdb"
+    if not db.exists():
+        raise SystemExit(f"no hedge run on {pack.name}: run tv_scan_cli.py hedge --pack {pack} --quiet first")
+    want = {_qualify_one(i) for i in (args.ids or "").split(",") if i.strip()}
+    con = duckdb.connect(str(db), read_only=True)
+    try:
+        rows = con.execute("SELECT symbol, plan_action, plan_text FROM sheet WHERE held AND plan_action IS NOT NULL").fetchall()
+        opens = con.execute("SELECT symbol, units, unit_label, instrument, entry_px, mark_px, hedge_pnl_usd, open_status, sessions_left "
+                            "FROM open").fetchall() if con.execute(
+            "SELECT count(*) FROM information_schema.columns WHERE table_name = 'open' AND column_name = 'symbol'").fetchone()[0] else []
+    finally:
+        con.close()
+    shown = 0
+    for sym, action, text in rows:
+        if want and sym not in want:
+            continue
+        print(f"{sym:16} {action:10} {text}")
+        shown += 1
+    for o in opens:
+        if not want or o[0] in want:
+            print(f"  OPEN {o[0]} {o[1]:g} {o[2]} {o[3]} from {o[4]}: mark {o[5]} P&L {o[6]} {o[7]}, {o[8]} sessions left")
+    print(f"(marks and plan from {db}; after hedge-open / hedge-close re-run `hedge --pack {pack.name}` to re-mark)")
+    return {"lines": shown, "open": len(opens)}
+
+
+def _cmd_print_scorecard(args: argparse.Namespace) -> dict[str, Any]:
+    from generic_utils.print_scorecard import build_print_scorecard, load_recipe, write_print_scorecard
+
+    pack = _resolve_pack_dir(args.pack)
+    ids = _theme_or_ids(args) if (args.ids or args.theme) else []
+    payload = build_print_scorecard(pack, recipe=load_recipe(args.recipe), ids=ids)
+    exported = write_print_scorecard(payload, args.out_dir or f"{pack}/print_scorecard")
+    spec = payload["spec"]
+    if args.line:
+        cols = ["symbol", "week", "earn_date", "slot", "mcap_b", "runup", "eps_rev_3m", "ctx_season", "ctx_group", "ctx_bar", "ctx_run",
+                "ctx_cell", "ctx_n", "ctx_n_dates", "ctx_rx_mean", "ctx_rx_hit", "ctx_beat_sold", "ctx_p_dn", "ctx_p_up", "ctx_h7_mean",
+                "ctx_h28_mean", "ctx_t_dates", "ctx_rx_h1", "ctx_rx_h2", "c_bar_text", "ev_rx", "book_usd"]
+        rows = payload["upcoming"]
+        if ids:
+            wanted = {i.split(":")[-1].upper() for i in ids}
+            rows = [r for r in rows if str(r["symbol"]).split(":")[-1].upper() in wanted]
+        print(_row_lines(rows, cols))
+    print(f"pre_reads={spec['n_pre_reads']} ({spec['first_pre_read']}..{spec['last_pre_read']}) events={spec['n_events']} cells={spec['n_cells']} "
+          f"upcoming={spec['n_upcoming']} season_now={spec['season_now']} ({spec['season_now_n']}) out={exported['out_dir']}")
+    if not args.quiet and not args.line:
+        print(_dumps({"spec": spec, "export": exported}))
+    return {"spec": spec, "export": exported}
+
+
 def _cmd_print_brief(args: argparse.Namespace) -> dict[str, Any]:
     from generic_utils.print_brief import build_print_brief, load_recipe, write_print_brief
 
@@ -3541,6 +3809,94 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
     bb_p.add_argument("--line", action="store_true", help="One line per name (or per --ids row) plus the summary.")
     bb_p.add_argument("--quiet", action="store_true", help="Print the summary line only.")
     bb_p.set_defaults(func=_cmd_beat_bar)
+
+    sh_p = sub.add_parser("swing-hedge", help="Swing hedge: a few sessions of short CFD on the same stock against a long line kept for the long term. Hedge states (SQL conditions on the panel store: comeback leader, week spike, stretched, over the street, news gap-up, high beta after a run, AI spike, spike then gap-down, print window, market down week) with the raw move after them at 1 / 5 / 10 sessions, the hedge's odds and dollars after CFD costs, per Book line the states live at the close and with the premarket overlay, and stop / cover levels for the hedge.")
+    sh_p.add_argument("--pack", default="latest")
+    sh_p.add_argument("--ids", default=None, help="Comma ids added beside the Book lines; with --line, the rows printed. Bare tickers resolve.")
+    sh_p.add_argument("--theme", default=None, help="Comma theme names from config/generic_utils/themes.json.")
+    sh_p.add_argument("--store", default=None, help="Panel store DuckDB (recipe path by default).")
+    sh_p.add_argument("--recipe", default=None, help="Default config/generic_utils/swing_hedge.json.")
+    sh_p.add_argument("--out-dir", default=None, help="Default PACK/swing_hedge.")
+    sh_p.add_argument("--line", action="store_true", help="One line per Book line (or per --ids row) plus the summary.")
+    sh_p.add_argument("--quiet", action="store_true", help="Print the summary line only.")
+    sh_p.set_defaults(func=_cmd_swing_hedge)
+
+    hb_p = sub.add_parser("hedge", help="Hedge book: per held line (and --ids at --usd) the short hedge that offsets part of the next 1 / 5 / 10 sessions at XTB and IBKR (index / ETF / share CFDs, micro futures, short ETF shares, puts): units and dollars, the ratio with its SE (store OLS shrunk toward TradingView's beta, scaled to the instrument by its tracking), cost, margin + adverse-move cash at the close-out level and at 100%, the fit against cash, stop / cover / time stop, and the line's q05 unhedged / hedged with a bootstrap band. RECOMMENDED only on a held LIVE line (a measured swing state, a print in the window, WARN_STRONG); COULD elsewhere. Also the whole Book and the LIVE set as one line against the index / ETF hedges.")
+    hb_p.add_argument("--pack", default="latest")
+    hb_p.add_argument("--ids", default=None, help="Comma ids added beside the Book lines (CALC rows); with --line, the rows printed. Bare tickers resolve.")
+    hb_p.add_argument("--theme", default=None, help="Comma theme names from config/generic_utils/themes.json.")
+    hb_p.add_argument("--usd", type=float, default=None, help="Dollar size of the --ids lines (default recipe defaults.named_usd).")
+    hb_p.add_argument("--store", default=None, help="Panel store DuckDB (recipe path by default).")
+    hb_p.add_argument("--recipe", default=None, help="Default config/generic_utils/hedge_engine.json.")
+    hb_p.add_argument("--terms", default=None, help="Default config/generic_utils/hedge_terms.json (your broker terms).")
+    hb_p.add_argument("--out-dir", default=None, help="Default PACK/hedge.")
+    hb_p.add_argument("--line", action="store_true", help="One line per sheet row (or per --ids row) plus the summary.")
+    hb_p.add_argument("--quiet", action="store_true", help="Print the summary line only.")
+    hb_p.add_argument("--plan", action="store_true", help="Print the plan per held line (HEDGE / INSURE / ARM / HOLD_HEDGE / TAKE / LIFT / ROLL / NONE).")
+    hb_p.add_argument("--positions", default=None, help="Open-hedges file (default config/generic_utils/hedge_positions.json).")
+    hb_p.set_defaults(func=_cmd_hedge)
+
+    hc_p = sub.add_parser("hedge-calc", help="Hedge calculator for a decision at the screen: one id at one size, one line per instrument (units, dollars, ratio with its SE, per-1% offset, cost, cash at close-out / 100%, levels, q05 unhedged / hedged with a bootstrap band, which terms are estimates). Writes nothing.")
+    hc_p.add_argument("--id", required=True, help="EXCHANGE:TICKER (bare tickers resolve). A held id is read at --usd when given.")
+    hc_p.add_argument("--usd", type=float, default=None, help="Line value in USD (default: the held value, else recipe defaults.named_usd).")
+    hc_p.add_argument("--instrument", default=None, help="One instrument key (XTB:US500, US500, SMH.US, IBKR:MES ...); default all.")
+    hc_p.add_argument("--broker", default=None, help="XTB or IBKR only.")
+    hc_p.add_argument("--horizon", type=int, default=None, help="Sessions (default recipe defaults.horizon_sessions).")
+    hc_p.add_argument("--cover", type=float, default=None, help="Coverage 0..1 of the line's exposure (default recipe defaults.coverage).")
+    hc_p.add_argument("--pack", default="latest")
+    hc_p.add_argument("--store", default=None)
+    hc_p.add_argument("--recipe", default=None)
+    hc_p.add_argument("--terms", default=None)
+    hc_p.set_defaults(func=_cmd_hedge_calc)
+
+    ho_p = sub.add_parser("hedge-open", help="Record a hedge you placed in config/generic_utils/hedge_positions.json (and a journal note). Every field defaults from today's plan on the pack's hedge run (instrument, units, price, stop, cover, time stop, rule): `hedge-open --id MU` records the plan as written; give --units / --px for the actual fill.")
+    ho_p.add_argument("--id", required=True, help="EXCHANGE:TICKER of the line the hedge protects (bare tickers resolve).")
+    ho_p.add_argument("--instrument", default=None, help="Instrument key (XTB:SAME, IBKR:SAME, XTB:SMH.US ...) or a bare key with --broker; default the plan's.")
+    ho_p.add_argument("--broker", default=None, help="XTB or IBKR for a bare --instrument (default terms default_broker).")
+    ho_p.add_argument("--units", type=float, default=None, help="Units filled (shares, lots, contracts); default the plan's.")
+    ho_p.add_argument("--px", type=float, default=None, help="Fill price in the instrument's own quote; default the plan's price. A different price moves the stop and cover by the same percent.")
+    ho_p.add_argument("--stop", type=float, default=None)
+    ho_p.add_argument("--cover", type=float, default=None)
+    ho_p.add_argument("--sessions", type=int, default=None, help="Time stop in sessions (default the plan's).")
+    ho_p.add_argument("--date", default=None, help="Entry day YYYY-MM-DD (default today, UTC).")
+    ho_p.add_argument("--rule", default=None, help="The rule or reason (default the plan's live rule).")
+    ho_p.add_argument("--note", default=None)
+    ho_p.add_argument("--pack", default="latest")
+    ho_p.add_argument("--file", default=None, help="Positions file (default config/generic_utils/hedge_positions.json).")
+    ho_p.add_argument("--recipe", default=None)
+    ho_p.add_argument("--terms", default=None)
+    ho_p.add_argument("--dry-run", action="store_true", help="Print the row, save nothing.")
+    ho_p.add_argument("--no-journal", action="store_true")
+    ho_p.set_defaults(func=_cmd_hedge_open)
+
+    hx_p = sub.add_parser("hedge-close", help="Lift an open hedge (all, or --units of it, oldest first) at --px: the row moves to closed with its P&L, a journal note is added, and the line's break-even after banked hedge P&L is printed.")
+    hx_p.add_argument("--id", required=True)
+    hx_p.add_argument("--px", type=float, required=True, help="Exit price in the instrument's own quote.")
+    hx_p.add_argument("--instrument", default=None, help="Only hedges in this instrument key.")
+    hx_p.add_argument("--units", type=float, default=None, help="Partial lift (default all).")
+    hx_p.add_argument("--reason", default="hand", choices=["stop", "cover", "time", "roll", "hand"])
+    hx_p.add_argument("--pnl", type=float, default=None, help="Result in USD when it is not a short's price result (a put sold).")
+    hx_p.add_argument("--date", default=None)
+    hx_p.add_argument("--pack", default="latest")
+    hx_p.add_argument("--file", default=None)
+    hx_p.add_argument("--dry-run", action="store_true")
+    hx_p.add_argument("--no-journal", action="store_true")
+    hx_p.set_defaults(func=_cmd_hedge_close)
+
+    hp_p = sub.add_parser("hedge-plan", help="Today's hedge plan per held line (HEDGE / INSURE / ARM / HOLD_HEDGE / TAKE / LIFT / ROLL / NONE with the size and levels to type in) and the open hedges, read from the pack's hedge run (no recompute).")
+    hp_p.add_argument("--pack", default="latest")
+    hp_p.add_argument("--ids", default=None, help="Only these ids (comma list).")
+    hp_p.set_defaults(func=_cmd_hedge_plan)
+
+    psc_p = sub.add_parser("print-scorecard", help="Print scorecard: every pre-print read the packs published (print-night pointer counts, beat-bar reads, the day judgment's course; latest pack before each print) against the reaction that followed, binned per read (all and the last sessions), plus context cells on the lab (season density off / shoulder / peak x software x the 3-month EPS estimate bar x run-up) joined to the coming W0 / W1 reporters.")
+    psc_p.add_argument("--pack", default="latest")
+    psc_p.add_argument("--ids", default=None, help="Comma ids added to upcoming (any beat-bar row); with --line, the rows printed. Bare tickers resolve.")
+    psc_p.add_argument("--theme", default=None, help="Comma theme names from config/generic_utils/themes.json.")
+    psc_p.add_argument("--recipe", default=None, help="Default config/generic_utils/print_scorecard.json.")
+    psc_p.add_argument("--out-dir", default=None, help="Default PACK/print_scorecard.")
+    psc_p.add_argument("--line", action="store_true", help="One line per coming reporter (or per --ids row) plus the summary.")
+    psc_p.add_argument("--quiet", action="store_true", help="Print the summary line only.")
+    psc_p.set_defaults(func=_cmd_print_scorecard)
 
     pb_p = sub.add_parser("print-brief", help="Print brief: one card per print-night reporter (PACK/print_night): a short written read from the pack's numbers (into the print, value to peers and its own history, what the quarter has to show, the industry's prints this season, the pointers, the levels) and what to read on the print.")
     pb_p.add_argument("--pack", default="latest")

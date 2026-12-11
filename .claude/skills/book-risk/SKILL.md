@@ -42,6 +42,38 @@ windows: quantiles, worst, `n_indep`), `episodes` + `replay` (the store's deepes
 index fall, so its tails are a floor for the bad case; pair them with OUTSIDE index levels and base rates. Page pattern:
 `logs/canvases/20261030/1924_update/downside-risk-20261030.json` (hand spec; a `chart` block draws `steps` drawdowns).
 
+**Hedge engine (the sizing: units, dollars, cash, protection with its error):** `python src/generic_utils/tv_scan_cli.py hedge --pack PACK --line`
+(PACK/hedge, refresh suite `hedge`; `generic_utils/hedge_book.py` + `hedge_sizing.py` + `hedge_instruments.py`; recipe
+`config/generic_utils/hedge_engine.json`; your broker terms `config/generic_utils/hedge_terms.json`; the brief's **Hedge** and **Hedge
+detail** tabs). The calculator for a decision at the screen: `tv_scan_cli.py hedge-calc --id NASDAQ:MU --usd 25000 [--instrument SMH.US]
+[--broker XTB] [--horizon 5] [--cover 0.5]`. Skill: `.claude/skills/hedge/SKILL.md` (how to read every column). One row per held line:
+RECOMMENDED only on a held LIVE line, COULD on the rest; the Book and the LIVE lines as one line against the index / ETF hedges.
+
+**Swing hedge (the trigger states behind LIVE):** `tv_scan_cli.py swing-hedge --pack PACK --line` (PACK/swing_hedge, refresh suite
+`swing_hedge`; `generic_utils/swing_hedge.py`, recipe `config/generic_utils/swing_hedge.json`). A short CFD on the same stock for 1 / 5 / 10
+sessions against a long line kept for the long term. `states` = each state's raw move after it on the store (one SQL condition each, with a
+`scope`: stock / cluster / market / print); `move_mean` weighs every name-day, `move_blk_mean` every day once (the number `move_t` is about);
+`hedge_ev_blk_pct` and `move_blk_h1` / `_h2` are what the hedge engine's trigger reads. `lines` = the states live at the close, the ones only
+armed on the premarket (`states_armed`), stop (1.5 ATR over the mark) and cover (a bounce-band price at least 1 ATR under, else 2 ATR);
+`tickets` = state x window x ratio with the CFD cost (the default broker's share CFD from the hedge terms), `hedge_ev_usd` = `base_hedge_usd`
+(the same hedge in an average state) + `edge_usd` (what the state adds). Logic flow:
+
+1. Trigger: a held line in a state whose day-weighted record beat the cost (`hedge_ev_blk_pct` > 0) in both halves of the store. The
+   row-weighted mean can be carried by one crash day with many names in the state: on 6 Dec `spike_gap_failed` read -2.9% on rows but
+   +2.1% on day blocks, `spike_gap_down` -1.5% vs -0.1%. Only `comeback_leader` passed at 5 sessions (block -1.2%, halves -1.8 / -0.4,
+   t -0.8: a direction, not proof). Never hedge into `market_down_week` (it bounced). After an AI crash day (`ai_down_day`: +1.3% on day
+   blocks over 5 sessions) do not open a hedge or a short late.
+2. Window: 5 sessions by default; never across the line's own print or an ex-dividend date (the short pays it) unless that is the point.
+3. Size: the hedge sheet's coverage (default 0.5 of the line's exposure; `c_tail` = the coverage that meets the tail target). A hedge is a
+   temporary trim: it uses the Daily's 0-2 TRIM / EXIT slots, not a second budget. Cash: `cash_comfort_usd` must fit at the hedge's broker
+   (`fit`; `fit_all_cash` if the hedge may use cash under the floor).
+4. Entry at the trigger day's cash close (the record is close to close); an ARMED line waits for that close. Index CFDs and futures trade
+   before the open (`premarket` true) when the hedge is a market hedge.
+5. Exit on the first of: cover price, a close over the stop (the long is running: lift the hedge, keep the line), the time stop. Re-read
+   the state before any second window; no automatic roll.
+6. The line's own course and kill do not change (no sale at a loss on NASDAQ:MU / NASDAQ:GOOG still binds: the hedge is how a swing is
+   carried there). Course text: `HOLD + HEDGE (<instrument> <units>, N sessions)` with the levels; UPDATE replays it.
+
 ## Deliverables (same turn — do not announce then stop)
 
 RISK is a canvas-first suite, like DAILY and MOVERS (3M).

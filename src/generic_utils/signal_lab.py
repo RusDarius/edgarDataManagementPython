@@ -124,8 +124,10 @@ def build_study(con: Any, store_recipe: Mapping[str, Any], lab: Mapping[str, Any
     stats = ", ".join(
         f"median({qident('fwd_' + h)}) AS {qident('m_' + h)}, quantile_cont({qident('fwd_' + h)}, {p!r}) AS {qident('lo_' + h)}, "
         f"quantile_cont({qident('fwd_' + h)}, {1 - p!r}) AS {qident('hi_' + h)}" for h in horizons)
+    # least / greatest skip NULLs: without the CASE an unlabelled row (a name gone before the horizon) took lo - median
     fx = ", ".join(
-        f"least(greatest(s.{qident('fwd_' + h)}, m.{qident('lo_' + h)}), m.{qident('hi_' + h)}) - m.{qident('m_' + h)} AS {qident('fx_' + h)}"
+        f"CASE WHEN s.{qident('fwd_' + h)} IS NOT NULL THEN least(greatest(s.{qident('fwd_' + h)}, m.{qident('lo_' + h)}), "
+        f"m.{qident('hi_' + h)}) - m.{qident('m_' + h)} END AS {qident('fx_' + h)}"
         for h in horizons)
     regime = str(lab.get("regime_field") or "r_1m")
     con.execute(f"""

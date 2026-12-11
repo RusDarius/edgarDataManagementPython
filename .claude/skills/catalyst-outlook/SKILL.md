@@ -58,6 +58,12 @@ Reading (the page's Guide tab has the steps and every screen):
    1.2%) and side failed (the up-tilt cells are momentum, which was reversing). Use it to size a line through a print (keep a
    best-cell line at a size whose 1-in-10 drop you can carry instead of all in / all out), never to pick the side. A +10 jump after a
    punished print gave back 1.75 over the next 7 days on the store: no chase.
+7. Record and context (`tv_scan_cli.py print-scorecard --pack PACK --line`, refresh suite `print_scorecard`, PACK/print_scorecard:
+   `scorecard`, `context`, `upcoming`, `pre_reads`): what each published pre-print read did on the prints since 30 Oct (the latest pack
+   before each print vs the reaction), and each coming reporter's context cell (season density off / shoulder / peak x software x the
+   3-month EPS estimate bar x run-up). Read `upcoming` beside the beat bar before any pre-print ticket: on 3 Dec the direction reads
+   and our own pre-print NEWs had no edge (NEW -2.6 pp, PASS +2.0), and off-season high bars sold 57% of beats (earnings_playbook
+   rules 8-10). It adds evidence; it changes no other tool's cell.
 
 **Print brief page** (one card per reporter, the written read):
 

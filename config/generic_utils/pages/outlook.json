@@ -142,6 +142,7 @@
     {
      "type": "table",
      "title": "Decision matrix: every reporter of the session, pointers up / down per horizon, the overnight tail and the levels",
+     "optional": true,
      "source": {
       "duckdb": "{PACK}/print_night/print_night.duckdb",
       "sql": "SELECT symbol, phase, slot, mcap_b, close, day, runup, react_abs_mean, react_up, rx_up, rx_dn, h7_up, h7_dn, h28_up, h28_dn, h28_fam_up, h28_fam_dn, h28_up_list, h28_dn_list, h7_up_list, h7_dn_list, rx_up_list, rx_dn_list, u10_hi, u10_hi_ptr, d10_hi, d10_hi_ptr, u10_up, d10_up, b10_up, b10_dn, b10_hi, b10_hi_ptr, b10_up_list, b10_dn_list, setup_cell, setup_mean, setup_rx_mean, setup_rx_q10, setup_rx_q90, tail_starter_usd, up_starter_usd, own_move_starter_usd, peer_rx, peer_n, dec_7d, dec_7d_fx, state_7d, pt_up, pe_nfy_vs_ind, pe_nfy_vs_own, eps_rev_3m, last_surprise, bounce_low, bounce_high, bounce_kill, entry_low, entry_high, kill_px, book_usd, in_store FROM names ORDER BY book_usd DESC NULLS LAST, h28_up - h28_dn DESC, mcap_b DESC",
@@ -360,6 +361,7 @@
     {
      "type": "table",
      "title": "Session base: what every past print did (each pointer's lift is measured against the rest of these prints)",
+     "optional": true,
      "source": {
       "duckdb": "{PACK}/print_night/print_night.duckdb",
       "sql": "SELECT phase, measure, label, n, mean, median, hit, q10, q90 FROM base ORDER BY phase DESC, measure"
@@ -378,6 +380,7 @@
     {
      "type": "table",
      "title": "Hold 28 days from the close before the print: lift per pointer (pp)",
+     "optional": true,
      "source": {
       "duckdb": "{PACK}/print_night/print_night.duckdb",
       "sql": "SELECT m.symbol, n.slot, n.mcap_b, m.ptr_up, m.ptr_dn, m.fam_up, m.fam_dn, m.x_runup, m.x_r_1m, m.x_r_3m, m.x_rsi, m.x_vs50, m.x_hi_prox, m.x_rvol_20, m.x_beta, m.x_prev_react, m.x_last_surprise, m.x_slot, m.x_eps_rev_3m, m.x_eps_rev_1m, m.x_rev_rev_3m, m.x_eps_q_step, m.x_rev_q_step, m.x_pt_up, m.x_pt_rev_1m, m.x_ey_fwd, m.x_fcf_margin, m.x_p_dvc, m.x_p_cons_w, m.x_peer_rx, n.book_usd FROM matrix m JOIN names n USING (symbol) WHERE m.side = 'pre' AND m.measure = 'hold_fx_28d' ORDER BY m.ptr_up - m.ptr_dn DESC, n.mcap_b DESC",
@@ -486,6 +489,7 @@
     {
      "type": "table",
      "title": "Hold 7 days from the close before the print: lift per pointer (pp)",
+     "optional": true,
      "source": {
       "duckdb": "{PACK}/print_night/print_night.duckdb",
       "sql": "SELECT m.symbol, n.slot, n.mcap_b, m.ptr_up, m.ptr_dn, m.fam_up, m.fam_dn, m.x_runup, m.x_r_1m, m.x_r_3m, m.x_rsi, m.x_vs50, m.x_hi_prox, m.x_rvol_20, m.x_beta, m.x_prev_react, m.x_last_surprise, m.x_slot, m.x_eps_rev_3m, m.x_eps_rev_1m, m.x_rev_rev_3m, m.x_eps_q_step, m.x_rev_q_step, m.x_pt_up, m.x_pt_rev_1m, m.x_ey_fwd, m.x_fcf_margin, m.x_p_dvc, m.x_p_cons_w, m.x_peer_rx, n.book_usd FROM matrix m JOIN names n USING (symbol) WHERE m.side = 'pre' AND m.measure = 'hold_fx_7d' ORDER BY m.ptr_up - m.ptr_dn DESC, n.mcap_b DESC",
@@ -594,6 +598,7 @@
     {
      "type": "table",
      "title": "Reaction session vs the market: lift per pointer (pp)",
+     "optional": true,
      "source": {
       "duckdb": "{PACK}/print_night/print_night.duckdb",
       "sql": "SELECT m.symbol, n.slot, n.mcap_b, m.ptr_up, m.ptr_dn, m.fam_up, m.fam_dn, m.x_runup, m.x_r_1m, m.x_r_3m, m.x_rsi, m.x_vs50, m.x_hi_prox, m.x_rvol_20, m.x_beta, m.x_prev_react, m.x_last_surprise, m.x_slot, m.x_eps_rev_3m, m.x_eps_rev_1m, m.x_rev_rev_3m, m.x_eps_q_step, m.x_rev_q_step, m.x_pt_up, m.x_pt_rev_1m, m.x_ey_fwd, m.x_fcf_margin, m.x_p_dvc, m.x_p_cons_w, m.x_peer_rx, n.book_usd FROM matrix m JOIN names n USING (symbol) WHERE m.side = 'pre' AND m.measure = 'react_fx' ORDER BY m.ptr_up - m.ptr_dn DESC, n.mcap_b DESC",
@@ -715,6 +720,7 @@
     {
      "type": "table",
      "title": "Printed: the print's pointers and the week-plays post cells",
+     "optional": true,
      "source": {
       "duckdb": "{PACK}/print_night/print_night.duckdb",
       "sql": "SELECT symbol, slot, rev_posted, close, day, post_chg, react_fx, last_surprise, rev_surprise, surprise_mix, rx_up, rx_dn, ac_up, ac_dn, d28_up, d28_dn, rx_up_list, rx_dn_list, d28_up_list, d28_dn_list, mix_cell, mix_mean, setrx_cell, setrx_mean, setrx_t, ah_q_cell, ah_q_mean, ah_q_q10, ah_q_q90, bounce_low, bounce_high, bounce_kill, book_usd FROM names WHERE phase = 'post' ORDER BY book_usd DESC NULLS LAST, react_fx",
@@ -828,6 +834,7 @@
     {
      "type": "table",
      "title": "Printed: lift per print pointer (pp), by measure",
+     "optional": true,
      "source": {
       "duckdb": "{PACK}/print_night/print_night.duckdb",
       "sql": "SELECT m.symbol, m.measure, m.ptr_up, m.ptr_dn, m.x_eps_surprise, m.x_rev_surprise, m.x_surprise_mix, m.x_ah_read, m.x_react_fx FROM matrix m WHERE m.side = 'post' ORDER BY m.symbol, m.measure",
@@ -878,6 +885,7 @@
     {
      "type": "table",
      "title": "Every measured pointer cell",
+     "optional": true,
      "source": {
       "duckdb": "{PACK}/print_night/print_night.duckdb",
       "sql": "SELECT pointer, family, bucket, measure, n, mean, hit, q10, q90, lift, lift_t, half1_lift, half2_lift, hit_lift, dir, label FROM cells ORDER BY measure, pointer, bucket"
@@ -914,6 +922,7 @@
     {
      "type": "table",
      "title": "Per name: every arrow behind the counts (value, bucket, the cell's evidence)",
+     "optional": true,
      "source": {
       "duckdb": "{PACK}/print_night/print_night.duckdb",
       "sql": "SELECT symbol, side, measure, pointer, family, value, bucket, n, mean, hit, lift, lift_t, half1_lift, half2_lift, hit_lift, dir FROM pointers WHERE dir IN ('up', 'down') ORDER BY symbol, measure, dir, pointer"
@@ -922,6 +931,7 @@
     {
      "type": "table",
      "title": "The reporters' own past prints (store; excess reads where the print is on the lab floor)",
+     "optional": true,
      "source": {
       "duckdb": "{PACK}/print_night/print_night.duckdb",
       "sql": "SELECT symbol, print_date, slot, runup, prev_react, eps_surprise, rev_surprise, react, react_fx, ah_read, ah_to_close, hold_fx_7d, hold_fx_28d, drift_fx_28d FROM history ORDER BY symbol, print_date DESC"

@@ -720,18 +720,32 @@ Agent: paste --- BACKTRACK (weekly book) --- .
 
 --- STORAGE PRUNE (stored scan runs, month by month) ---
 What: caps the stored runs per day: all-fields day files (full + focused exports) max 3 runs, max 2 full; edge /
-      market-timing / financial-projection run folders max 3 per scan day. Readers' picks and the newest pack's
+      market-timing / financial-projection run folders max 3 per scan day; briefing packs the same, opt-in only
+      (--flows packs). Readers' picks (packs:
+      the newest per day, the day judgment's and priors' packs, the newest overall, the capture) and the newest pack's
       sources always stay; then US open-hours (cash session) runs; then the rest by recency. Today is never touched.
 Manual:
   python src/run_storage_prune.py                               (estimate per month, every month on disk)
   python src/run_storage_prune.py --from 2026-03 --to 2026-10   (those months)
   python src/run_storage_prune.py --months 2026-11 --apply      (prune, validate, drop that month's backups)
   python src/data_analysis_scripts/trading_view_all_fields_prune_runs.py --estimate | --apply | --rollback --days D
-  python src/data_analysis_scripts/flow_runs_prune.py [--apply] [--flows edge,mtp,finproj]
+  python src/data_analysis_scripts/flow_runs_prune.py [--apply] [--flows edge,mtp,finproj | packs]
 Folder: logs/tradingview_analysis/storage_prune/<stamp>_<estimate|apply>/
   report.md (per month and flow: GB now, GB to free, days over, open-order swaps, already freed from the logs;
   the commands per month; the paste block), months.csv, days.csv (kept runs and why), report.json
 Agent: paste --- STORAGE PRUNE --- .
+
+
+--- RESEARCH TRIM (one-time research runs: keep findings, delete datastores) ---
+What: per research run (backtests, backwards prediction, June run pool, history aggregations, horizon path panels,
+      price-driven weeks) keeps reports and small tables, writes focus tables and column profiles of the raw data
+      into <run>/_findings/findings.duckdb + FINDINGS.md, then deletes raw row CSVs, Parquet copies, big DuckDB tables.
+Manual:
+  python src/data_analysis_scripts/research_trim.py                      (estimate every kind, exact GB)
+  python src/data_analysis_scripts/research_trim.py --kinds backtests --apply
+Folder: logs/tradingview_analysis/research_findings/ catalog.duckdb (runs, items, focus, profiles), catalog.md,
+  _runs/<stamp>_<estimate|apply>/report.md + plan.json, _trim_log.jsonl
+Agent: paste --- RESEARCH TRIM --- .
 
 
 --- THEMED ---

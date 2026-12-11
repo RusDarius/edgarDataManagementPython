@@ -224,6 +224,37 @@ def warn_changes(old_pack: str, new_pack: str) -> dict[str, dict[str, Any]]:
     return out
 
 
+HEDGE_ACTIONS = ("HEDGE", "HOLD_HEDGE", "TAKE", "LIFT", "ROLL")  # plan labels that ask for an order at the broker
+
+
+def hedge_changes(old_pack: str, new_pack: str) -> dict[str, dict[str, Any]]:
+    """Held lines whose hedge plan label changed between two packs (PACK/hedge sheet ``plan_action``: HEDGE / INSURE /
+    ARM / HOLD_HEDGE / TAKE / LIFT / ROLL / NONE), with the open hedge's status. ``act`` is true when either label asks
+    for an order (``HEDGE_ACTIONS``)."""
+    from generic_utils.scan_sources import rows_from_duckdb
+
+    def plans(pack: str) -> dict[str, dict[str, Any]] | None:
+        path = REPO_ROOT / pack / "hedge" / "hedge.duckdb"
+        if not path.exists():
+            return None
+        try:
+            rows = rows_from_duckdb(path, "SELECT symbol, plan_action, open_status FROM sheet WHERE held")
+        except Exception:  # a hedge run from before the plan columns (6 Dec 2026)
+            return None
+        return {str(r["symbol"]): r for r in rows}
+
+    old, new = plans(old_pack), plans(new_pack)
+    if new is None:
+        return {}
+    out = {}
+    for sym, row in new.items():
+        before, now = (old or {}).get(sym, {}).get("plan_action"), row.get("plan_action")
+        if now and str(before or "") != str(now):
+            out[sym] = {"old": before or "-", "new": now, "open": row.get("open_status"),
+                        "act": now in HEDGE_ACTIONS or before in HEDGE_ACTIONS}
+    return out
+
+
 def judged_symbols(judgment: Mapping[str, Any], priors: Mapping[str, Any] | None, index: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
     """symbol -> {course, source}. Priors use bare tickers; map them onto index symbols."""
     out = {sym: {"course": (c or {}).get("Course"), "source": "courses"} for sym, c in (judgment.get("courses") or {}).items()}
@@ -255,6 +286,7 @@ def build_update(
     ah_floor = float((cfg.get("after_hours") or {}).get("min_abs_pct", 3.0))
     letters = letter_changes(old_pack, new_pack, cfg.get("deterioration"))
     warns = warn_changes(old_pack, new_pack)
+    hedges = hedge_changes(old_pack, new_pack)
     for sym, info in judged.items():
         rec = diff_symbol(sym, old_index.get(sym), new_index.get(sym), fields=cfg["diff_fields"], thresholds=cfg["diff_thresholds"])
         rec = {**rec, "course": info["course"], "judged_in": info["source"]}
@@ -301,10 +333,20 @@ def build_update(
                 rec.pop("minor", None)
             elif not rec["review"]:
                 rec["minor"] = True
+        hc = hedges.get(sym)
+        if hc:
+            # A hedge label that asks for an order (a trigger turned on, an open hedge hit its stop / cover / time stop)
+            # is reviewed; INSURE / ARM / NONE flips are minor.
+            rec["flags"] = rec["flags"] + [f"hedge {hc['old']}->{hc['new']}" + (f" ({hc['open']})" if hc.get("open") else "")]
+            if hc["act"]:
+                rec["review"] = True
+                rec.pop("minor", None)
+            elif not rec["review"]:
+                rec["minor"] = True
         rows.append(rec)
 
     def rank(flag: str) -> int:
-        return 0 if flag == "THROUGH_KILL" or flag.startswith(("after-hours", "letters ", "warn ")) else 1
+        return 0 if flag == "THROUGH_KILL" or flag.startswith(("after-hours", "letters ", "warn ", "hedge ")) else 1
 
     rows.sort(key=lambda r: (not r["review"], min([rank(f) for f in r["flags"]] or [9]), r["symbol"]))
     old_lists = watch_members(old_pack, cfg["watch_lists"])

@@ -752,7 +752,6 @@ def main():
     # Run this full ~3.5k-field export once/day; for intraday refreshes use the ~230-field
     # focused variant below instead (single scan request vs ~12 chunked requests, same
     # storage location/table, non-fetched columns simply stay NULL for that run).
-    # export_all_tradingview_fields_duckdb()
     # export_all_tradingview_fields_duckdb(chunk_size=300, timeout=90)
     export_focused_tradingview_fields_duckdb()
     # Day files with more than 3 scans (max 2 full): keep the newest, the newest full-catalog run, then US open-hours

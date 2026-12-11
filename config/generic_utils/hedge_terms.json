@@ -1,0 +1,42 @@
+{
+  "_how": [
+    "Your own broker terms. Every null keeps the estimate in config/generic_utils/hedge_engine.json (instruments[].* with its source); a number here wins and the hedge sheet marks that row terms_from = yours.",
+    "Rates are percent per year on the hedge notional, signed for the SHORT side: + = credited to you, - = charged. Weekend nights are included in the estimate (it accrues every calendar night, which is what the Friday / Wednesday triple swap adds up to).",
+    "leverage: 20 means 1:20 (5% margin). price: today's quote of the instrument if you want exact units (null = derived from the ETF scan).",
+    "brokers.<B>.cash_usd: the cash you keep at that broker for hedges. null = the pack's cash above the cash floor (often 0: then every hedge reads NO_FIT until you fill it).",
+    "symbols: per stock id (EXCHANGE:TICKER) for the share-CFD hedge on that line (swap from the broker's mail, a hard-to-borrow fee, a dividend you know is coming). Copy the _example block and rename the key."
+  ],
+  "read_on": "2026-12-06",
+  "benchmark_pct_year": {
+    "USD": 3.88,
+    "EUR": 2.0,
+    "DKK": 1.85,
+    "_note": "USD = mid of the Fed funds target range 3.75-4.00% (FOMC statement 28 Oct 2026; the 9-10 Dec meeting may move it). EUR / DKK are estimates: replace them with the rate on your swap mail."
+  },
+  "default_broker": "XTB",
+  "brokers": {
+    "XTB": {"cash_usd": null, "closeout_level_pct": null},
+    "IBKR": {"cash_usd": null, "closeout_level_pct": null}
+  },
+  "instruments": {
+    "XTB:US500": {"leverage": null, "swap_short_pct_year": null, "spread_pct_roundtrip": null, "multiplier": null, "price": null},
+    "XTB:US100": {"leverage": null, "swap_short_pct_year": null, "spread_pct_roundtrip": null, "multiplier": null, "price": null},
+    "XTB:SMH.US": {"leverage": null, "swap_short_pct_year": null, "spread_pct_roundtrip": null, "price": null},
+    "XTB:SOXX.US": {"leverage": null, "swap_short_pct_year": null, "spread_pct_roundtrip": null, "price": null},
+    "XTB:SAME": {"leverage": null, "swap_short_pct_year": null, "spread_pct_roundtrip": null},
+    "IBKR:IBUS500": {"leverage": null, "swap_short_pct_year": null, "spread_pct_roundtrip": null, "price": null},
+    "IBKR:IBUST100": {"leverage": null, "swap_short_pct_year": null, "spread_pct_roundtrip": null, "price": null},
+    "IBKR:MES": {"margin_pct": null, "price": null},
+    "IBKR:MNQ": {"margin_pct": null, "price": null},
+    "IBKR:SAME": {"leverage": null, "swap_short_pct_year": null, "borrow_pct_year": null},
+    "IBKR:SHORT_SMH": {"borrow_pct_year": null},
+    "IBKR:SHORT_SOXX": {"borrow_pct_year": null},
+    "IBKR:PUT_SPY": {"iv_pct": null},
+    "IBKR:PUT_QQQ": {"iv_pct": null},
+    "IBKR:PUT_SMH": {"iv_pct": null},
+    "IBKR:PUT_SAME": {"iv_pct": null}
+  },
+  "symbols": {
+    "_example NASDAQ:MU": {"swap_short_pct_year": null, "leverage": null, "borrow_pct_year": null, "dividend_per_share": null, "broker": null}
+  }
+}

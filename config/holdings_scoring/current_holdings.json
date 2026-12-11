@@ -4,7 +4,7 @@
   "portfolio_currency": "USD",
   "description": "Current book — set invested_sum/average_price in their currencies; portfolio aggregates in USD. Use optional symbol (EXCHANGE:TICKER) when ticker alone is ambiguous. Optional instrument_type is stock (default) or etf; ETFs join the latest ETF analysis scan.",
   "cash_position": {
-    "value": 31000,
+    "value": 13500,
     "currency": "USD"
   },
   "holdings": [
@@ -20,27 +20,56 @@
     {
       "ticker": "ANET",
       "sleeve": "core",
-      "invested_sum": 7500,
+      "invested_sum": 11000,
       "invested_currency": "USD",
-      "average_price": 191.5,
+      "average_price": 188.08,
       "price_currency": "USD",
       "notes": "Arista Networks"
     },
     {
-      "ticker": "CRM",
+      "ticker": "NVDA",
+      "symbol": "NASDAQ:NVDA",
+      "sleeve": "core",
+      "invested_sum": 4000,
+      "invested_currency": "USD",
+      "average_price": 138.6,
+      "price_currency": "USD",
+      "notes": "NVIDIA"
+    },
+    {
+      "ticker": "DY",
+      "symbol": "NYSE:DY",
+      "sleeve": "core",
+      "invested_sum": 1300,
+      "invested_currency": "USD",
+      "average_price": 218,
+      "price_currency": "USD",
+      "notes": "Dycom Industries"
+    },
+    {
+      "ticker": "NXPI",
       "sleeve": "core",
       "invested_sum": 5000,
       "invested_currency": "USD",
-      "average_price": 194.6,
+      "average_price": 277.5,
       "price_currency": "USD",
-      "notes": "Salesforce"
+      "notes": "NXP Semiconductors"
+    },
+    {
+      "ticker": "MCHP",
+      "sleeve": "core",
+      "invested_sum": 7000,
+      "invested_currency": "USD",
+      "average_price": 64.34,
+      "price_currency": "USD",
+      "notes": "Microchip Technology"
     },
     {
       "ticker": "SNDK",
       "sleeve": "core",
-      "invested_sum": 9000,
+      "invested_sum": 11000,
       "invested_currency": "USD",
-      "average_price": 88.96,
+      "average_price": 89.19,
       "price_currency": "USD",
       "notes": "SanDisk - had a stock split 8 to 1"
     },

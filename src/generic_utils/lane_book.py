@@ -151,7 +151,7 @@ def stats_rows(con: Any, source_sql: str, keys: Sequence[str], frame: Mapping[st
         mid = f"DATE '{mids[h].isoformat()}'" if mids.get(h) else "NULL"
         parts += [
             f"count({xs}) AS n_{h}",
-            f"round(avg(greatest(least({fx}, {float(hi)}), {float(lo)})), 2) AS fwd_{h}",
+            f"round(avg(CASE WHEN {fx} IS NOT NULL THEN greatest(least({fx}, {float(hi)}), {float(lo)}) END), 2) AS fwd_{h}",  # least/greatest skip NULLs
             f"round(median({fx}), 2) AS med_{h}",
             f"round(avg({xs}), 2) AS xs_{h}",
             f"round(100.0 * avg(CASE WHEN {xs} > 0 THEN 1.0 WHEN {xs} IS NOT NULL THEN 0.0 END), 1) AS hit_{h}",

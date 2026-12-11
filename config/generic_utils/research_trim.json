@@ -1,0 +1,98 @@
+{
+  "_note": "Research trim knobs (data_analysis_scripts/research_trim.py). Kinds are one-time research runs whose findings are kept and whose datastores (raw row CSVs, Parquet copies, big DuckDB tables) are deleted. Daily flows (all-fields day files, prediction weeks, edge, MTP, projections, briefing packs) are not kinds: the prune tools cap those. Focus queries are the aggregates each study was run to answer, computed on the datastore before it goes; {name} is a datastore or kept table of the run (a DuckDB table name, else a file stem). Limits decide what is a finding (kept whole) vs a datastore (profiled, focused, deleted); none of them ranks anything.",
+  "catalog_dir": "logs/tradingview_analysis/research_findings",
+  "findings_dir": "_findings",
+  "min_age_days": 14,
+  "keep_file_max_mb": 25,
+  "keep_table_max_rows": 250000,
+  "keep_table_max_cells": 5000000,
+  "profile_max_columns": 400,
+  "md_rows": 12,
+  "csv_sample_size": 1000000,
+  "reader_checks": ["generic_utils.dataset_lock:latest_family_metrics"],
+  "kinds": [
+    {
+      "kind": "backtests",
+      "label": "Signal-family backtests (src/backtests; run_backtests.py): raw signal and outcome rows behind family_metrics / field_patterns",
+      "root": "logs/tradingview_analysis/backtests/runs",
+      "run_glob": "backtests_*",
+      "store_files": ["signal_rows.csv", "outcome_rows.csv"],
+      "store_tables": ["signal_rows", "outcome_rows"],
+      "temp_dirs": ["_duckdb_tmp"],
+      "focus": [
+        {"name": "signals_by_month", "label": "Signal rows per family / signal / action / month: count, days, names, score",
+         "sql": "SELECT family, signal_name, action, strftime(as_of_date, '%Y-%m') AS month, count(*) AS n, count(DISTINCT as_of_date) AS n_days, count(DISTINCT symbol) AS n_symbols, avg(score) AS score_avg, median(score) AS score_median FROM {signal_rows} GROUP BY ALL ORDER BY ALL"},
+        {"name": "outcomes_by_month", "label": "Forward returns of the outcome universe per horizon and month; entry closes under $0.01 (bad quotes: up to +35,000,000% on OTC names) are counted in n_subcent and left out of the returns",
+         "sql": "SELECT horizon_days, strftime(as_of_date, '%Y-%m') AS month, count(*) AS n, count(*) FILTER (WHERE entry_close < 0.01) AS n_subcent, count(DISTINCT as_of_date) AS n_days, count(DISTINCT symbol) AS n_symbols, avg(forward_return_pct) FILTER (WHERE entry_close >= 0.01) AS ret_mean, median(forward_return_pct) FILTER (WHERE entry_close >= 0.01) AS ret_median, quantile_cont(forward_return_pct, 0.1) FILTER (WHERE entry_close >= 0.01) AS ret_q10, quantile_cont(forward_return_pct, 0.9) FILTER (WHERE entry_close >= 0.01) AS ret_q90, avg(CASE WHEN forward_return_pct > 0 THEN 1.0 ELSE 0.0 END) FILTER (WHERE entry_close >= 0.01) AS up_share FROM {outcome_rows} GROUP BY ALL ORDER BY ALL"},
+        {"name": "signal_outcomes_by_month", "label": "Each signal's forward return against the same day's universe mean, per horizon and month (mean and median excess, share beating the day; the rank IC per signal and horizon is family_metrics' spearman_ic); entry closes under $0.01 (bad quotes) left out",
+         "sql": "WITH o AS (SELECT * FROM {outcome_rows} WHERE entry_close >= 0.01), base AS (SELECT as_of_date, horizon_days, avg(forward_return_pct) AS day_mean FROM o GROUP BY ALL), s AS (SELECT DISTINCT as_of_date, symbol, family, signal_name, score FROM {signal_rows}) SELECT s.family, s.signal_name, o.horizon_days, strftime(s.as_of_date, '%Y-%m') AS month, count(*) AS n, count(DISTINCT s.as_of_date) AS n_days, count(DISTINCT s.symbol) AS n_symbols, avg(o.forward_return_pct) AS ret_mean, median(o.forward_return_pct) AS ret_median, avg(o.forward_return_pct - b.day_mean) AS excess_mean, avg(CASE WHEN o.forward_return_pct > b.day_mean THEN 1.0 ELSE 0.0 END) AS beat_day_share, median(o.forward_return_pct - b.day_mean) AS excess_median FROM s JOIN o ON o.as_of_date = s.as_of_date AND o.symbol = s.symbol JOIN base b ON b.as_of_date = o.as_of_date AND b.horizon_days = o.horizon_days GROUP BY ALL ORDER BY ALL"}
+      ]
+    },
+    {
+      "kind": "backwards",
+      "label": "Backwards prediction analysis (trading_view_backwards_prediction_analysis.py): today's scores vs earlier anchor runs, per profile / consensus / component",
+      "root": "logs/tradingview_analysis/prediction_analysis/duckdb_runs/backwards_prediction_analysis/runs",
+      "run_glob": "backwards_prediction_analysis_*",
+      "store_tables": ["backwards_profile_horizon_deltas", "backwards_consensus_horizon_deltas", "backwards_profile_component_deltas", "backwards_anchor_snapshots"],
+      "focus": [
+        {"name": "profile_anchor_reads", "label": "Per anchor x profile x horizon x anchor direction: the move since the anchor, its score, score-move correlation, how many stayed in the list",
+         "sql": "SELECT anchor_name, profile_name, horizon_name, anchor_direction, count(*) AS n, count(DISTINCT symbol) AS n_symbols, avg(anchor_score) AS anchor_score_avg, corr(anchor_score, close_delta_pct) AS score_move_corr, avg(close_delta_pct) AS move_mean, median(close_delta_pct) AS move_median, avg(CASE WHEN close_delta_pct > 0 THEN 1.0 ELSE 0.0 END) AS up_share, avg(score_delta) AS score_delta_avg, avg(CASE WHEN direction_changed THEN 1.0 ELSE 0.0 END) AS direction_changed_share, avg(CASE WHEN in_current THEN 1.0 ELSE 0.0 END) AS still_in_share FROM {backwards_profile_horizon_deltas} WHERE in_anchor GROUP BY ALL ORDER BY ALL"},
+        {"name": "profile_anchor_quintiles", "label": "Anchor score quintile (within anchor x profile x horizon) against the move since the anchor",
+         "sql": "WITH q AS (SELECT anchor_name, profile_name, horizon_name, anchor_score, close_delta_pct, ntile(5) OVER (PARTITION BY anchor_name, profile_name, horizon_name ORDER BY anchor_score) AS score_q FROM {backwards_profile_horizon_deltas} WHERE in_anchor AND anchor_score IS NOT NULL AND close_delta_pct IS NOT NULL) SELECT anchor_name, profile_name, horizon_name, score_q, count(*) AS n, avg(anchor_score) AS score_avg, avg(close_delta_pct) AS move_mean, median(close_delta_pct) AS move_median, avg(CASE WHEN close_delta_pct > 0 THEN 1.0 ELSE 0.0 END) AS up_share FROM q GROUP BY ALL ORDER BY ALL"},
+        {"name": "consensus_anchor_reads", "label": "Per anchor x horizon x anchor direction of the consensus: the move since the anchor and the score-move correlation",
+         "sql": "SELECT anchor_name, horizon_name, anchor_direction, count(*) AS n, count(DISTINCT symbol) AS n_symbols, avg(anchor_score) AS anchor_score_avg, corr(anchor_score, close_delta_pct) AS score_move_corr, avg(close_delta_pct) AS move_mean, median(close_delta_pct) AS move_median, avg(CASE WHEN close_delta_pct > 0 THEN 1.0 ELSE 0.0 END) AS up_share, avg(CASE WHEN direction_changed THEN 1.0 ELSE 0.0 END) AS direction_changed_share FROM {backwards_consensus_horizon_deltas} WHERE in_anchor GROUP BY ALL ORDER BY ALL"},
+        {"name": "component_anchor_reads", "label": "Per anchor x profile: each component's anchor value against the move since (correlation) and its average change",
+         "sql": "SELECT anchor_name, profile_name, count(*) AS n, avg(close_delta_pct) AS move_mean, corr(anchor_attention, close_delta_pct) AS attention_move_corr, corr(anchor_event, close_delta_pct) AS event_move_corr, corr(anchor_momentum, close_delta_pct) AS momentum_move_corr, corr(anchor_trend, close_delta_pct) AS trend_move_corr, corr(anchor_quality, close_delta_pct) AS quality_move_corr, corr(anchor_valuation, close_delta_pct) AS valuation_move_corr, corr(anchor_safety, close_delta_pct) AS safety_move_corr, corr(anchor_scale, close_delta_pct) AS scale_move_corr, avg(attention_delta) AS attention_delta_avg, avg(event_delta) AS event_delta_avg, avg(momentum_delta) AS momentum_delta_avg, avg(trend_delta) AS trend_delta_avg, avg(quality_delta) AS quality_delta_avg, avg(valuation_delta) AS valuation_delta_avg, avg(safety_delta) AS safety_delta_avg, avg(scale_delta) AS scale_delta_avg FROM {backwards_profile_component_deltas} WHERE in_anchor GROUP BY ALL ORDER BY ALL"},
+        {"name": "snapshot_mix", "label": "Anchor snapshots per anchor x profile x horizon x direction: names and average score / confidence",
+         "sql": "SELECT anchor_name, is_current, profile_name, horizon_name, direction, count(*) AS n, avg(score) AS score_avg, avg(confidence) AS confidence_avg, avg(risk_adjusted_score) AS ras_avg FROM {backwards_anchor_snapshots} GROUP BY ALL ORDER BY ALL"}
+      ]
+    },
+    {
+      "kind": "run_pool",
+      "label": "Pooled move-prediction runs (trading_view_move_prediction_multi_run_pool_aggregator.py): every run's profile scores, components and performance tracking in one DuckDB",
+      "root": "logs/tradingview_analysis/prediction_analysis/multi_run_pool/runs",
+      "run_glob": "move_prediction_run_pool_*",
+      "store_tables": ["pool_profile_performance_tracking", "pool_profile_horizon_scores", "pool_profile_components", "pool_consensus_horizon_scores", "pool_raw_scan_rows"],
+      "focus": [
+        {"name": "score_vs_performance", "label": "Per source week x profile x horizon x performance field x direction: performance, score, score-performance correlation",
+         "sql": "SELECT source_iso_week, profile_name, horizon_name, performance_field, direction, count(*) AS n, count(DISTINCT run_id) AS n_runs, count(DISTINCT symbol) AS n_symbols, avg(score) AS score_avg, corr(score, performance_value) AS score_perf_corr, avg(performance_value) AS perf_mean, median(performance_value) AS perf_median, avg(CASE WHEN performance_value > 0 THEN 1.0 ELSE 0.0 END) AS up_share FROM {pool_profile_performance_tracking} GROUP BY ALL ORDER BY ALL"},
+        {"name": "score_quintiles", "label": "Score quintile (within run x profile x horizon x performance field) against the performance value",
+         "sql": "WITH q AS (SELECT profile_name, horizon_name, performance_field, score, performance_value, ntile(5) OVER (PARTITION BY run_id, profile_name, horizon_name, performance_field ORDER BY score) AS score_q FROM {pool_profile_performance_tracking} WHERE score IS NOT NULL AND performance_value IS NOT NULL) SELECT profile_name, horizon_name, performance_field, score_q, count(*) AS n, avg(score) AS score_avg, avg(performance_value) AS perf_mean, median(performance_value) AS perf_median, avg(CASE WHEN performance_value > 0 THEN 1.0 ELSE 0.0 END) AS up_share FROM q GROUP BY ALL ORDER BY ALL"},
+        {"name": "profile_score_mix", "label": "Profile scores per source week x profile x horizon x direction x action signal",
+         "sql": "SELECT source_iso_week, profile_name, horizon_name, direction, manager_action_signal, count(*) AS n, avg(score) AS score_avg, avg(confidence) AS confidence_avg, avg(risk_adjusted_score) AS ras_avg FROM {pool_profile_horizon_scores} GROUP BY ALL ORDER BY ALL"},
+        {"name": "consensus_mix", "label": "Consensus scores per source week x horizon x direction x action signal",
+         "sql": "SELECT source_iso_week, horizon_name, direction, manager_action_signal, count(*) AS n, avg(score) AS score_avg, avg(agreement_ratio) AS agreement_avg, avg(opinions) AS opinions_avg FROM {pool_consensus_horizon_scores} GROUP BY ALL ORDER BY ALL"}
+      ]
+    },
+    {
+      "kind": "history_agg",
+      "label": "Move-prediction history aggregation (trading_view_move_prediction_history_aggregator.py): per-profile copies of the all-profiles tables plus the raw history",
+      "root": "logs/tradingview_analysis/prediction_analysis/duckdb_runs/historical_prediction_analysis/runs",
+      "run_glob": "history_aggregation_*",
+      "store_tables": ["profile_.*", "all_profiles_history", "all_profiles_score_progression__(days|months|years)"],
+      "keep_tables": ["all_profiles_summary", "all_profiles_cross_comparison", "all_profiles_price_progression", "all_profiles_score_progression__weeks"]
+    },
+    {
+      "kind": "horizon_path",
+      "label": "Horizon new-high path study (AI_ANALYSIS_UTILS horizon_new_high): the daily price panel behind path_book / universe / value_joined",
+      "root": "logs/AI_ANALYSIS_UTILS/runs",
+      "run_glob": "horizon_new_high_*",
+      "store_tables": ["panel"],
+      "focus": [
+        {"name": "panel_breadth", "label": "Per scan date of the panel: names, share over the 50 / 200-day, median week move and RSI",
+         "sql": "SELECT scan_date, count(*) AS n, avg(CASE WHEN close > sma50 THEN 1.0 ELSE 0.0 END) AS above50_share, avg(CASE WHEN close > sma200 THEN 1.0 ELSE 0.0 END) AS above200_share, median(perf_w) AS perf_w_median, median(perf_1m) AS perf_1m_median, median(rsi) AS rsi_median FROM {panel} GROUP BY ALL ORDER BY ALL"}
+      ]
+    },
+    {
+      "kind": "price_driven",
+      "label": "Price-driven score analysis weeks (trading_view_price_driven_score_analysis.py): profile scores against realised performance deciles",
+      "root": "logs/tradingview_analysis/prediction_analysis/price_driven_score_analysis/duckdb_runs/iso_year=2026",
+      "run_glob": "week=*",
+      "store_tables": ["raw_scan_rows", "profile_horizon_scores"],
+      "focus": [
+        {"name": "lens_decile_scores", "label": "Per performance lens x realised decile x profile x horizon x direction: names, score, risk-adjusted score, performance",
+         "sql": "SELECT performance_lens, decile, profile_name, horizon_name, direction, count(*) AS n, avg(score) AS score_avg, avg(risk_adjusted_score) AS ras_avg, avg(performance_value) AS perf_mean FROM {profile_horizon_scores} GROUP BY ALL ORDER BY ALL"}
+      ]
+    }
+  ]
+}

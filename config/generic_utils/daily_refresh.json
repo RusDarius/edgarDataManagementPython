@@ -559,6 +559,63 @@
       ]
     },
     {
+      "name": "print_scorecard",
+      "after": [
+        "beat_bar",
+        "print_night"
+      ],
+      "optional": true,
+      "argv": [
+        "python",
+        "src/generic_utils/tv_scan_cli.py",
+        "print-scorecard",
+        "--pack",
+        "{PACK}",
+        "--out-dir",
+        "{PACK}/print_scorecard",
+        "--quiet"
+      ]
+    },
+    {
+      "name": "swing_hedge",
+      "after": [
+        "board",
+        "downside",
+        "premarket_book"
+      ],
+      "optional": true,
+      "argv": [
+        "python",
+        "src/generic_utils/tv_scan_cli.py",
+        "swing-hedge",
+        "--pack",
+        "{PACK}",
+        "--out-dir",
+        "{PACK}/swing_hedge",
+        "--quiet"
+      ]
+    },
+    {
+      "name": "hedge",
+      "after": [
+        "swing_hedge",
+        "event_risk",
+        "week_plays",
+        "outlook"
+      ],
+      "optional": true,
+      "argv": [
+        "python",
+        "src/generic_utils/tv_scan_cli.py",
+        "hedge",
+        "--pack",
+        "{PACK}",
+        "--out-dir",
+        "{PACK}/hedge",
+        "--quiet"
+      ]
+    },
+    {
       "name": "anatomy",
       "after": [
         "outlook"

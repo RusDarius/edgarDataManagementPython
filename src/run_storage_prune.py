@@ -3,7 +3,8 @@
     python src/run_storage_prune.py                               # estimate every month on disk (writes the report only)
     python src/run_storage_prune.py --from 2026-03 --to 2026-10   # those months
     python src/run_storage_prune.py --months 2026-11 --apply      # prune those months, oldest first
-    python src/run_storage_prune.py --flows allfields,edge        # a subset of the four flows
+    python src/run_storage_prune.py --flows allfields,edge        # a subset of the flows
+    python src/run_storage_prune.py --flows packs                 # the brief cap: opt-in, never in the default set
 
 Flows and rules (the two prune tools; their docstrings hold the full order):
 
@@ -11,8 +12,8 @@ Flows and rules (the two prune tools; their docstrings hold the full order):
   ``export_focused_tradingview_fields_duckdb`` write: max ``--keep`` (3) runs per day, of which max ``--max-full`` (2)
   full (``data_analysis_scripts/trading_view_all_fields_prune_runs.py``).
 - ``edge`` (``run_upside_opportunity_scan.py --full-flow``), ``mtp`` (``run_market_timing_policy.py``), ``finproj``
-  (``run_financial_projection.py``): max ``--keep`` (3) run folders per scan day, reader picks and the newest pack's
-  sources always kept (``data_analysis_scripts/flow_runs_prune.py``).
+  (``run_financial_projection.py``) and ``packs`` (the ``briefing_pack_*`` folders): max ``--keep`` (3) run folders per
+  scan day, reader picks and the newest pack's sources always kept (``data_analysis_scripts/flow_runs_prune.py``).
 - After those rules the free slots go to US open-hours runs first (cash session 09:30-16:00 New York,
   ``session_marks.us_phase``); ``--no-prefer-open`` keeps the order used before 24 Nov 2026.
 
@@ -53,6 +54,7 @@ from data_analysis_scripts import trading_view_all_fields_prune_runs as af  # no
 
 OUT_ROOT = ROOT / "logs" / "tradingview_analysis" / "storage_prune"
 ALL_FLOWS = ("allfields",) + fp.FLOW_NAMES
+DEFAULT_FLOWS = ("allfields",) + fp.DEFAULT_FLOWS  # packs only with --flows packs
 DAY_FIELDS = ("month", "flow", "day", "runs", "full_runs", "open_runs", "keep", "drop", "open_kept", "bytes_now",
               "freed", "changed_by_open", "skipped", "kept")
 MONTH_FIELDS = ("month", "flow", "days", "days_over", "runs", "runs_drop", "open_runs", "open_kept", "bytes_now",
@@ -212,7 +214,7 @@ def paste_block(months: Sequence[str], flows: Sequence[str], paste_file: Path = 
         body = (f"{PASTE_HEADER} ---\nRun python src/run_storage_prune.py, read report.md, apply month by month only "
                 "on the user's word.")
     filled = ",".join(months) if months else "all"
-    if tuple(flows) != ALL_FLOWS:
+    if tuple(flows) != DEFAULT_FLOWS:
         filled += f"   (--flows {','.join(flows)})"
     return "\n".join(f"Months: {filled}" if ln.startswith("Months:") else ln for ln in body.splitlines())
 
@@ -390,7 +392,8 @@ def run_storage_prune_local_main(argv: list[str] | None = None) -> int:
     ap.add_argument("--months", default="", help="comma list of YYYY-MM (default: every month on disk)")
     ap.add_argument("--from", dest="from_month", default="", help="first month YYYY-MM")
     ap.add_argument("--to", dest="to_month", default="", help="last month YYYY-MM")
-    ap.add_argument("--flows", default=",".join(ALL_FLOWS), help="comma list of allfields,edge,mtp,finproj")
+    ap.add_argument("--flows", default=",".join(DEFAULT_FLOWS),
+                    help="comma list of allfields,edge,mtp,finproj,packs (default: all but packs, which runs only when named)")
     ap.add_argument("--keep", type=int, default=af.DEFAULT_KEEP, help="runs to keep per day (default 3)")
     ap.add_argument("--max-full", type=int, default=af.DEFAULT_MAX_FULL, help="all-fields full runs per day (default 2)")
     ap.add_argument("--no-prefer-open", action="store_true", help="do not put US open-hours runs first in the free slots")

@@ -332,6 +332,24 @@
       "binary": true
     },
     {
+      "date": "2026-12-09",
+      "kind": "regulatory",
+      "event": "NVIDIA fiscal Q3 10-Q, extended deadline (NT 10-Q filed 4 Dec, Rule 12b-25 five days); material weaknesses (tone at the top, undisclosed relationships), FY2026 ICFR sign-offs and PwC's control opinion withdrawn, no misstatement found; export-control review of Taiwan shipments open",
+      "status": "confirmed",
+      "source": "NT 10-Q via Yahoo / CFO Dive / StockAnalysis / Motley Fool (8 Dec), read 2026-12-08",
+      "symbols": [
+        "NASDAQ:NVDA"
+      ],
+      "read": "Same day as the FOMC. Filed with no restatement and no export finding = the governance overhang lifts (relief for the AI crowd after a 16% four-day fall); missed = Nasdaq deficiency notice, 60 days for a plan, limits on buybacks / raising capital. The open item that can reprice the crowd is the export review, not the controls.",
+      "exposure": {
+        "either": [
+          "ai_core",
+          "ai_peers"
+        ]
+      },
+      "binary": true
+    },
+    {
       "date": "2026-12-04",
       "kind": "index",
       "event": "Rocket Companies joins the S&P 500 before the open, replacing Bio-Techne (being bought by Merck KGaA for $11.3bn)",
@@ -342,6 +360,17 @@
         "NASDAQ:TECH"
       ],
       "read": "Index buying lands at the 3 Dec close; the add is in the price after that."
+    },
+    {
+      "date": "2026-12-21",
+      "kind": "index",
+      "event": "Anthropic joins the Nasdaq-100 before the open (fast entry after its IPO)",
+      "status": "confirmed",
+      "source": "Yahoo Finance live, 4 Dec 2026 (14:06 UTC update), read 2026-12-04",
+      "symbols": [
+        "NASDAQ:ANT"
+      ],
+      "read": "Index buying lands at the 18 Dec close (quad witching, same day as the S&P rebalance); Nasdaq-100 funds sell the other members pro rata to make room, a small supply on the AI mega caps."
     },
     {
       "date": "2026-12-09",
@@ -382,6 +411,58 @@
       "status": "confirmed",
       "source": "S&P DJI quarterly schedule (third Friday of the quarter's last month), read 2026-11-24",
       "read": "Index flows and option expiry: volume, not direction."
+    },
+    {
+      "date": "2026-12-03",
+      "kind": "policy",
+      "event": "NSA calls for a faster move to post-quantum cryptography (2 Dec); Amazon, Anthropic, Apple, Cloudflare, Google, Microsoft, OpenAI and Oracle back it; Anthropic papers on lattice problems found by an internal Claude model; officials: no immediate and widespread threat",
+      "status": "confirmed",
+      "source": "StockAnalysis / Reuters 3 Dec 05:28 ET; CryptoSlate 3 Dec (EBA: 8% of EU banks with an operational PQC roadmap; Bank of England timeline to 2035), read 2026-12-03",
+      "symbols": [
+        "NASDAQ:PANW",
+        "NASDAQ:CRWD",
+        "NYSE:NET",
+        "NASDAQ:ZS",
+        "NASDAQ:FTNT",
+        "NASDAQ:OKTA",
+        "NYSE:IBM",
+        "NASDAQ:MSTR",
+        "NASDAQ:COIN",
+        "NASDAQ:HOOD",
+        "NYSE:V",
+        "NYSE:MA"
+      ],
+      "read": "Cyber +7-11% and quantum names up; bitcoin -10-14% to a two-year low with crypto stocks -9 to -18%; banks, payments and exchanges -2 to -4% in the US and Europe on the same morning (the link to banks is inferred, not reported). News gap-ups of +8% faded in-session since October."
+    },
+    {
+      "date": "2026-12-04",
+      "kind": "market",
+      "event": "WSJ: OpenAI ended November at about $50bn annualised revenue, roughly flat on two months earlier and about 20% under its internal Q4 plan; NVIDIA CEO grilled at a Senate Banking hearing on chip smuggling (3 Dec)",
+      "status": "confirmed",
+      "source": "Yahoo Finance live / TipRanks / Bloomberg 4 Dec, read 2026-12-04 10:50 UTC",
+      "symbols": [
+        "NASDAQ:NVDA",
+        "NASDAQ:AMD",
+        "NASDAQ:MU",
+        "NASDAQ:SNDK",
+        "NYSE:ORCL",
+        "NASDAQ:AVGO",
+        "NYSE:TSM",
+        "NASDAQ:MSFT",
+        "NYSE:ANET",
+        "NASDAQ:INTC",
+        "NYSE:CRWV"
+      ],
+      "read": "Nasdaq-100 futures -1.9%, S&P -0.7%; NVDA -3.9%, ORCL -5.1%, SNDK -5.1%, MU -3.7% premarket; Kospi -5.0% (SK hynix -6.3%, Samsung -6.1%), Nikkei -2.7% (SoftBank -7.0%); Europe flat (+0.1% cap-weighted at 10:48 UTC, semis -2%). AI capex demand doubt on the day after the largest chip comeback in the store."
+    },
+    {
+      "date": "2026-12-04",
+      "kind": "macro",
+      "event": "November payrolls 08:30 ET: consensus about +86-93k (prior +165k), unemployment 4.1%, hourly earnings +0.3% m/m; University of Michigan sentiment (prelim) 10:00 ET. Actual: -6k, unemployment 4.0%, Sep-Oct revised down 78k, wages +0.2% m/m; UMich 55.7 (from 51.5)",
+      "status": "confirmed",
+      "source": "Yahoo Finance / TipRanks briefings 4 Dec, read 2026-12-04",
+      "symbols": [],
+      "read": "The last labour read before the 9 Dec FOMC, where a 25 bp hike was about 92% priced (CME FedWatch via World Today News 4 Dec); 10-year 5.08%."
     }
   ]
 }

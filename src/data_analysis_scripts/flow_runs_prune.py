@@ -1,4 +1,4 @@
-"""Cap the per-day run folders of the edge / market-timing / financial-projection flows (default 3 per day).
+"""Cap the per-day run folders of the edge / market-timing / financial-projection flows and the briefing packs (default 3 per day).
 
 Flows and their run folders:
 
@@ -7,12 +7,23 @@ Flows and their run folders:
 - ``mtp``     ``market_timing_policy/runs/market_timing_policy_*`` (``run_market_timing_policy.py``), day = ``scan_day``.
 - ``finproj`` ``financial_projection/<DD_MM_YYYY>/<fingrowth|finvalue|finproj>_<stamp>`` (``run_financial_projection.py``),
   day = the day folder.
+- ``packs``   ``operator_briefing/runs/briefing_pack_*`` (every compile / refresh writes one), day = the pack's all-fields
+  day (``sources.all_fields_day_label``; the name stamp's date when the pack has none). Only ``briefing_pack_*``
+  folders: refresh, brief-history and other run folders beside them are never touched. Opt-in: only when ``flows``
+  names it (``--flows packs``); ``DEFAULT_FLOWS`` leaves it out.
 
 Which runs stay in a day (in this order, until ``keep`` is reached; protected runs stay even past it):
 
 1. every run a reader resolves today: the backtest timeline's pick per day (``backtests.timeline.discover_*``), the
    newest run by mtime (``run_resolution.discover_latest_edge_parent_run_dir`` / ``forward_value.discover_latest_projection_db``
-   rule) and every run the newest briefing pack's ``sources`` point at;
+   rule) and every run the newest briefing pack's ``sources`` point at. Packs: the newest pack
+   (``brief_history.latest_pack_dir``), the newest pack of each all-fields day (``signal_lab.pack_days``) and of each
+   stamp day (``decision_review.latest_pack_dirs``), the newest capture (``capture.latest_capture_dir``), every pack a
+   day judgment names (``pack`` / ``reviewed_pack`` in ``logs/canvases/<YYYYMMDD>/judgment.json``: play review and
+   UPDATE reopen it) and every pack a priors file names (``brief_history`` reads them; a priors file without a pack
+   falls back to ``brief_history.resolve_pack_dir``'s pick). The run folders' judgment copies
+   (``<YYYYMMDD>/<HHMM>_<mode>/judgment*.json``) and the journal name packs too, but nothing reopens those: their pages
+   are already rendered, self-contained;
 2. the newest run of each kind in the day (finproj: growth, value, price); with ``prefer_open`` (default) the newest
    open-hours run of that kind when it has one (US cash session 09:30-16:00 New York, ``session_marks.us_phase`` =
    cash, from the run's start stamp; market holidays are not in the clock);
@@ -48,7 +59,12 @@ LOG_NAME = "_flow_runs_prune_log.jsonl"
 MANIFEST_DIR_NAME = "_flow_runs_prune_manifests"
 BACKUP_DIR_NAME = "_prune_backup"
 RECENT_SECONDS = 3600
-FLOW_NAMES = ("edge", "mtp", "finproj")
+FLOW_NAMES = ("edge", "mtp", "finproj", "packs")
+# packs is opt-in (--flows packs): a default prune never caps the briefing packs (operator, 12 Dec 2026)
+DEFAULT_FLOWS = ("edge", "mtp", "finproj")
+# Files outside the packs root that name packs a reader reopens (judgments, priors); tests point these elsewhere.
+PACK_REF_ROOTS = {"canvases": PROJECT_ROOT / "logs" / "canvases",
+                  "priors": PROJECT_ROOT / "logs" / "AI_ANALYSIS_UTILS" / "priors"}
 OPEN_PHASE = "cash"  # US regular session (session_marks.us_phase)
 
 _EDGE_MTP_STAMP = re.compile(r"_(\d{8})_(\d{4})_utc_[0-9a-f]+$")
@@ -93,6 +109,7 @@ def default_roots(logs: Path = LOGS) -> dict[str, Path]:
         "edge": logs / "edge_research_tools" / "runs",
         "mtp": logs / "market_timing_policy" / "runs",
         "finproj": logs / "financial_projection",
+        "packs": logs / "operator_briefing" / "runs",
     }
 
 
@@ -167,6 +184,18 @@ def discover_runs(flow: str, root: Path, *, sizes: bool = True) -> tuple[list[Fl
                 unreadable.append(path)
                 continue
             runs.append(FlowRun(flow, path, day, flow, created, path.stat().st_mtime))
+    elif flow == "packs":
+        for path in sorted(root.iterdir()):
+            if not path.is_dir() or not path.name.startswith("briefing_pack_"):
+                continue
+            created = _name_stamp(path.name)
+            payload = _read_json(path / "briefing_pack.json")
+            label = str(((payload or {}).get("sources") or {}).get("all_fields_day_label") or "")
+            day = _parse_date(label) if _DAY_LABEL.match(label) else (created.date() if created else None)
+            if payload is None or day is None or created is None:
+                unreadable.append(path)  # a compile that did not finish: reported, never removed
+                continue
+            runs.append(FlowRun(flow, path, day, "pack", created, path.stat().st_mtime))
     else:
         for day_dir in sorted(root.iterdir()):
             day = _parse_date(day_dir.name) if day_dir.is_dir() and _DAY_LABEL.match(day_dir.name) else None
@@ -214,6 +243,8 @@ def reader_picks(flow: str, root: Path, runs: list[FlowRun]) -> dict[str, str]:
         for day, manifest in discover_market_timing_runs(root).items():
             picks[Path(manifest).parent.name] = f"backtest_{day.isoformat()}"
         picks[max(runs, key=lambda r: (r.created, r.run_id)).run_id] = "latest"
+    elif flow == "packs":
+        picks.update(pack_reader_picks(root, runs))
     else:
         from backtests.timeline import discover_financial_projection_runs
 
@@ -224,6 +255,58 @@ def reader_picks(flow: str, root: Path, runs: list[FlowRun]) -> dict[str, str]:
             dbs = [p for p in root.rglob(f"{prefix}*.duckdb")]
             if dbs:
                 picks[max(dbs, key=lambda p: p.stat().st_mtime).parent.name] = f"latest_{prefix[:-1]}"
+    return picks
+
+
+def _pack_names_in(value: Any) -> list[str]:
+    """Pack folder names in a judgment / priors value (a name, a path, or empty)."""
+    text = str(value or "").replace("\\", "/").rstrip("/")
+    name = text.rsplit("/", 1)[-1]
+    if name.endswith(".json") or name.endswith(".duckdb"):
+        name = text.rsplit("/", 2)[-2] if text.count("/") >= 1 else ""
+    return [name] if name.startswith("briefing_pack_") else []
+
+
+def pack_reader_picks(root: Path, runs: list[FlowRun]) -> dict[str, str]:
+    """Pack folder name -> the reader that reopens it (see the module docstring). Uses the readers' own functions."""
+    from generic_utils.brief_history import latest_pack_dir, resolve_pack_dir
+    from generic_utils.capture import latest_capture_dir
+    from generic_utils.decision_review import latest_pack_dirs
+    from generic_utils.signal_lab import pack_days
+
+    have = {r.run_id for r in runs}
+    picks: dict[str, str] = {}
+
+    def pick(name: str | None, why: str) -> None:
+        if name and name in have:
+            picks.setdefault(name, why)
+
+    latest = latest_pack_dir(root)
+    pick(latest.name if latest else None, "latest_pack")
+    cap = latest_capture_dir(root)
+    pick(cap.parent.name if cap else None, "capture")
+    for row in pack_days(root):
+        pick(Path(row["pack"]).name, "signal_lab_day")
+    for folder in latest_pack_dirs(root):
+        pick(folder.name, "decision_review_day")
+    canvases = PACK_REF_ROOTS["canvases"]
+    if canvases.is_dir():
+        for path in sorted(canvases.glob("*/judgment.json")):  # the day judgment: play_review / page_update read it
+            payload = _read_json(path) or {}
+            for key in ("pack", "reviewed_pack"):
+                for name in _pack_names_in(payload.get(key)):
+                    pick(name, "judgment")
+    priors = PACK_REF_ROOTS["priors"]
+    if priors.is_dir():
+        for path in sorted(priors.glob("*_operator_actions.json")):
+            payload = _read_json(path) or {}
+            names = _pack_names_in(payload.get("pack"))
+            for name in names:
+                pick(name, "priors")
+            if not names:
+                d = _parse_date(payload.get("scan_day")) or _parse_date(f"{path.name[:4]}-{path.name[4:6]}-{path.name[6:8]}")
+                folder = resolve_pack_dir(root, "", d.isoformat()) if d else None
+                pick(folder.name if folder else None, "brief_history")
     return picks
 
 
@@ -343,7 +426,7 @@ def _gb(n: int) -> str:
     return f"{n / 1e9:.2f} GB"
 
 
-def prune_flow_runs(keep: int = DEFAULT_KEEP, apply: bool = False, *, flows: Sequence[str] = FLOW_NAMES,
+def prune_flow_runs(keep: int = DEFAULT_KEEP, apply: bool = False, *, flows: Sequence[str] = DEFAULT_FLOWS,
                     roots: dict[str, Path] | None = None, keep_backup: bool = False, logs_dir: Path = LOGS,
                     pack_json: Path | None = None, today: date | None = None, verbose: bool = True,
                     recent_seconds: int = RECENT_SECONDS, prefer_open: bool = True,
@@ -358,7 +441,9 @@ def prune_flow_runs(keep: int = DEFAULT_KEEP, apply: bool = False, *, flows: Seq
     manifest_dir = logs_dir / MANIFEST_DIR_NAME / stamp if apply else None
     report: dict[str, Any] = {"keep": keep, "apply": apply, "prefer_open": prefer_open, "flows": {}}
     for flow in flows:
-        root = roots[flow]
+        root = roots.get(flow)
+        if root is None:  # a caller's own roots (tests, the runner) name the flows it covers
+            continue
         groups, unreadable, protected = plan_flow(flow, root, keep, today=today, pack_sources=sources,
                                                 recent_seconds=recent_seconds, prefer_open=prefer_open, days=days)
         all_runs = [r for g in groups for r in g.runs]
@@ -462,7 +547,8 @@ def prune_flow_runs_local_main() -> dict[str, Any]:
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--keep", type=int, default=DEFAULT_KEEP)
-    parser.add_argument("--flows", default=",".join(FLOW_NAMES), help="comma list of edge,mtp,finproj")
+    parser.add_argument("--flows", default=",".join(DEFAULT_FLOWS),
+                        help="comma list of edge,mtp,finproj,packs (default edge,mtp,finproj; packs only when named)")
     parser.add_argument("--apply", action="store_true", help="remove the runs (default: dry run with exact bytes)")
     parser.add_argument("--keep-backup", action="store_true", help="move removed runs to <root>/_prune_backup/<stamp>/")
     parser.add_argument("--drop-backups", action="store_true", help="delete every <root>/_prune_backup/ folder")

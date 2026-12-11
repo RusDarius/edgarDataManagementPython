@@ -170,6 +170,23 @@ class TestLabStatistics(unittest.TestCase):
         self.assertEqual((rows[0]["x_q10"], rows[0]["x_q90"]), (1.0, 9.0))
         self.assertIsNone(cell_stats([{"x": 1.0}], "s", lambda e: "all", ["x"])[0]["x_q10"])
 
+    def test_unlabelled_rows_get_no_excess(self):
+        import duckdb
+
+        from generic_utils.signal_lab import build_study
+
+        con = duckdb.connect()
+        con.execute("CREATE TABLE features AS SELECT 'NASDAQ:A' || i AS symbol, DATE '2026-11-02' AS as_of, 5e9 AS mcap, "
+                    "0.1 * i AS r_1d, 1.0 * i AS r_1m FROM range(5) t(i)")
+        # the last name left the store before the horizon: no label, so no excess (least / greatest skip NULLs)
+        con.execute("CREATE TABLE labels AS SELECT symbol, as_of, CASE WHEN r_1m < 4 THEN r_1m * 2.0 END AS fwd_7d, "
+                    "r_1m < 4 AS lab_7d FROM features")
+        build_study(con, {}, {"study": {"min_market_cap_usd": 0, "winsor_pct": 1.0}, "regime_field": "r_1m"}, ["7d"])
+        got = dict(con.execute("SELECT symbol, fx_7d FROM study").fetchall())
+        self.assertIsNone(got["NASDAQ:A4"])
+        self.assertEqual(sum(v is not None for v in got.values()), 4)
+        con.close()
+
     def test_average_ranks_and_daily_ic(self):
         import numpy as np
 

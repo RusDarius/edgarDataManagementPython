@@ -165,5 +165,104 @@ class OpenHoursOrderTests(unittest.TestCase):
         self.assertEqual(choose_runs(runs, 3, {}, prefer_open=False)[runs[-1].run_id], "newest_mtp")
 
 
+def _pack(root: Path, stamp: str, label: str | None = "19_11_2026", db: bool = True) -> Path:
+    run = root / f"briefing_pack_{stamp}_utc_{abs(hash(stamp)) % 16**8:08x}"
+    run.mkdir(parents=True)
+    if label is not None:
+        (run / "briefing_pack.json").write_text(json.dumps({"sources": {"all_fields_day_label": label}}), encoding="utf-8")
+    if db:
+        (run / "briefing_pack.duckdb").write_bytes(b"x" * 1000)
+    return run
+
+
+class PackFlowTests(unittest.TestCase):
+    """Briefing packs: at most 3 per all-fields day, every pack a reader reopens kept."""
+
+    def setUp(self):
+        from data_analysis_scripts import flow_runs_prune as fp
+
+        self._tmp = tempfile.TemporaryDirectory()
+        base = Path(self._tmp.name)
+        self.root = base / "runs"
+        self.p = {s: _pack(self.root, s) for s in ["20261119_0945", "20261119_1525", "20261119_1552", "20261119_1728",
+                                                    "20261119_2114", "20261119_2136"]}
+        self.p["20261120_0010"] = _pack(self.root, "20261120_0010")  # after midnight UTC, still the 19 Nov scan
+        self.p["20261120_1500"] = _pack(self.root, "20261120_1500", "20_11_2026")
+        self.broken = _pack(self.root, "20261119_1000", label=None)  # a compile that did not finish
+        (self.root / "refresh_20261119_2136_utc").mkdir()
+        (self.root / "refresh_20261119_2136_utc" / "refresh.json").write_text("{}", encoding="utf-8")
+        canvases, priors = base / "canvases", base / "priors"
+        (canvases / "20261119" / "1728_update").mkdir(parents=True)
+        (canvases / "20261119" / "judgment.json").write_text(
+            json.dumps({"pack": self.p["20261119_2136"].name, "reviewed_pack": self.p["20261119_2136"].name}), encoding="utf-8")
+        # a run folder's judgment copy: its page is rendered; nothing reopens the pack it names
+        (canvases / "20261119" / "1728_update" / "judgment.json").write_text(
+            json.dumps({"reviewed_pack": self.p["20261119_1728"].name}), encoding="utf-8")
+        priors.mkdir()
+        (priors / "20261119_operator_actions.json").write_text(
+            json.dumps({"scan_day": "2026-11-19", "pack": f"logs/x/{self.p['20261119_1525'].name}/briefing_pack.json"}),
+            encoding="utf-8")
+        self._refs = dict(fp.PACK_REF_ROOTS)
+        fp.PACK_REF_ROOTS.update({"canvases": canvases, "priors": priors})
+        self.pack_json = base / "pack.json"
+        self.pack_json.write_text("{}", encoding="utf-8")
+        self.logs = base
+
+    def tearDown(self):
+        from data_analysis_scripts import flow_runs_prune as fp
+
+        fp.PACK_REF_ROOTS.update(self._refs)
+        self._tmp.cleanup()
+
+    def test_day_from_label_and_reader_picks(self):
+        from data_analysis_scripts.flow_runs_prune import discover_runs, pack_reader_picks
+
+        runs, unreadable = discover_runs("packs", self.root)
+        self.assertEqual([p.name for p in unreadable], [self.broken.name])
+        days = {r.run_id: r.day for r in runs}
+        self.assertEqual(days[self.p["20261120_0010"].name], date(2026, 11, 19))
+        self.assertEqual(days[self.p["20261120_1500"].name], date(2026, 11, 20))
+        picks = pack_reader_picks(self.root, runs)
+        self.assertEqual(picks[self.p["20261120_1500"].name], "latest_pack")
+        self.assertEqual(picks[self.p["20261120_0010"].name], "signal_lab_day")
+        self.assertEqual(picks[self.p["20261119_2136"].name], "decision_review_day")
+        self.assertEqual(picks[self.p["20261119_1525"].name], "priors")
+        self.assertNotIn(self.p["20261119_1728"].name, picks)
+
+    def test_apply_keeps_three_per_day_and_the_rest_of_the_folder(self):
+        from data_analysis_scripts.flow_runs_prune import prune_flow_runs
+
+        rep = prune_flow_runs(3, True, flows=["packs"], roots={"packs": self.root}, logs_dir=self.logs,
+                              pack_json=self.pack_json, today=date(2026, 11, 23), verbose=False, recent_seconds=0)
+        s = rep["flows"]["packs"]
+        self.assertEqual(s["failed"], [])
+        kept = {self.p[k].name for k in ("20261120_0010", "20261119_2136", "20261119_1525")}
+        self.assertEqual(set(s["per_day"][0]["keep"]), kept)
+        self.assertEqual(s["runs_dropped"], 4)
+        for k in ("20261119_0945", "20261119_1552", "20261119_1728", "20261119_2114"):
+            self.assertFalse(self.p[k].exists(), k)
+        for path in list(self.p[k] for k in ("20261120_1500",)) + [self.broken, self.root / "refresh_20261119_2136_utc"]:
+            self.assertTrue(path.exists(), path)
+        again = prune_flow_runs(3, False, flows=["packs"], roots={"packs": self.root}, logs_dir=self.logs,
+                                pack_json=self.pack_json, today=date(2026, 11, 23), verbose=False, recent_seconds=0)
+        self.assertEqual(again["flows"]["packs"]["runs_dropped"], 0)
+
+    def test_packs_are_opt_in(self):
+        from data_analysis_scripts.flow_runs_prune import DEFAULT_FLOWS, FLOW_NAMES, prune_flow_runs
+
+        self.assertIn("packs", FLOW_NAMES)
+        self.assertNotIn("packs", DEFAULT_FLOWS)
+        rep = prune_flow_runs(3, True, roots={"packs": self.root}, logs_dir=self.logs, pack_json=self.pack_json,
+                              today=date(2026, 11, 23), verbose=False, recent_seconds=0)
+        self.assertNotIn("packs", rep["flows"])
+        self.assertTrue(all(p.exists() for p in self.p.values()))
+
+    def test_today_is_left_alone(self):
+        from data_analysis_scripts.flow_runs_prune import plan_flow
+
+        groups, _, _ = plan_flow("packs", self.root, 3, today=date(2026, 11, 19), pack_sources=[], recent_seconds=0)
+        self.assertEqual({g.day: g.skipped for g in groups}[date(2026, 11, 19)], "today or later")
+
+
 if __name__ == "__main__":
     unittest.main()

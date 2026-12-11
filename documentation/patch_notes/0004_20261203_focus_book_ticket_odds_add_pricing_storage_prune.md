@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Date | 2026-11-24 to 2026-12-03 |
-| Commit | pending; base `8f760cb` |
+| Commit | `440a251` (base `8f760cb`) |
 | Change set | Staged vs HEAD before this pass: 54 files, +14,493 / -1,078 (21 added, 33 modified, none deleted), including the first version of this note and the regenerated files. The storage prune part (12 files, +733 / -45) was written up on 24 Nov; everything else was added on 25 Nov to 3 Dec |
 | Scan | `logs/patch_notes/20261203_0802_staged-vs-head/inventory.md` (0 findings); the storage prune part was scanned earlier in `logs/patch_notes/20261124_1633_working-tree-vs-head/inventory.md` |
 | Tests | 990 passed, 8 skipped without the two baseline B6 files (954 at HEAD: 36 new tests) |

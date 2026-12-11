@@ -187,7 +187,30 @@
     "text",
     "lists",
     "patterns",
-    "alpha_states"
+    "alpha_states",
+    "pick_why",
+    "trigger",
+    "spec_check",
+    "terms_from",
+    "estimate_note",
+    "members",
+    "proxy_label",
+    "inst_label",
+    "hours",
+    "etf_splits",
+    "state_halves",
+    "cash_basis",
+    "iv_src",
+    "states_armed",
+    "plan_text",
+    "rule_label",
+    "rule_where",
+    "exit_when",
+    "mark_source",
+    "q_scope",
+    "path_scope",
+    "scope_label",
+    "trade_halves"
   ],
   "letter_coded_headers": {
     "mesh": "FCPDT",
@@ -7411,6 +7434,7 @@
         "pe_need_k1_d50",
         "pe_need_k2_d50",
         "pe_need_k0_d25",
+        "pe_need_k1_d25",
         "pe_need_k2_d25",
         "pe_need",
         "pe_need_k0_d75",
@@ -10476,6 +10500,14 @@
       "meaning": "kind value: a lane book long lane whose 28-day record beats the median name (recipe min xs / t / live count), names live today."
     },
     {
+      "key": "CUSTOM",
+      "aliases": [
+        "CUSTOM"
+      ],
+      "group": "Focus book",
+      "meaning": "kind value: a lane the operator named (CLI --lane or the judgment's pages.focus_book.lanes: ids, a theme or a SQL condition on the wide table); always a tab, before the data's own lanes."
+    },
+    {
       "key": "lane_label",
       "aliases": [
         "lane_label"
@@ -10874,6 +10906,1924 @@
       ],
       "group": "Focus book",
       "meaning": "The short's stop: a close above this price ends the ticket."
+    },
+    {
+      "key": "span",
+      "aliases": [
+        "span"
+      ],
+      "group": "Print scorecard",
+      "meaning": "Scorecard window: all = every print with a pre-print read since the first pack that published one; recent = the last recent_sessions (10) react days."
+    },
+    {
+      "key": "bin",
+      "aliases": [
+        "bin"
+      ],
+      "group": "Print scorecard",
+      "meaning": "The read's bin for that row (the recipe expression in print_scorecard.json `reads`): e.g. up / down / even for pointer counts, a range for ev_rx or beats sold, the first word of the day judgment's course."
+    },
+    {
+      "key": "rx_mean / rx_med / rx_hit / rx_q10",
+      "aliases": [
+        "rx_mean",
+        "rx_med",
+        "rx_hit",
+        "rx_q10"
+      ],
+      "group": "Print scorecard",
+      "meaning": "Reaction session vs the market in percentage points over the rows of that bin or cell: mean, median, share above 0, 10th percentile. Measured after the fact, not a forecast."
+    },
+    {
+      "key": "h7_mean / h28_mean",
+      "aliases": [
+        "h7_mean",
+        "h28_mean",
+        "h7_med",
+        "h28_med",
+        "h7_hit",
+        "h28_hit"
+      ],
+      "group": "Print scorecard",
+      "meaning": "Hold from the pre-print close, 7 / 28 days, excess over the market (pp): mean (median, hit) of the bin or cell."
+    },
+    {
+      "key": "p_dn / p_up",
+      "aliases": [
+        "p_dn",
+        "p_up"
+      ],
+      "group": "Print scorecard",
+      "meaning": "Share of the bin's prints whose reaction session was at or below -10 pp (p_dn) or at or above +10 pp (p_up) vs the market (tail_pp in the recipe). The size read: both rise together when a read flags big moves."
+    },
+    {
+      "key": "beat_sold",
+      "aliases": [
+        "beat_sold",
+        "n_beat",
+        "n_miss"
+      ],
+      "group": "Print scorecard",
+      "meaning": "Share of the bin's EPS beats (surprise > 0) whose reaction was negative vs the market; n_beat / n_miss count the beats and misses."
+    },
+    {
+      "key": "t_dates",
+      "aliases": [
+        "t_dates"
+      ],
+      "group": "Print scorecard",
+      "meaning": "t of the react-day means (each react day one observation): the mean of the day means over its standard error. Prints on the same day are not independent, so this is the honest t; under about 2 is noise."
+    },
+    {
+      "key": "rx_h1 / rx_h2",
+      "aliases": [
+        "rx_h1",
+        "rx_h2",
+        "split_day"
+      ],
+      "group": "Print scorecard",
+      "meaning": "Mean reaction in the first and second half of the bin's react days (split at split_day). A read whose halves disagree in sign is not stable."
+    },
+    {
+      "key": "season",
+      "aliases": [
+        "season",
+        "ctx_season"
+      ],
+      "group": "Print scorecard",
+      "meaning": "Season density: floor prints ($2B+) whose reaction landed in the 14 days before the react day (scheduled ones from the outlook calendar for a coming print). off = under 150 (the stragglers: June, September, December, early April), shoulder = 150-599, peak = 600 or more."
+    },
+    {
+      "key": "bar",
+      "aliases": [
+        "bar",
+        "ctx_bar"
+      ],
+      "group": "Print scorecard",
+      "meaning": "Estimate bar: tercile of the 3-month EPS estimate change before the print, cut on the lab's prints. T3 = estimates raised most (high bar), T1 = cut most (low bar)."
+    },
+    {
+      "key": "run",
+      "aliases": [
+        "run",
+        "ctx_run"
+      ],
+      "group": "Print scorecard",
+      "meaning": "Run-up into the print, tercile on the lab's prints: T1 = sold into, T3 = ran into."
+    },
+    {
+      "key": "ctx_group",
+      "aliases": [
+        "ctx_group"
+      ],
+      "group": "Print scorecard",
+      "meaning": "software (Packaged Software, Internet Software/Services, IT Services, Data Processing Services) or other (print_scorecard.json `groups`)."
+    },
+    {
+      "key": "ctx_cell",
+      "aliases": [
+        "ctx_cell",
+        "ctx_depth",
+        "ctx_n_window"
+      ],
+      "group": "Print scorecard",
+      "meaning": "The context cell a coming reporter sits in: the most specific study (season x group x bar x run first) holding at least 30 lab prints on 8 react days; ctx_depth = how many steps it fell back (0 = all four axes); ctx_n_window = the season count behind ctx_season."
+    },
+    {
+      "key": "ctx_rx_mean",
+      "aliases": [
+        "ctx_n",
+        "ctx_n_dates",
+        "ctx_rx_mean",
+        "ctx_rx_med",
+        "ctx_rx_hit",
+        "ctx_rx_q10",
+        "ctx_p_dn",
+        "ctx_p_up",
+        "ctx_beat_rx",
+        "ctx_beat_sold",
+        "ctx_miss_rx",
+        "ctx_h7_mean",
+        "ctx_h28_mean",
+        "ctx_t_dates",
+        "ctx_rx_h1",
+        "ctx_rx_h2"
+      ],
+      "group": "Print scorecard",
+      "meaning": "That context cell's reads, same meanings as the scorecard columns without the ctx_ prefix (n prints, react days, reaction mean / median / hit / q10, -10 / +10 pp odds, beats' reaction and share sold, misses' reaction, 7 / 28-day hold, t on react days, halves). Measured on past prints, never a gate, a size or a course."
+    },
+    {
+      "key": "hedge_state",
+      "aliases": [
+        "hedge_state"
+      ],
+      "group": "Swing hedge",
+      "meaning": "Swing-hedge state (recipe swing_hedge.json `states`, one SQL condition on the panel store): base (every row), comeback_leader (led an industry comeback week: industry median week +8%+, month +2% or less, the name in its top third and up 8%+), week_spike (up 15%+ in a week), stretched (RSI 70+ and 15%+ over the 50-day), over_street (through the street target after a 10%+ month), news_gap_up (gap-up of 6%+ with no print within 3 days), high_beta_run (beta 1.5+ after an 8%+ week), ai_spike (AI cluster name up 10%+ in a week), spike_gap_down (gap-down of 3%+ while the week is still up 5%+), print_window (own print in the next 7 days), market_down_week (cap-weighted floor down 2%+ on the week), failed_gap_down (gap-down of 2%+ that closed under its open, no print within 3 days), held_gap_down (gap-down of 2%+ that closed over its open, no print within 3 days), failed_after_run (down 2%+ and under the open while the week is still up 3%+, no print within 3 days), spike_gap_failed (spike_gap_down that closed under its open: the hedge trigger), spike_gap_held (spike_gap_down that closed over its open), ai_down_day (AI cluster name down 7%+ on the day, no print within 3 days)."
+    },
+    {
+      "key": "state_label",
+      "aliases": [
+        "state_label"
+      ],
+      "group": "Swing hedge",
+      "meaning": "The hedge state in words."
+    },
+    {
+      "key": "sessions",
+      "aliases": [
+        "sessions"
+      ],
+      "group": "Swing hedge",
+      "meaning": "Trading sessions the hedge window covers: 1, 5 or 10 (the store's 1 / 7 / 14 calendar-day forward labels)."
+    },
+    {
+      "key": "n_lab_days",
+      "aliases": [
+        "n_lab_days",
+        "state_n_days"
+      ],
+      "group": "Swing hedge",
+      "meaning": "Store days with a labelled forward move in that state (the sample's breadth; under about 40 is thin)."
+    },
+    {
+      "key": "move_mean",
+      "aliases": [
+        "move_mean",
+        "move_med",
+        "move_q10",
+        "move_q90"
+      ],
+      "group": "Swing hedge",
+      "meaning": "Raw move of the stock over the window after the state (percent, clipped at -60 / +120): mean, median, 10th and 90th percentile. A short hedge earns minus this move, less cost_pct."
+    },
+    {
+      "key": "p_down",
+      "aliases": [
+        "p_down"
+      ],
+      "group": "Swing hedge",
+      "meaning": "Share of past rows in the state whose raw move over the window was below 0, percent."
+    },
+    {
+      "key": "hedge_win",
+      "aliases": [
+        "hedge_win",
+        "state_hedge_win"
+      ],
+      "group": "Swing hedge",
+      "meaning": "Share of past rows whose raw move was below minus cost_pct: the hedge beat its CFD cost, percent."
+    },
+    {
+      "key": "p_dn_big",
+      "aliases": [
+        "p_dn_big",
+        "p_up_big"
+      ],
+      "group": "Swing hedge",
+      "meaning": "Odds of a raw move of -5% or worse (p_dn_big) or +5% or better (p_up_big) over the window, percent (big_move_pct)."
+    },
+    {
+      "key": "move_t",
+      "aliases": [
+        "move_t",
+        "state_t",
+        "n_blk"
+      ],
+      "group": "Swing hedge",
+      "meaning": "t of the state's mean raw move across calendar blocks of the window's length (n_blk blocks = the independent pieces). Under about 2 is a lean, not proof."
+    },
+    {
+      "key": "move_h1",
+      "aliases": [
+        "move_h1",
+        "move_h2",
+        "state_h1",
+        "state_h2"
+      ],
+      "group": "Swing hedge",
+      "meaning": "Mean raw move in the first and second half of the store's labelled days: a state whose halves disagree in sign is not stable."
+    },
+    {
+      "key": "cost_pct",
+      "aliases": [
+        "cost_pct"
+      ],
+      "group": "Swing hedge",
+      "meaning": "CFD cost of the window, percent of the notional: round-trip spread plus financing and borrow for the days held (recipe `costs`; set them to the broker's terms)."
+    },
+    {
+      "key": "hedge_ev_pct",
+      "aliases": [
+        "hedge_ev_pct"
+      ],
+      "group": "Swing hedge",
+      "meaning": "Minus move_mean minus cost_pct: what the hedge made per 100 dollars hedged on the state's average past window. Positive = the hedge paid on average."
+    },
+    {
+      "key": "n_live",
+      "aliases": [
+        "n_live"
+      ],
+      "group": "Swing hedge",
+      "meaning": "Names in the state on the newest store day."
+    },
+    {
+      "key": "live_on",
+      "aliases": [
+        "live_on"
+      ],
+      "group": "Swing hedge",
+      "meaning": "Where the state is live for the line: close (at the last store close), pre (only with today's premarket change overlaid), both."
+    },
+    {
+      "key": "ratio",
+      "aliases": [
+        "ratio"
+      ],
+      "group": "Swing hedge",
+      "meaning": "Hedge ratio: the CFD short's notional as a share of the line's value (0.25 / 0.5 / 1.0)."
+    },
+    {
+      "key": "notional_usd",
+      "aliases": [
+        "notional_usd"
+      ],
+      "group": "Swing hedge",
+      "meaning": "CFD short notional, USD = ratio x the line's value."
+    },
+    {
+      "key": "state_move",
+      "aliases": [
+        "state_move",
+        "base_move"
+      ],
+      "group": "Swing hedge",
+      "meaning": "The state's mean raw move over the window (state_move) beside every floor row's (base_move), percent."
+    },
+    {
+      "key": "cfd_cost_usd",
+      "aliases": [
+        "cfd_cost_usd"
+      ],
+      "group": "Swing hedge",
+      "meaning": "The window's CFD cost on the notional, USD."
+    },
+    {
+      "key": "hedge_ev_usd",
+      "aliases": [
+        "hedge_ev_usd"
+      ],
+      "group": "Swing hedge",
+      "meaning": "The ticket at the state's mean: notional x hedge_ev_pct / 100, USD. Measured on past windows, not a forecast."
+    },
+    {
+      "key": "good_usd",
+      "aliases": [
+        "good_usd",
+        "bad_usd"
+      ],
+      "group": "Swing hedge",
+      "meaning": "The ticket at the state's q10 move (good_usd: the stock fell, the hedge paid) and q90 move (bad_usd: the stock rose, the hedge gave up that gain, which the long line makes back), USD after cost."
+    },
+    {
+      "key": "margin_usd",
+      "aliases": [
+        "margin_usd",
+        "margin_pct"
+      ],
+      "group": "Swing hedge",
+      "meaning": "Cash tied up as margin: notional x margin_pct (the instrument's initial margin: ESMA retail 20% on shares and ETF CFDs, 5% on major index CFDs; a micro future's exchange margin; 50% Reg T on short shares). It is collateral, not spent, but it is not free cash for starters."
+    },
+    {
+      "key": "line_q10_usd",
+      "aliases": [
+        "line_q10_usd",
+        "line_q10_hedged_usd"
+      ],
+      "group": "Swing hedge",
+      "meaning": "The line's loss at the state's q10 move without the hedge, and with it (the unhedged share of the loss less the CFD cost), USD."
+    },
+    {
+      "key": "stop_px",
+      "aliases": [
+        "stop_px"
+      ],
+      "group": "Swing hedge",
+      "meaning": "Hedge stop: lift the CFD short on a close above this price (stop_atr x ATR over the mark): the long is running."
+    },
+    {
+      "key": "cover_px",
+      "aliases": [
+        "cover_px",
+        "cover_from"
+      ],
+      "group": "Swing hedge",
+      "meaning": "Hedge cover target: the highest bounce-band price at least 1 ATR under the mark (cover_from band_top / band_low), else cover_atr x ATR under the mark (atr)."
+    },
+    {
+      "key": "states_close",
+      "aliases": [
+        "states_close",
+        "states_pre"
+      ],
+      "group": "Swing hedge",
+      "meaning": "Hedge states live for the line at the last store close (states_close) and with today's premarket change as the gap, compounded into the returns (states_pre); comma list, empty = none."
+    },
+    {
+      "key": "px_now",
+      "aliases": [
+        "px_now"
+      ],
+      "group": "Swing hedge",
+      "meaning": "The line's price the hedge levels use: the premarket price when one is printed, else the last close."
+    },
+    {
+      "key": "spread_bps_roundtrip",
+      "aliases": [
+        "spread_bps_roundtrip",
+        "financing_pct_year",
+        "borrow_pct_year"
+      ],
+      "group": "Swing hedge",
+      "meaning": "CFD cost knobs: round-trip spread in basis points, yearly financing charged on a short, yearly borrow fee (recipe swing_hedge.json `costs`)."
+    },
+    {
+      "key": "r_1w",
+      "aliases": [
+        "r_1w"
+      ],
+      "group": "Swing hedge",
+      "meaning": "Return over the last week (5 sessions), percent."
+    },
+    {
+      "key": "pre_vs_band",
+      "aliases": [
+        "pre_vs_band"
+      ],
+      "group": "Premarket",
+      "meaning": "The premarket price against the bounce band: UNDER_KILL (under bounce_kill), UNDER_BAND (under bounce_low), IN_BAND (bounce_low..bounce_high), ABOVE_BAND; empty = no band. A label beside pre_to_band_high_pct / pre_to_kill_pct."
+    },
+    {
+      "key": "pre_to_band_high_pct",
+      "aliases": [
+        "pre_to_band_high_pct",
+        "pre_to_kill_pct"
+      ],
+      "group": "Premarket",
+      "meaning": "Premarket price against the band top and against the kill, percent."
+    },
+    {
+      "key": "cw_chg",
+      "aliases": [
+        "cw_chg",
+        "med_chg",
+        "pct_up",
+        "mcap_t"
+      ],
+      "group": "Premarket",
+      "meaning": "Region / exchange / industry read on US $2B+ names: cap-weighted change, median change (US = premarket, Europe = live, Asia = closed session), share up, market cap in USD trillions."
+    },
+    {
+      "key": "region",
+      "aliases": [
+        "region",
+        "exchange"
+      ],
+      "group": "Premarket",
+      "meaning": "Region of the listing (US premarket, Europe live, Asia close, Canada) and its exchange code."
+    },
+    {
+      "key": "chg",
+      "aliases": [
+        "chg",
+        "abs_chg"
+      ],
+      "group": "Premarket",
+      "meaning": "The session's change, percent (abs_chg = its size)."
+    },
+    {
+      "key": "sma50",
+      "aliases": [
+        "sma50",
+        "sma200"
+      ],
+      "group": "Premarket",
+      "meaning": "50- and 200-day simple moving average price."
+    },
+    {
+      "key": "NASDAQ",
+      "aliases": [
+        "NASDAQ"
+      ],
+      "group": "Exchanges",
+      "meaning": "Nasdaq (US)."
+    },
+    {
+      "key": "NYSE",
+      "aliases": [
+        "NYSE"
+      ],
+      "group": "Exchanges",
+      "meaning": "New York Stock Exchange (US)."
+    },
+    {
+      "key": "AMEX",
+      "aliases": [
+        "AMEX"
+      ],
+      "group": "Exchanges",
+      "meaning": "NYSE American (US)."
+    },
+    {
+      "key": "TSX",
+      "aliases": [
+        "TSX"
+      ],
+      "group": "Exchanges",
+      "meaning": "Toronto Stock Exchange."
+    },
+    {
+      "key": "LSE",
+      "aliases": [
+        "LSE"
+      ],
+      "group": "Exchanges",
+      "meaning": "London Stock Exchange."
+    },
+    {
+      "key": "XETR",
+      "aliases": [
+        "XETR"
+      ],
+      "group": "Exchanges",
+      "meaning": "Xetra (Germany)."
+    },
+    {
+      "key": "EURONEXT",
+      "aliases": [
+        "EURONEXT"
+      ],
+      "group": "Exchanges",
+      "meaning": "Euronext (Paris, Amsterdam, Brussels, Lisbon, Dublin, Oslo listings)."
+    },
+    {
+      "key": "SIX",
+      "aliases": [
+        "SIX"
+      ],
+      "group": "Exchanges",
+      "meaning": "SIX Swiss Exchange."
+    },
+    {
+      "key": "OMXSTO",
+      "aliases": [
+        "OMXSTO"
+      ],
+      "group": "Exchanges",
+      "meaning": "Nasdaq Stockholm."
+    },
+    {
+      "key": "OMXCOP",
+      "aliases": [
+        "OMXCOP"
+      ],
+      "group": "Exchanges",
+      "meaning": "Nasdaq Copenhagen."
+    },
+    {
+      "key": "OMXHEX",
+      "aliases": [
+        "OMXHEX"
+      ],
+      "group": "Exchanges",
+      "meaning": "Nasdaq Helsinki."
+    },
+    {
+      "key": "BME",
+      "aliases": [
+        "BME"
+      ],
+      "group": "Exchanges",
+      "meaning": "Bolsa de Madrid."
+    },
+    {
+      "key": "MIL",
+      "aliases": [
+        "MIL"
+      ],
+      "group": "Exchanges",
+      "meaning": "Borsa Italiana (Milan)."
+    },
+    {
+      "key": "OSL",
+      "aliases": [
+        "OSL"
+      ],
+      "group": "Exchanges",
+      "meaning": "Oslo Bors."
+    },
+    {
+      "key": "GPW",
+      "aliases": [
+        "GPW"
+      ],
+      "group": "Exchanges",
+      "meaning": "Warsaw Stock Exchange."
+    },
+    {
+      "key": "VIE",
+      "aliases": [
+        "VIE"
+      ],
+      "group": "Exchanges",
+      "meaning": "Vienna Stock Exchange."
+    },
+    {
+      "key": "ATHEX",
+      "aliases": [
+        "ATHEX"
+      ],
+      "group": "Exchanges",
+      "meaning": "Athens Stock Exchange."
+    },
+    {
+      "key": "TSE",
+      "aliases": [
+        "TSE"
+      ],
+      "group": "Exchanges",
+      "meaning": "Tokyo Stock Exchange."
+    },
+    {
+      "key": "KRX",
+      "aliases": [
+        "KRX"
+      ],
+      "group": "Exchanges",
+      "meaning": "Korea Exchange."
+    },
+    {
+      "key": "TWSE",
+      "aliases": [
+        "TWSE"
+      ],
+      "group": "Exchanges",
+      "meaning": "Taiwan Stock Exchange."
+    },
+    {
+      "key": "TPEX",
+      "aliases": [
+        "TPEX"
+      ],
+      "group": "Exchanges",
+      "meaning": "Taipei Exchange (Taiwan OTC)."
+    },
+    {
+      "key": "HKEX",
+      "aliases": [
+        "HKEX"
+      ],
+      "group": "Exchanges",
+      "meaning": "Hong Kong Exchange."
+    },
+    {
+      "key": "SSE",
+      "aliases": [
+        "SSE"
+      ],
+      "group": "Exchanges",
+      "meaning": "Shanghai Stock Exchange."
+    },
+    {
+      "key": "SZSE",
+      "aliases": [
+        "SZSE"
+      ],
+      "group": "Exchanges",
+      "meaning": "Shenzhen Stock Exchange."
+    },
+    {
+      "key": "ASX",
+      "aliases": [
+        "ASX"
+      ],
+      "group": "Exchanges",
+      "meaning": "Australian Securities Exchange."
+    },
+    {
+      "key": "NSE",
+      "aliases": [
+        "NSE"
+      ],
+      "group": "Exchanges",
+      "meaning": "National Stock Exchange of India."
+    },
+    {
+      "key": "BSE",
+      "aliases": [
+        "BSE"
+      ],
+      "group": "Exchanges",
+      "meaning": "BSE (Bombay Stock Exchange)."
+    },
+    {
+      "key": "SGX",
+      "aliases": [
+        "SGX"
+      ],
+      "group": "Exchanges",
+      "meaning": "Singapore Exchange."
+    },
+    {
+      "key": "IDX",
+      "aliases": [
+        "IDX"
+      ],
+      "group": "Exchanges",
+      "meaning": "Indonesia Stock Exchange."
+    },
+    {
+      "key": "SET",
+      "aliases": [
+        "SET"
+      ],
+      "group": "Exchanges",
+      "meaning": "Stock Exchange of Thailand."
+    },
+    {
+      "key": "MYX",
+      "aliases": [
+        "MYX"
+      ],
+      "group": "Exchanges",
+      "meaning": "Bursa Malaysia."
+    },
+    {
+      "key": "NZX",
+      "aliases": [
+        "NZX"
+      ],
+      "group": "Exchanges",
+      "meaning": "New Zealand Exchange."
+    },
+    {
+      "key": "hedge_status",
+      "aliases": [
+        "hedge_status"
+      ],
+      "group": "Hedge",
+      "meaning": "Hedge trigger state of a line (hedge engine): LIVE / ARMED / NONE for a held line, CALC for a named id. Rules in config/generic_utils/hedge_engine.json `triggers`."
+    },
+    {
+      "key": "LIVE",
+      "aliases": [
+        "LIVE"
+      ],
+      "group": "Hedge",
+      "meaning": "hedge_status value: a held line with a live trigger at the last store close: a swing state live on it whose day-weighted record beat the hedge cost in both halves of the store, its own print inside the hedge window, or event risk WARN_STRONG. Only LIVE gets call RECOMMENDED."
+    },
+    {
+      "key": "ARMED",
+      "aliases": [
+        "ARMED"
+      ],
+      "group": "Hedge",
+      "meaning": "hedge_status value: a trigger state is live only with today's premarket change overlaid. The state's record starts at a close, so it is armed until the cash close confirms it."
+    },
+    {
+      "key": "NONE",
+      "aliases": [
+        "NONE"
+      ],
+      "group": "Hedge",
+      "meaning": "hedge_status value: no trigger on the held line (the sheet still shows the hedge it would take, call COULD). plan_action value: no trade trigger, no live or armable insurance rule (or the line is off the store's US floor): a hedge is by hand from the COULD row."
+    },
+    {
+      "key": "CALC",
+      "aliases": [
+        "CALC"
+      ],
+      "group": "Hedge",
+      "meaning": "hedge_status / call value: a named id that is not held (tv_scan_cli.py hedge --ids / hedge-calc): sizing only, no recommendation."
+    },
+    {
+      "key": "call",
+      "aliases": [
+        "call"
+      ],
+      "group": "Hedge",
+      "meaning": "What the hedge sheet says about the row: RECOMMENDED (held and LIVE), COULD (held, no live trigger: how the hedge would look), CALC (not held). A recommendation is a candidate for the Daily's one budget, never a second budget."
+    },
+    {
+      "key": "RECOMMENDED",
+      "aliases": [
+        "RECOMMENDED"
+      ],
+      "group": "Hedge",
+      "meaning": "call value: a held LIVE line; the row is the default hedge (instrument, horizon, coverage) for it."
+    },
+    {
+      "key": "COULD",
+      "aliases": [
+        "COULD"
+      ],
+      "group": "Hedge",
+      "meaning": "call value: a held line without a live trigger; the row shows the hedge it would take, for a hand decision."
+    },
+    {
+      "key": "trigger",
+      "aliases": [
+        "trigger"
+      ],
+      "group": "Hedge",
+      "meaning": "Why the line is LIVE: the swing state(s), the print in N days, the event level; 'armed: ...' for premarket-only states."
+    },
+    {
+      "key": "pick_why",
+      "aliases": [
+        "pick_why"
+      ],
+      "group": "Hedge",
+      "meaning": "Why this instrument is the sheet's row: a stock trigger or an off-store line takes the share CFD; otherwise the proxy that explains most of the line's daily moves (in-sample R^2), falling back to the share CFD when it explains under min_cross_he, when its minimum lot is above the hedge, or when it did not cut the line's q05 on the store."
+    },
+    {
+      "key": "instrument",
+      "aliases": [
+        "instrument"
+      ],
+      "group": "Hedge",
+      "meaning": "Hedge instrument key BROKER:NAME from config/generic_utils/hedge_engine.json: XTB:US500 / XTB:US100 (index CFDs), XTB:SMH.US / XTB:SOXX.US (semis ETF CFDs), XTB:SAME / IBKR:SAME (share CFD on the line itself), IBKR:IBUS500 / IBKR:IBUST100 (index CFDs), IBKR:MES / IBKR:MNQ (micro futures), IBKR:SHORT_SMH / IBKR:SHORT_SOXX (short ETF shares), IBKR:PUT_* (puts, 3% out of the money, expiring at the horizon)."
+    },
+    {
+      "key": "broker",
+      "aliases": [
+        "broker"
+      ],
+      "group": "Hedge",
+      "meaning": "Where the hedge is placed: XTB or IBKR. The sheet uses the terms file's default_broker (or symbols.<id>.broker); the ladder shows both."
+    },
+    {
+      "key": "XTB",
+      "aliases": [
+        "XTB"
+      ],
+      "group": "Hedge",
+      "meaning": "broker value: XTB (xStation): CFDs on indices, ETFs and shares; ESMA retail margins (5% major indices, 20% shares and ETFs), close-out at a 50% margin level."
+    },
+    {
+      "key": "IBKR",
+      "aliases": [
+        "IBKR"
+      ],
+      "group": "Hedge",
+      "meaning": "broker value: Interactive Brokers: CFDs, micro futures, short shares (Reg T margin) and listed puts."
+    },
+    {
+      "key": "inst_kind",
+      "aliases": [
+        "inst_kind"
+      ],
+      "group": "Hedge",
+      "meaning": "Instrument type: cfd_index (index CFD; lots), cfd_etf (ETF CFD; shares), cfd_share (CFD on the line itself; shares), future (micro future; contracts), short_shares (short ETF shares; shares), put (listed put; contracts of 100 shares)."
+    },
+    {
+      "key": "proxy",
+      "aliases": [
+        "proxy"
+      ],
+      "group": "Hedge",
+      "meaning": "The series a hedge is measured against: SPX (the store's cap-weighted US $2B+ floor, for S&P 500 instruments), NDX (100 largest Nasdaq non-finance names), SMH (25 largest chip and chip-equipment names, weight cap 20%), SOXX (30 largest, cap 8%), SAME (the line itself)."
+    },
+    {
+      "key": "SPX",
+      "aliases": [
+        "SPX"
+      ],
+      "group": "Hedge",
+      "meaning": "proxy value: the store's cap-weighted US $2B+ floor standing in for the S&P 500 (tracked against SPY: track_scale)."
+    },
+    {
+      "key": "NDX",
+      "aliases": [
+        "NDX"
+      ],
+      "group": "Hedge",
+      "meaning": "proxy value: the 100 largest Nasdaq non-finance names in the store, cap-weighted (tracked against QQQ)."
+    },
+    {
+      "key": "SMH",
+      "aliases": [
+        "SMH"
+      ],
+      "group": "Hedge",
+      "meaning": "proxy value: the 25 largest US-listed chip and chip-equipment names in the store, single weight capped at 20% (tracked against the SMH ETF)."
+    },
+    {
+      "key": "SOXX",
+      "aliases": [
+        "SOXX"
+      ],
+      "group": "Hedge",
+      "meaning": "proxy value: the 30 largest US-listed chip and chip-equipment names, single weight capped at 8% (tracked against the SOXX ETF)."
+    },
+    {
+      "key": "SAME",
+      "aliases": [
+        "SAME"
+      ],
+      "group": "Hedge",
+      "meaning": "proxy value: the line itself (a share CFD or a put on the line): hedge ratio exactly 1, no basis risk."
+    },
+    {
+      "key": "h_sessions",
+      "aliases": [
+        "h_sessions"
+      ],
+      "group": "Hedge",
+      "meaning": "Hedge window in trading sessions (1 / 5 / 10); costs accrue calendar_days_per_session nights per session."
+    },
+    {
+      "key": "coverage",
+      "aliases": [
+        "coverage"
+      ],
+      "group": "Hedge",
+      "meaning": "Share of the line's exposure the hedge offsets: notional = coverage x hedge_ratio x line value (0.5 = half)."
+    },
+    {
+      "key": "hedge_ratio",
+      "aliases": [
+        "hedge_ratio",
+        "hedge_ratio_se"
+      ],
+      "group": "Hedge",
+      "meaning": "Hedge ratio in instrument terms: dollars of instrument per dollar of line to offset its move one for one (1 for a same-name hedge). The store's OLS slope on independent windows shrunk toward the prior, divided by the instrument's track_scale. hedge_ratio_se = its standard error (the ratio's and the tracking's, in quadrature)."
+    },
+    {
+      "key": "notional_lo_usd",
+      "aliases": [
+        "notional_lo_usd",
+        "notional_hi_usd"
+      ],
+      "group": "Hedge",
+      "meaning": "Hedge notional at hedge_ratio -/+ one SE: the size range the ratio's error allows."
+    },
+    {
+      "key": "units",
+      "aliases": [
+        "units",
+        "unit_label"
+      ],
+      "group": "Hedge",
+      "meaning": "Units to type at the broker on the instrument's lot step: lots (index CFDs), contracts (futures, puts of 100 shares), shares (share / ETF CFDs, short shares); 0 = under the minimum lot."
+    },
+    {
+      "key": "inst_px",
+      "aliases": [
+        "inst_px"
+      ],
+      "group": "Hedge",
+      "meaning": "Instrument price used for the units: the ETF scan close (index levels = ETF close x price_mult), the line's close for a same-name hedge, or your price in hedge_terms.json."
+    },
+    {
+      "key": "hedged_notional_usd",
+      "aliases": [
+        "hedged_notional_usd"
+      ],
+      "group": "Hedge",
+      "meaning": "Notional actually hedged after rounding to the lot step, USD; the record (q05_hedged_usd, protect_usd) is read at this size."
+    },
+    {
+      "key": "min_notional_usd",
+      "aliases": [
+        "min_notional_usd"
+      ],
+      "group": "Hedge",
+      "meaning": "The smallest hedge the instrument allows: its minimum lot x unit value, USD."
+    },
+    {
+      "key": "lot_flag",
+      "aliases": [
+        "lot_flag"
+      ],
+      "group": "Hedge",
+      "meaning": "Empty when the hedge can be placed. BELOW_MIN_LOT = the target is under the minimum lot (units 0; see min_notional_usd). NO_PRICE = no instrument price in the ETF scan."
+    },
+    {
+      "key": "BELOW_MIN_LOT",
+      "aliases": [
+        "BELOW_MIN_LOT"
+      ],
+      "group": "Hedge",
+      "meaning": "lot_flag value: the hedge is smaller than the instrument's minimum lot, so it cannot be placed at this size."
+    },
+    {
+      "key": "NO_PRICE",
+      "aliases": [
+        "NO_PRICE"
+      ],
+      "group": "Hedge",
+      "meaning": "lot_flag value: no price for the instrument (ETF missing from the scan): fill instruments.<key>.price in hedge_terms.json."
+    },
+    {
+      "key": "hedge_per_1pct_usd",
+      "aliases": [
+        "hedge_per_1pct_usd"
+      ],
+      "group": "Hedge",
+      "meaning": "What the hedge makes per 1% fall in the instrument, USD (hedged notional / 100)."
+    },
+    {
+      "key": "line_per_1pct_usd",
+      "aliases": [
+        "line_per_1pct_usd"
+      ],
+      "group": "Hedge",
+      "meaning": "What the line loses on that same 1% fall in the instrument (hedge_ratio x line value / 100). hedge / line = the share actually covered."
+    },
+    {
+      "key": "time_stop_sessions",
+      "aliases": [
+        "time_stop_sessions"
+      ],
+      "group": "Hedge",
+      "meaning": "Time stop: the hedge comes off after this many sessions if neither the stop nor the cover printed."
+    },
+    {
+      "key": "hedge_cost_usd",
+      "aliases": [
+        "hedge_cost_usd"
+      ],
+      "group": "Hedge",
+      "meaning": "Cost of the hedge over the window, USD (+ = cost): round-trip spread, commissions, carry (swap / financing / borrow; a futures-priced short earns the basis roll, so it can be negative) and dividends owed on a short across an ex-date. For a put: premium + its bid-ask share + commissions."
+    },
+    {
+      "key": "cash_min_usd",
+      "aliases": [
+        "cash_min_usd",
+        "cash_comfort_usd"
+      ],
+      "group": "Hedge",
+      "meaning": "Cash the hedge needs at its broker: initial margin plus the adverse move (adverse_pct), so that equity still covers the margin at the broker's close-out level (cash_min_usd: 50% on ESMA retail CFDs) or at 100% (cash_comfort_usd: no margin call). For a put, the premium paid."
+    },
+    {
+      "key": "adverse_pct",
+      "aliases": [
+        "adverse_pct"
+      ],
+      "group": "Hedge",
+      "meaning": "The move against the short the cash carries: the smaller of the store's q99 rise over the window (and z x sd x sqrt(H)) and the stop distance plus a q99 gap through it."
+    },
+    {
+      "key": "fit",
+      "aliases": [
+        "fit",
+        "fit_all_cash",
+        "cash_avail_usd",
+        "cash_basis"
+      ],
+      "group": "Hedge",
+      "meaning": "Cash fit: FITS = cash_comfort_usd is covered, TIGHT = only cash_min_usd is, NO_FIT = neither. fit is against brokers.<B>.cash_usd in hedge_terms.json when set, else the pack's cash above the cash floor (cash_avail_usd, can be negative); fit_all_cash ignores the floor."
+    },
+    {
+      "key": "FITS",
+      "aliases": [
+        "FITS"
+      ],
+      "group": "Hedge",
+      "meaning": "fit value: the cash covers the hedge at a 100% margin level after the adverse move."
+    },
+    {
+      "key": "TIGHT",
+      "aliases": [
+        "TIGHT"
+      ],
+      "group": "Hedge",
+      "meaning": "fit value: the cash covers the close-out level but not a margin call after the adverse move."
+    },
+    {
+      "key": "NO_FIT",
+      "aliases": [
+        "NO_FIT"
+      ],
+      "group": "Hedge",
+      "meaning": "fit value: the cash does not cover the hedge at the close-out level after the adverse move."
+    },
+    {
+      "key": "q05_line_usd",
+      "aliases": [
+        "q05_line_usd",
+        "q05_hedged_usd",
+        "q05_hedged_lo_usd",
+        "q05_hedged_hi_usd"
+      ],
+      "group": "Hedge",
+      "meaning": "The line's 5th-percentile move over the window on the store's windows, USD: unhedged (q05_line_usd) and with the hedge at the placed size after costs (q05_hedged_usd); _lo / _hi = the 90% moving-block bootstrap band of the hedged value."
+    },
+    {
+      "key": "protect_usd",
+      "aliases": [
+        "protect_usd",
+        "protect_lo_usd",
+        "protect_hi_usd"
+      ],
+      "group": "Hedge",
+      "meaning": "Protection: q05_hedged_usd - q05_line_usd (+ = the bad case got smaller), with its 90% bootstrap band. A band that crosses 0 = no measured protection."
+    },
+    {
+      "key": "giveup_usd",
+      "aliases": [
+        "giveup_usd"
+      ],
+      "group": "Hedge",
+      "meaning": "What carrying the hedge cost on average over the store's windows (mean unhedged - mean hedged, costs included). The store is mostly a rising market, so it is large: the price of insurance in this regime."
+    },
+    {
+      "key": "protect_per_cost",
+      "aliases": [
+        "protect_per_cost"
+      ],
+      "group": "Hedge",
+      "meaning": "protect_usd / max(giveup_usd, hedge_cost_usd): protection per dollar given up. One order inside a line's ladder; never summed with another read."
+    },
+    {
+      "key": "he",
+      "aliases": [
+        "he",
+        "he_oos"
+      ],
+      "group": "Hedge",
+      "meaning": "Hedge effectiveness: the share of the line's variance the hedge removes. he = R^2 of the line on the proxy over the window (in sample); he_oos = the first half's ratio applied to the second half (out of sample; can be negative). 1 for a same-name hedge."
+    },
+    {
+      "key": "hedge_evidence",
+      "aliases": [
+        "hedge_evidence"
+      ],
+      "group": "Hedge",
+      "meaning": "Label on the record: MEASURED (n_indep >= evidence.min_windows, protect_lo_usd > 0, and for a cross-hedge he_oos >= he_oos_min), DIRECTION (a point estimate only), UNMEASURED (no store windows: prior or ATR fallback). Never a gate or a size."
+    },
+    {
+      "key": "DIRECTION",
+      "aliases": [
+        "DIRECTION"
+      ],
+      "group": "Hedge",
+      "meaning": "hedge_evidence value: the point estimate only (band crosses 0, too few windows, or the out-of-sample HE did not hold). path_evidence value: the net block mean after the default broker's cost is above 0 but its t or a half falls short of MEASURED."
+    },
+    {
+      "key": "UNMEASURED",
+      "aliases": [
+        "UNMEASURED"
+      ],
+      "group": "Hedge",
+      "meaning": "hedge_evidence value: the line has no store series (off the US floor): ratio from the prior, tail from the ATR."
+    },
+    {
+      "key": "c_tail",
+      "aliases": [
+        "c_tail"
+      ],
+      "group": "Hedge",
+      "meaning": "The smallest coverage (grid 0.05) whose hedged q05 after costs meets the tail target: -5% of the line (recipe line_tail_target_pct), or -4% of NAV for the Book (book_tail_target_nav_pct). Empty = not reached even at full coverage."
+    },
+    {
+      "key": "c_event",
+      "aliases": [
+        "c_event",
+        "print_q10_pct"
+      ],
+      "group": "Hedge",
+      "meaning": "A print inside the window: the coverage that keeps the remaining line's set-up q10 reaction (week_plays setup_rx_q10, print_q10_pct) within the tail target. A stop does not protect through the gap."
+    },
+    {
+      "key": "state_blk_move",
+      "aliases": [
+        "state_blk_move",
+        "state_hedge_ev_pct",
+        "state_halves"
+      ],
+      "group": "Hedge",
+      "meaning": "The trigger state's record at the default horizon on day-weighted means (each day counts once): its mean move, the hedge's EV after cost (state_hedge_ev_pct = -mean - cost), and the two halves of the store."
+    },
+    {
+      "key": "premarket",
+      "aliases": [
+        "premarket"
+      ],
+      "group": "Hedge",
+      "meaning": "true = the instrument trades before the US cash open (index CFDs, futures, IBKR extended hours), so a premarket hedge is possible; false = cash session only."
+    },
+    {
+      "key": "spec_check",
+      "aliases": [
+        "spec_check",
+        "terms_from"
+      ],
+      "group": "Hedge",
+      "meaning": "Where the instrument's terms come from: page (read from the broker's public page, dated in source), yours (config/generic_utils/hedge_terms.json), estimate (the recipe's comfort estimate). terms_from lists the fields you set."
+    },
+    {
+      "key": "hedge_set",
+      "aliases": [
+        "hedge_set"
+      ],
+      "group": "Hedge",
+      "meaning": "The group read as one line in the Book table: BOOK (every held line with a store series) or LIVE_SET (the LIVE lines: one cross-hedge for their common part instead of a share CFD each)."
+    },
+    {
+      "key": "BOOK",
+      "aliases": [
+        "BOOK"
+      ],
+      "group": "Hedge",
+      "meaning": "hedge_set value: the whole Book (lines with a store series) as one value-weighted line."
+    },
+    {
+      "key": "LIVE_SET",
+      "aliases": [
+        "LIVE_SET"
+      ],
+      "group": "Hedge",
+      "meaning": "hedge_set value: the LIVE lines as one value-weighted line."
+    },
+    {
+      "key": "q05_line_nav_pct",
+      "aliases": [
+        "q05_line_nav_pct",
+        "q05_hedged_nav_pct",
+        "protect_nav_pct",
+        "giveup_nav_pct"
+      ],
+      "group": "Hedge",
+      "meaning": "The set's q05, hedged q05, protection and give-up as % of NAV."
+    },
+    {
+      "key": "members",
+      "aliases": [
+        "members"
+      ],
+      "group": "Hedge",
+      "meaning": "Lines in the set (EXCHANGE:TICKER)."
+    },
+    {
+      "key": "track_scale",
+      "aliases": [
+        "track_scale",
+        "track_scale_se",
+        "track_beta",
+        "track_se",
+        "track_corr",
+        "track_n"
+      ],
+      "group": "Hedge",
+      "meaning": "Tracking of the traded ETF on its store proxy over 5-file windows (track_n of them; windows across an ETF split dropped): slope (track_beta, SE track_se), correlation, and the slope shrunk toward 1 (track_scale, SE): the instrument moves track_scale x the proxy, so hedge_ratio = proxy ratio / track_scale."
+    },
+    {
+      "key": "premium_pct",
+      "aliases": [
+        "premium_pct",
+        "iv_pct",
+        "iv_src",
+        "strike_px"
+      ],
+      "group": "Hedge",
+      "meaning": "Put estimate: premium as % of the notional from Black-Scholes at iv_pct (realised volatility x iv_over_rv, the print knob when a print falls in the window, a floor; or yours), strike_px = otm_pct under the price. Not a quote: real puts carry skew."
+    },
+    {
+      "key": "ratio_src",
+      "aliases": [
+        "ratio_src"
+      ],
+      "group": "Hedge",
+      "meaning": "Where the ratio came from: store (OLS on the store's windows, shrunk), line_proxy (a tracker of the proxy's ETF, fixed in the recipe), prior (off the store: TradingView's beta only), same_name."
+    },
+    {
+      "key": "beta_ols",
+      "aliases": [
+        "beta_ols",
+        "se_ols"
+      ],
+      "group": "Hedge",
+      "meaning": "OLS slope of the line's window returns on the proxy's over non-overlapping windows (n_indep of them) and its standard error."
+    },
+    {
+      "key": "prior",
+      "aliases": [
+        "prior",
+        "prior_se"
+      ],
+      "group": "Hedge",
+      "meaning": "The ratio's prior: TradingView's 1-year beta (to the S&P) divided by the proxy ETF's own beta; prior_se its assumed SE (recipe)."
+    },
+    {
+      "key": "beta_s",
+      "aliases": [
+        "beta_s",
+        "se_s",
+        "w_data"
+      ],
+      "group": "Hedge",
+      "meaning": "Shrunk ratio to the proxy: w_data x beta_ols + (1 - w_data) x prior, w_data = prior_se^2 / (prior_se^2 + se_ols^2); se_s = the combined SE."
+    },
+    {
+      "key": "beta_first",
+      "aliases": [
+        "beta_first",
+        "n_oos"
+      ],
+      "group": "Hedge",
+      "meaning": "The slope fit on the first half of the windows (applied to the second half's n_oos windows for he_oos)."
+    },
+    {
+      "key": "proxy_label",
+      "aliases": [
+        "proxy_label",
+        "proxy_source",
+        "n_members",
+        "daily_sd_pct",
+        "gap_q99_pct"
+      ],
+      "group": "Hedge",
+      "meaning": "The proxy: what it is, how it is built (market_cap = the floor; replica = members by SQL, weights capped), its members, daily sd of its steps and q99 overnight gap, %."
+    },
+    {
+      "key": "etf",
+      "aliases": [
+        "etf",
+        "etf_close",
+        "etf_atrp",
+        "etf_beta",
+        "etf_at",
+        "etf_splits"
+      ],
+      "group": "Hedge",
+      "meaning": "The ETF a proxy is tracked against and its newest ETF-scan read: close, ATR %, 1-year beta, scan time; etf_splits = dates its close jumped like a split (those windows are dropped)."
+    },
+    {
+      "key": "inst_label",
+      "aliases": [
+        "inst_label",
+        "multiplier",
+        "lot_step",
+        "min_lot",
+        "closeout_level_pct",
+        "carry",
+        "carry_short_pct_year",
+        "div_yield_pct",
+        "dividends",
+        "spread_pct_roundtrip",
+        "commission_usd_per_unit_side",
+        "commission_pct_side",
+        "hours",
+        "estimate_note"
+      ],
+      "group": "Hedge",
+      "meaning": "Instrument terms: USD per point per unit, lot step and minimum, close-out margin level, carry model and the short's carry per year (+ = credited), dividend yield and how dividends hit a short, round-trip spread, commissions, trading hours, and the estimate note."
+    },
+    {
+      "key": "states_armed",
+      "aliases": [
+        "states_armed"
+      ],
+      "group": "Hedge",
+      "meaning": "Swing states live only with today's premarket overlay (armed until the close confirms; the record starts at a close)."
+    },
+    {
+      "key": "scope",
+      "aliases": [
+        "scope"
+      ],
+      "group": "Hedge",
+      "meaning": "Swing state scope: stock (the line's own give-back: share CFD), cluster / market (shared move: a cross-hedge), print (the print window)."
+    },
+    {
+      "key": "move_blk_mean",
+      "aliases": [
+        "move_blk_mean",
+        "move_blk_h1",
+        "move_blk_h2",
+        "hedge_ev_blk_pct"
+      ],
+      "group": "Hedge",
+      "meaning": "Swing state record with each day weighted once: the mean of calendar-block means (the number move_t is about), its two halves, and the hedge EV on that basis (-move_blk_mean - cost_pct). Differs from move_mean when a few busy days dominate."
+    },
+    {
+      "key": "plan_action",
+      "aliases": [
+        "plan_action"
+      ],
+      "group": "Hedge",
+      "meaning": "Hedge plan label per held line from fixed rules, not a course: HEDGE, INSURE, ARM, HOLD_HEDGE, TAKE, LIFT, ROLL, NONE. Precedence: an open hedge's own status, then a trade trigger, then a live insurance rule, then an armable one. plan_text says it in one sentence with the size and levels."
+    },
+    {
+      "key": "plan_text",
+      "aliases": [
+        "plan_text"
+      ],
+      "group": "Hedge",
+      "meaning": "plan_action in one sentence: the rule and its record in the line's scope (trade: net per hedge, t, halves; insurance: drawdown cut against return given up, on the line itself in dollars at today's size), the order (units, instrument, notional, cost, the other broker's cost) and the levels; for an open hedge, the event and the date it happened."
+    },
+    {
+      "key": "HEDGE",
+      "aliases": [
+        "HEDGE"
+      ],
+      "group": "Hedge",
+      "meaning": "plan_action value: a trade trigger is live on a held line (the sheet's RECOMMENDED row: a measured swing state, a path rule MEASURED as a trade, the print inside the window, or WARN_STRONG). The order is the sheet's instrument and size."
+    },
+    {
+      "key": "INSURE",
+      "aliases": [
+        "INSURE"
+      ],
+      "group": "Hedge",
+      "meaning": "plan_action value: no trade edge, but a rule whose overlay cut its scope's drawdown (insure_read FREE, or COSTS with dd_per_ret at or over path.insure.min_dd_per_ret) is live: optional insurance, sized as the same-name share CFD at the default coverage. Its price is the return given up (d_ret_pp)."
+    },
+    {
+      "key": "ARM",
+      "aliases": [
+        "ARM"
+      ],
+      "group": "Hedge",
+      "meaning": "plan_action value: no hedge now; arm_px is the close under today's that turns on the best insurance rule (an alert level, not an order)."
+    },
+    {
+      "key": "HOLD_HEDGE",
+      "aliases": [
+        "HOLD_HEDGE"
+      ],
+      "group": "Hedge",
+      "meaning": "plan_action value: an open hedge is inside its stop, cover and time stop: keep it."
+    },
+    {
+      "key": "TAKE",
+      "aliases": [
+        "TAKE"
+      ],
+      "group": "Hedge",
+      "meaning": "plan_action value: an open hedge's cover was hit (a close at or under cover_px since the entry): lift it and bank the result."
+    },
+    {
+      "key": "LIFT",
+      "aliases": [
+        "LIFT"
+      ],
+      "group": "Hedge",
+      "meaning": "plan_action value: an open hedge hit its stop, ran out its time stop with no rule live, or the line left the Book: lift it."
+    },
+    {
+      "key": "ROLL",
+      "aliases": [
+        "ROLL"
+      ],
+      "group": "Hedge",
+      "meaning": "plan_action value: an open hedge ran out its time stop while a rule is still live: lift and reopen at the close (one more spread)."
+    },
+    {
+      "key": "plan_instrument",
+      "aliases": [
+        "plan_instrument",
+        "plan_units",
+        "plan_unit_label",
+        "plan_inst_px",
+        "plan_notional_usd",
+        "plan_stop_px",
+        "plan_cover_px",
+        "plan_sessions",
+        "plan_cost_usd"
+      ],
+      "group": "Hedge",
+      "meaning": "The order the plan names: instrument, units (in plan_unit_label), the instrument's price, the notional, stop / cover / time stop (sessions) and the round-trip cost. HEDGE: the sheet's pick; INSURE / ARM: the same-name share CFD at the line's broker; an open hedge: the one on."
+    },
+    {
+      "key": "plan_alt_instrument",
+      "aliases": [
+        "plan_alt_instrument",
+        "plan_alt_cost_usd"
+      ],
+      "group": "Hedge",
+      "meaning": "The same hedge at the other broker and its round-trip cost (same-name share CFDs: XTB's 0.30% markup read per side against IBKR's commission)."
+    },
+    {
+      "key": "arm_px",
+      "aliases": [
+        "arm_px",
+        "arm_rule",
+        "arm_side"
+      ],
+      "group": "Hedge",
+      "meaning": "arm_px: the close under today's that would turn on arm_rule, the best insurance rule not live now (the rule's recipe arm.px, e.g. the lower of the 20- and 50-day averages for trend_down; arm_side below). An alert level."
+    },
+    {
+      "key": "be_px",
+      "aliases": [
+        "be_px",
+        "be_net_px",
+        "hedge_realized_usd"
+      ],
+      "group": "Hedge",
+      "meaning": "be_px = the line's cost per share; hedge_realized_usd = the P&L of its lifted hedges (hedge_positions.json closed); be_net_px = (cost - that P&L) / shares: the break-even after banked hedges. An economic read, not a tax basis (CFD results are taxed apart in most places)."
+    },
+    {
+      "key": "open_units",
+      "aliases": [
+        "open_units",
+        "open_pnl_usd"
+      ],
+      "group": "Hedge",
+      "meaning": "The line's open hedges: units on and their P&L at the mark (sum over its open rows)."
+    },
+    {
+      "key": "open_status",
+      "aliases": [
+        "open_status"
+      ],
+      "group": "Hedge",
+      "meaning": "Close-based status of an open hedge: OPEN, STOP_HIT, COVER_HIT, TIME_UP, LINE_SOLD, NO_MARK, MANUAL (precedence: a sold line, a put, no price, then the first level event on the closes since the entry)."
+    },
+    {
+      "key": "STOP_HIT",
+      "aliases": [
+        "STOP_HIT"
+      ],
+      "group": "Hedge",
+      "meaning": "open_status value: a close after the entry at or over stop_px (hit_date): the line went the other way; lift."
+    },
+    {
+      "key": "COVER_HIT",
+      "aliases": [
+        "COVER_HIT"
+      ],
+      "group": "Hedge",
+      "meaning": "open_status value: a close after the entry at or under cover_px (hit_date): the fall is there to bank."
+    },
+    {
+      "key": "TIME_UP",
+      "aliases": [
+        "TIME_UP"
+      ],
+      "group": "Hedge",
+      "meaning": "open_status value: the close that ends time_stop_sessions after the entry has printed."
+    },
+    {
+      "key": "LINE_SOLD",
+      "aliases": [
+        "LINE_SOLD"
+      ],
+      "group": "Hedge",
+      "meaning": "open_status value: the line the hedge protects is no longer in the Book."
+    },
+    {
+      "key": "NO_MARK",
+      "aliases": [
+        "NO_MARK"
+      ],
+      "group": "Hedge",
+      "meaning": "open_status value: no close for the instrument since the entry (store or ETF scan)."
+    },
+    {
+      "key": "MANUAL",
+      "aliases": [
+        "MANUAL"
+      ],
+      "group": "Hedge",
+      "meaning": "open_status value: a put: not marked; record its sale with hedge-close --pnl."
+    },
+    {
+      "key": "hedge_id",
+      "aliases": [
+        "hedge_id",
+        "hedge_kind"
+      ],
+      "group": "Hedge",
+      "meaning": "hedge_id: the row id in config/generic_utils/hedge_positions.json (EXCHANGE:TICKER-YYYYMMDD-n); hedge_kind: short (a sold CFD, future or share) or put (a bought put)."
+    },
+    {
+      "key": "hedge_entry_px",
+      "aliases": [
+        "hedge_entry_px",
+        "hedge_exit_px",
+        "entry_date",
+        "exit_date"
+      ],
+      "group": "Hedge",
+      "meaning": "A hedge's fill and exit price in the instrument's own quote (a CFD in its own units) and the days. On the store (path_episodes): the start and exit closes."
+    },
+    {
+      "key": "mark_px",
+      "aliases": [
+        "mark_px",
+        "mark_date",
+        "mark_source"
+      ],
+      "group": "Hedge",
+      "meaning": "An open hedge's mark: the instrument's last close after the entry (same-name: the line's store close; index / ETF: the entry price moved by its ETF since the entry day, so a CFD quoted in its own units follows the ETF), on mark_date; mark_source says which."
+    },
+    {
+      "key": "inst_move_pct",
+      "aliases": [
+        "inst_move_pct"
+      ],
+      "group": "Hedge",
+      "meaning": "The hedge instrument's move from the entry to the mark, percent (a short gains when it is negative)."
+    },
+    {
+      "key": "hedge_pnl_usd",
+      "aliases": [
+        "hedge_pnl_usd"
+      ],
+      "group": "Hedge",
+      "meaning": "A hedge's price result in USD: (entry - mark or exit) x units x multiplier, before spread and swap; a same-name hedge on a non-USD line through the line's FX."
+    },
+    {
+      "key": "to_stop_pct",
+      "aliases": [
+        "to_stop_pct",
+        "to_cover_pct"
+      ],
+      "group": "Hedge",
+      "meaning": "Distance from an open hedge's mark to its stop / cover, percent of the mark."
+    },
+    {
+      "key": "sessions_held",
+      "aliases": [
+        "sessions_held",
+        "sessions_left"
+      ],
+      "group": "Hedge",
+      "meaning": "Store sessions closed since the entry (a past hedge: to its exit) / left to the time stop (0 = due)."
+    },
+    {
+      "key": "hit_date",
+      "aliases": [
+        "hit_date",
+        "hit_px",
+        "pnl_at_hit_usd"
+      ],
+      "group": "Hedge",
+      "meaning": "The first close after the entry that hit the stop or the cover or ran out the time stop, its price and the hedge's P&L then: what a close-based exit would have booked."
+    },
+    {
+      "key": "exit_reason",
+      "aliases": [
+        "exit_reason"
+      ],
+      "group": "Hedge",
+      "meaning": "Why a hedge was lifted: stop (a close through the stop), cover (through the cover), off (the rule's exit_when turned true), time (the time stop), hand / roll (lifted by hand, recorded with hedge-close)."
+    },
+    {
+      "key": "rule",
+      "aliases": [
+        "rule",
+        "rule_label",
+        "rule_family",
+        "rule_where",
+        "exit_when"
+      ],
+      "group": "Hedge",
+      "meaning": "A hedge rule (hedge_engine.json path.rules; state_<key> = a swing state read as a rule): label, family (baseline, trend, drop, risk, market, swing state), the SQL condition that opens a same-name short at the close, and exit_when (what lifts it besides the stop, the cover and the time stop)."
+    },
+    {
+      "key": "rec_scope",
+      "aliases": [
+        "rec_scope",
+        "scope_label",
+        "scope_names"
+      ],
+      "group": "Hedge",
+      "meaning": "The names a rule's record is read over: industry (a held line's TradingView industry), cluster (the AI cluster), floor (every US floor name); scope_names = names in it."
+    },
+    {
+      "key": "n_hedges",
+      "aliases": [
+        "n_hedges",
+        "names_hedged",
+        "start_days",
+        "first_hedge",
+        "last_hedge"
+      ],
+      "group": "Hedge",
+      "meaning": "Hedges a rule took (one at a time per name), the names that took at least one, the distinct start days, the first and the last start."
+    },
+    {
+      "key": "sessions_mean",
+      "aliases": [
+        "sessions_mean",
+        "exit_stop_pct",
+        "exit_cover_pct",
+        "exit_off_pct",
+        "exit_time_pct"
+      ],
+      "group": "Hedge",
+      "meaning": "Mean sessions a hedge stayed on, and the share of exits by reason (stop, cover, the rule's exit_when, the time stop)."
+    },
+    {
+      "key": "hit_pct",
+      "aliases": [
+        "hit_pct"
+      ],
+      "group": "Hedge",
+      "meaning": "Share of a rule's hedges that made money after the default broker's cost."
+    },
+    {
+      "key": "gross_mean_pct",
+      "aliases": [
+        "gross_mean_pct",
+        "gross_med_pct",
+        "gross_q10_pct",
+        "gross_q90_pct"
+      ],
+      "group": "Hedge",
+      "meaning": "A hedge's result before costs, percent of the hedged notional (the name's move over the hold, sign flipped): mean, median, 10th and 90th percentile."
+    },
+    {
+      "key": "gross_blk_pct",
+      "aliases": [
+        "gross_blk_pct",
+        "n_blocks",
+        "gross_t",
+        "gross_h1_pct",
+        "gross_h2_pct"
+      ],
+      "group": "Hedge",
+      "meaning": "The gross result with each calendar block of start days (path.block_days) weighed once: the block mean, the number of blocks, its t, and the first / second half of the store."
+    },
+    {
+      "key": "cost_xtb_pct",
+      "aliases": [
+        "cost_xtb_pct",
+        "cost_ibkr_pct",
+        "net_xtb_pct",
+        "net_ibkr_pct"
+      ],
+      "group": "Hedge",
+      "meaning": "Mean cost per hedge at each broker's share CFD (spread + commissions + carry over the days held; XTB's 0.30% markup read per side) and the mean result after it."
+    },
+    {
+      "key": "net_blk_pct",
+      "aliases": [
+        "net_blk_pct",
+        "net_t",
+        "net_h1_pct",
+        "net_h2_pct"
+      ],
+      "group": "Hedge",
+      "meaning": "The block mean, its t and both halves after the default broker's cost: the basis of path_evidence."
+    },
+    {
+      "key": "path_evidence",
+      "aliases": [
+        "path_evidence"
+      ],
+      "group": "Hedge",
+      "meaning": "A rule's record as a trade, after the default broker's cost: MEASURED (net t at or over path.evidence.t_min and both halves above 0), DIRECTION (net above 0 only), NO_EDGE (lost after cost), FEW_HEDGES (under min_days start days or min_hedges hedges). About 20 rules are read at once: one in twenty can pass by chance, hence t and both halves."
+    },
+    {
+      "key": "NO_EDGE",
+      "aliases": [
+        "NO_EDGE"
+      ],
+      "group": "Hedge",
+      "meaning": "path_evidence value: the rule's hedges lost after the default broker's cost (net block mean at or under 0)."
+    },
+    {
+      "key": "FEW_HEDGES",
+      "aliases": [
+        "FEW_HEDGES"
+      ],
+      "group": "Hedge",
+      "meaning": "path_evidence value: under path.evidence.min_days start days or min_hedges hedges: no read."
+    },
+    {
+      "key": "hedged_time_pct",
+      "aliases": [
+        "hedged_time_pct",
+        "d_ret_pp",
+        "d_maxdd_pp",
+        "d_worst5_pp"
+      ],
+      "group": "Hedge",
+      "meaning": "The overlay: each name held long all along with the default coverage shorted while a hedge is on, against holding it unhedged (median over the names that took a hedge; path_line: the held line itself): share of sessions hedged, change in total return (pp; negative = return given up), in the maximum drawdown and in the worst 5-session window (pp; positive = shallower)."
+    },
+    {
+      "key": "insure_read",
+      "aliases": [
+        "insure_read"
+      ],
+      "group": "Hedge",
+      "meaning": "The overlay read as insurance: FREE, COSTS or NO_CUT. Never blended with path_evidence (the trade read)."
+    },
+    {
+      "key": "FREE",
+      "aliases": [
+        "FREE"
+      ],
+      "group": "Hedge",
+      "meaning": "insure_read value: the drawdown was shallower, the median name gave up no return and the average hedge did not lose after cost."
+    },
+    {
+      "key": "COSTS",
+      "aliases": [
+        "COSTS"
+      ],
+      "group": "Hedge",
+      "meaning": "insure_read value: the drawdown was shallower for some return given up; dd_per_ret says how many drawdown points per return point (empty when only the average hedge lost: a few rallies carried the cost)."
+    },
+    {
+      "key": "NO_CUT",
+      "aliases": [
+        "NO_CUT"
+      ],
+      "group": "Hedge",
+      "meaning": "insure_read value: the drawdown was not shallower with the hedge."
+    },
+    {
+      "key": "dd_per_ret",
+      "aliases": [
+        "dd_per_ret"
+      ],
+      "group": "Hedge",
+      "meaning": "Drawdown points cut per return point given up (d_maxdd_pp / -d_ret_pp) on a COSTS rule: the insurance's price. A ratio of two measured numbers, one order, never summed with another."
+    },
+    {
+      "key": "line_ret_pct",
+      "aliases": [
+        "line_ret_pct",
+        "line_maxdd_pct"
+      ],
+      "group": "Hedge",
+      "meaning": "The held line's own total return and maximum drawdown over the store, unhedged."
+    },
+    {
+      "key": "net_usd_total",
+      "aliases": [
+        "net_usd_total",
+        "net_usd"
+      ],
+      "group": "Hedge",
+      "meaning": "A rule's hedges on the held line in dollars at today's size (coverage x the line's value) after the default broker's cost: summed (path_line) or per hedge (path_episodes)."
+    },
+    {
+      "key": "rule_on",
+      "aliases": [
+        "rule_on"
+      ],
+      "group": "Hedge",
+      "meaning": "yes = the rule is true at the line's last store close."
+    },
+    {
+      "key": "q_scope",
+      "aliases": [
+        "q_scope",
+        "q_hedges",
+        "q_net_pct",
+        "q_net_t",
+        "q_net_h1_pct",
+        "q_net_h2_pct",
+        "q_evidence",
+        "q_insure_read",
+        "q_dd_per_ret",
+        "q_d_maxdd_pp",
+        "q_d_ret_pp",
+        "q_d_worst5_pp",
+        "q_hedged_time_pct",
+        "q_names_hedged"
+      ],
+      "group": "Hedge",
+      "meaning": "The rule's record in the scope the held line is judged in (the first of path.qualify_scopes it belongs to: its industry, the AI cluster, the floor): hedges, net block mean, t, halves, evidence and the insurance read there."
+    },
+    {
+      "key": "hedge_start",
+      "aliases": [
+        "hedge_start",
+        "hedge_exit",
+        "days_held",
+        "line_move_pct",
+        "hedge_gross_pct",
+        "hedge_net_pct",
+        "line_hedged_pct"
+      ],
+      "group": "Hedge",
+      "meaning": "A past hedge on the store: start and exit close, calendar days held, the line's move over it, the hedge's result before / after the default broker's cost (percent of the hedged notional), and the line's result with the hedge at the default coverage."
+    },
+    {
+      "key": "trade_rule",
+      "aliases": [
+        "trade_rule",
+        "trade_net_pct",
+        "trade_net_t",
+        "trade_halves"
+      ],
+      "group": "Hedge",
+      "meaning": "A path rule live at the close and MEASURED as a trade in the line's scope: a trigger (call RECOMMENDED), with its net result per hedge, t and halves."
+    },
+    {
+      "key": "trade_best_rule",
+      "aliases": [
+        "trade_best_rule",
+        "trade_best_net_pct",
+        "trade_best_t",
+        "trade_best_evidence"
+      ],
+      "group": "Hedge",
+      "meaning": "For reference: the strongest trade record in the line's scope by net t, live or not."
+    },
+    {
+      "key": "insure_rule",
+      "aliases": [
+        "insure_rule",
+        "insure_d_maxdd_pp",
+        "insure_d_ret_pp",
+        "insure_d_worst5_pp",
+        "insure_time_pct",
+        "insure_net_pct",
+        "insure_line_hedges",
+        "insure_line_usd",
+        "arm_read",
+        "arm_d_maxdd_pp",
+        "arm_d_ret_pp",
+        "arm_d_worst5_pp",
+        "arm_time_pct",
+        "arm_net_pct",
+        "arm_line_hedges",
+        "arm_line_usd"
+      ],
+      "group": "Hedge",
+      "meaning": "insure_*: the best live insurance rule in the line's scope (FREE first, then dd_per_ret) with its overlay reads, net per hedge, and its hedges and dollars on the line itself; arm_*: the same for the best rule an arm_px can turn on."
+    },
+    {
+      "key": "path_scope",
+      "aliases": [
+        "path_scope"
+      ],
+      "group": "Hedge",
+      "meaning": "The scope a held line's rules are judged in (its industry, the AI cluster or the floor)."
+    },
+    {
+      "key": "he_wf",
+      "aliases": [
+        "he_wf",
+        "breach_pct",
+        "n_wf"
+      ],
+      "group": "Hedge",
+      "meaning": "Monthly walk-forward of the sheet's cross-hedge, each month hedged with the ratio fitted on the windows before it: he_wf = 1 - sum(hedged^2) / sum(line^2) over every out-of-sample 5-session window (the share of the line's squared moves removed; can be negative); breach_pct = share of hedged windows below the q05 known before (about 5 when the tail estimate is calibrated); n_wf = windows."
+    },
+    {
+      "key": "month",
+      "aliases": [
+        "month",
+        "wf_windows",
+        "beta_prior",
+        "he_month",
+        "q05_prior_pct",
+        "worst_line_pct",
+        "worst_hedged_pct",
+        "breaches"
+      ],
+      "group": "Hedge",
+      "meaning": "One month of the walk-forward: windows, the ratio fitted before the month, the month's he, the q05 of hedged windows known before, the worst line and hedged window, and the windows below that q05."
     }
   ]
 }
