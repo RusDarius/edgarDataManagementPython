@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Date | 2026-12-11 |
-| Commit | pending; base `440a251` |
+| Commit | `1d82b4c` (base `440a251`) |
 | Change set | Staged vs HEAD: 49 files, +10,256 / -29 (24 added, 25 modified, none deleted) at review; with the review fixes, this note, the README row, 0004's commit row and the regenerated files: 57 files |
 | Scan | `logs/patch_notes/20261211_2119_staged-vs-head/inventory.md` (0 findings) |
 | Tests | 1052 passed, 8 skipped without the two baseline B6 files (990 at HEAD, patch 0004: 59 new test methods, 3 more with the review fixes R2 / R3 / R4) |

@@ -194,3 +194,33 @@ def test_a_field_print_count_can_clear_thin_history() -> None:
     assert row["pe_path"] == "THIN_HIST"
     assert row["cheaper_count"] == 0
     assert row["hist_n"] is None
+
+
+def test_history_span_reads_the_store_then_newer_day_files(monkeypatch) -> None:
+    from datetime import date
+
+    import run_discount_path as rdp
+
+    files = [{"path": f"f{d}", "as_of": f"2026-12-{d:02d}", "as_of_date": date(2026, 12, d)} for d in (1, 2, 3)]
+    monkeypatch.setattr(rdp, "list_dated_files", lambda *a, **k: files)
+    stored = [{"symbol": "NYSE:AAA", "as_of": "2026-12-01", "close": 10.0, "price_earnings_ttm": 20.0},
+              {"symbol": "NYSE:AAA", "as_of": "2026-12-02", "close": 11.0, "price_earnings_ttm": 18.0}]
+    walked_files = []
+
+    def fake_walk(sources, symbols):
+        walked_files.extend(s["path"] for s in sources)
+        return [{"symbol": "NYSE:AAA", "as_of": "2026-12-03", "close": 12.0, "price_earnings_ttm": 16.0}], ""
+
+    monkeypatch.setattr(rdp, "_store_history", lambda symbols, start, end: (stored, date(2026, 12, 2)))
+    monkeypatch.setattr(rdp, "_walk_files", fake_walk)
+    rows, note = rdp._history_span([{"symbol": "NYSE:AAA"}], 3)
+    assert walked_files == ["f3"]  # only the day file newer than the store is walked
+    assert "source=store + 1 newer day files" in note
+    rec = rows[0]
+    assert (rec["n"], rec["first_as_of"], rec["last_as_of"]) == (3, "2026-12-01", "2026-12-03")
+    assert rec["pe_pct"] == -20.0 and rec["close_pct"] == 20.0
+
+    monkeypatch.setattr(rdp, "_store_history", lambda symbols, start, end: (None, None))
+    walked_files.clear()
+    rows, note = rdp._history_span([{"symbol": "NYSE:AAA"}], 3)
+    assert walked_files == ["f1", "f2", "f3"] and "no store multiples" in note

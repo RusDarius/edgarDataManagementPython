@@ -37,6 +37,7 @@ from data_loaders.api_tradingview_client import (
     with_us_secondary_listings,
 )
 from db.trading_view_all_fields_duckdb import TradingViewAllFieldsDuckDBStore
+from generic_utils.field_substitutes import substitute_columns
 from generic_utils.log_to_files_util import log_to_file
 
 USER_AGENT = "Barnnabass daniOO7XbX@gmail.com"
@@ -75,7 +76,14 @@ FOCUSED_CHUNK_SIZE = 300
 #   name dossier); recommendation_total is also the outlook's probe for a day file that carries the catalyst fields;
 # - ex_dividend_date_upcoming / dividend_amount_upcoming / ipo_offer_date / price_52_week_high_date: the catalyst
 #   outlook's ex-dividend and IPO-lockup events and the 52-week-high date;
-# - total_shares_outstanding: the forward value run's share-count check.
+# - total_shares_outstanding: the forward value run's share-count check;
+# - dividend_ex_date_upcoming / price_earnings_fwd: live stand-ins for ex_dividend_date_upcoming (dead since 9 Dec 2026)
+#   and price_earnings_forward_fy (never filled); config/generic_utils/field_substitutes.json. Any other substitute of a
+#   requested field is added by the export itself.
+# - effective_interest_rate_on_debt_fy / total_debt_yoy_growth_fy / fixed_assets_turnover_fq /
+#   free_cash_flow_yoy_growth_fy / sloan_ratio_fy: the debt and cash-quality group field mining found on the full
+#   catalog (12 Dec 2026, 5 of 5 months, novel to the store) but could only judge June-October; collected daily so
+#   other regimes can test them (panel store fields int_rate, debt_g, fa_turn, fcf_g_fy, sloan_fy).
 FOCUSED_REQUIRED_FIELDS: tuple[str, ...] = (
     "premarket_close",
     "postmarket_close",
@@ -87,6 +95,13 @@ FOCUSED_REQUIRED_FIELDS: tuple[str, ...] = (
     "ipo_offer_date",
     "price_52_week_high_date",
     "total_shares_outstanding",
+    "dividend_ex_date_upcoming",
+    "price_earnings_fwd",
+    "effective_interest_rate_on_debt_fy",
+    "total_debt_yoy_growth_fy",
+    "fixed_assets_turnover_fq",
+    "free_cash_flow_yoy_growth_fy",
+    "sloan_ratio_fy",
 )
 MIN_EXPECTED_ALL_FIELDS_ROWS = 5_000
 # Retry a successful HTTP scan that still came back near-empty (transient stub).
@@ -2056,6 +2071,9 @@ def export_all_tradingview_fields_duckdb(
     if not field_names:
         raise ValueError(f"No TradingView field names found in {field_catalog_csv}")
     field_names += [name for name in dict.fromkeys(extra_fields) if name and name not in field_names]
+    # Live stand-ins for dead fields still on the list (config/generic_utils/field_substitutes.json), so every reader
+    # that falls back to a substitute finds it in the same run.
+    field_names += substitute_columns(field_names)
 
     data_field_names = _scan_request_columns(field_names)
     if not data_field_names:

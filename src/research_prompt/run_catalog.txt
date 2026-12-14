@@ -493,6 +493,80 @@ Folder: PACK/pathway/ (pathway.duckdb: exposure, lines, attribution, regime, fac
 Agent: paste --- PATHWAY --- . Skill: .claude/skills/pathway/SKILL.md
 
 
+--- DATA HEALTH (are the raw TradingView scans still whole, against their own history) ---
+What: every all-fields run's focused fields on the US $2B+ floor (filled / numeric / median), kept incrementally ->
+      NEVER_FILLED, WENT_DEAD, FILL_SHIFT, NEW_FIELD, TEXT_IN_NUMBERS, SCALE_SHIFT, UNIVERSE (pre / post-market fields
+      judged in their own session); the consumers of each dead field (prediction profiles with weights, panel store,
+      configs); panel store label checks; the two newest full-catalog runs compared. Read-only, no fix applied.
+Manual:
+  python src/generic_utils/tv_scan_cli.py data-health --line            (first run builds the history: ~5 minutes; then ~2 s)
+  python src/generic_utils/tv_scan_cli.py data-health --if-due --quiet  (only when a full-catalog run arrived or 7 days passed)
+  python src/generic_utils/tv_scan_cli.py data-health --rebuild --quiet
+  python src/run_daily_refresh.py --with data_health                    (the refresh's on-demand step: --if-due; off by default)
+Folder: logs/tradingview_analysis/data_health/field_history.duckdb (runs, fields, files, full_fills, health_runs) and
+  data_health/runs/<stamp>/ (the 12 newest kept; data_health.duckdb: flags, fields_now, consumers, label_anomalies,
+  catalog_died, catalog_appeared; highlights.log)
+Agent: paste --- DATA HEALTH --- .
+
+
+--- FIELD DISCOVERY (which TradingView fields exist, which return data, on which companies) ---
+What: TradingView's own field list (america + global metainfo) against a probe of the largest names per US industry,
+      per sector abroad and per ETF focus (~330 names, every listed and catalogued field, ~25 requests, ~30 s) and the
+      newest full-catalog run -> per field LIVE, NEW_LIVE (not in the catalog CSV), NEW_EMPTY, RARE, SESSION, OTHER_KIND,
+      WENT_DEAD, DEAD, UNLISTED_LIVE, GONE; the probe groups each field fills in; a re-check of every pair in
+      config/generic_utils/field_substitutes.json; the live fields named like each dead field a profile, config or
+      module reads (leads, not matches); the field list diffed against the previous run (renames show up there).
+Manual:
+  python src/generic_utils/tv_scan_cli.py field-discovery --line
+  python src/generic_utils/tv_scan_cli.py field-discovery --augment --quiet   (append NEW_LIVE fields to
+      savedData/trading_view_stock_fields.csv / trading_view_etf_fields.csv after a dated backup; removes nothing)
+Folder: logs/tradingview_analysis/field_discovery/<stamp>/ (field_discovery.duckdb: fields, names, substitutes,
+  candidates, listed, list_diff, augmented; highlights.log). Run it on a weekday in the cash session for intraday fields.
+Agent: paste --- FIELD DISCOVERY --- .
+
+
+--- OUTSIDE FLOW (SEC filings, insider trades, short volume per store name and day) ---
+What: SEC filings of listed companies by form family (EDGAR full index: 8-Ks, Form 4 / 144 / 3, new 13D vs amendments,
+      13G, registrations and takedowns, late filings, M&A / tender, proxy contests, delistings), insider open-market
+      purchases and sales (SEC insider data sets, then Form 4 documents filed since the newest set), FINRA daily
+      short-sale volume -> features per panel-store (as_of, symbol): window counts, insider $ in bp of market cap
+      (10b5-1 sales apart), short-volume share and its z. Point in time; uncovered windows are NULL.
+Manual:
+  python src/generic_utils/tv_scan_cli.py outside-flow --form4 --quiet
+  python src/generic_utils/tv_scan_cli.py outside-flow --sources sec_index --refetch sec_index --quiet   (re-read quarters)
+Runs: main.py after the focused export (run_outside_flow_update); run_daily_refresh.py --with outside_flow.
+Store: logs/tradingview_analysis/outside_flow/outside_flow.duckdb (filings, insider_tx, short_volume, symbol_map,
+  features, sources_log). Generic user agent; SEC asks for no more than 10 requests a second (the recipe pauses).
+Agent: read through --- BASKET LAB --- .
+
+
+--- BASKET LAB (custom baskets: which groupings of stocks led later returns, and by how much) ---
+What: equal-weight baskets on the US $500M+ store floor, each horizon, against the floor's mean and each name's
+      industry mean: named (S&P 500 / 400 / 600-like eligibility, cap-line crossers, top-1000 / next-2000, factor
+      screens, outside-flow events) and mined (legs, pairs, beam triples; discovery / purged holdout, BH q, lift over
+      legs, near-copies folded); high = past the 15%/yr hurdle in full, half in the holdout, half industry-neutral;
+      walkforward = the picking re-run month by month on what was known then; live = today's names per basket.
+Manual:
+  python src/generic_utils/tv_scan_cli.py basket-lab --line                       (~12 min, 4 horizons)
+  python src/generic_utils/tv_scan_cli.py basket-lab --horizons 28d --no-mine --line   (named baskets, seconds)
+Folder: logs/tradingview_analysis/basket_lab/<stamp>/ (basket_lab.duckdb: named, mined, months, walkforward, live,
+  legs; highlights.log; named.csv, mined_high.csv, live.csv).
+Agent: paste --- BASKET LAB --- .
+
+
+--- FIELD MINING (the wide search: which raw fields and revisions lead later returns) ---
+What: every numeric all-fields column (focused list every day, or the full ~3.5k catalog on full-scan days) and the
+      slow columns' 5-file changes vs the panel store's labels: rank IC, industry-neutral IC, quintile spread, tail
+      lifts, purged discovery / holdout, Benjamini-Hochberg q, months, novelty vs the store -> status per feature.
+Manual:
+  python src/generic_utils/tv_scan_cli.py field-mining --catalog focused --line     (~10-15 minutes)
+  python src/generic_utils/tv_scan_cli.py field-mining --catalog full --line        (the full catalog; longer)
+  python src/generic_utils/tv_scan_cli.py field-mining --columns "eps|revenue" --max-days 60 --line
+Folder: logs/tradingview_analysis/field_mining/<stamp>_<catalog>/ (field_mining.duckdb: features, months, market,
+  promote, read_log, daily; highlights.log; queries.txt)
+Agent: paste --- FIELD MINING --- . Skill: .claude/skills/signal-lab/SKILL.md (Field mining section)
+
+
 --- SIGNAL LAB (backward evidence: feature IC by horizon, print event study, pack-list returns) ---
 What: the panel store (every all-fields day file since 2026-03-29, US $300M+ ingest, newest run per day, the
       move-prediction run before each scan) -> per-feature rank IC against later excess returns at 1d / 7d / 14d /

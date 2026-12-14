@@ -129,6 +129,107 @@ class TestPanelStore(unittest.TestCase):
         self.assertEqual(react_last["NASDAQ:AAA"], 10.0)
         self.assertIsNone(react_last["NYSE:BIG"])
 
+    def test_backfill_new_columns_and_side_panel(self):
+        from tempfile import TemporaryDirectory
+
+        import duckdb
+
+        from generic_utils.panel_store import update_store
+
+        with TemporaryDirectory() as tmp:
+            self._build(tmp)
+            recipe = self._recipe(tmp)
+            recipe.pop("side_panels", None)
+            recipe["fields"] = {k: v for k, v in recipe["fields"].items() if k != "sloan"}
+            recipe["features"] = {k: v for k, v in recipe["features"].items() if k != "sloan"}
+            update_store(recipe)
+            # A newer recipe: a panel column read from a field the files already carry, a feature on it, a side panel.
+            recipe["fields"]["sloan"] = "Perf.1M"
+            recipe["features"]["sloan"] = {"family": "quality", "sql": "b.sloan", "label": "test"}
+            recipe["side_panels"] = {"mult": {"floor": {"types": ["stock"], "min_market_cap_usd": 0},
+                                              "text_fields": {"exchange": "exchange"}, "fields": {"close": "close"}}}
+            second = update_store(recipe)
+            third = update_store(recipe)
+            con = duckdb.connect(recipe["path"], read_only=True)
+            try:
+                sloan = con.execute("SELECT count(sloan), count(*) FROM panel").fetchone()
+                feat = con.execute("SELECT count(sloan) FROM features").fetchone()[0]
+                side = con.execute("SELECT count(*), count(DISTINCT as_of), count(*) FILTER (WHERE exchange = 'OTC') FROM mult").fetchone()
+            finally:
+                con.close()
+            recipe["side_panels"]["mult"]["floor"]["min_market_cap_usd"] = 6e9  # a new floor refills the side panel
+            fourth = update_store(recipe)
+        self.assertEqual(second["backfilled"]["panel"], ["sloan"])
+        self.assertEqual(second["backfilled"]["side"], ["mult"])
+        self.assertEqual(second["backfilled"]["days"], 4)
+        self.assertTrue(second["derived"])  # a filled panel column rebuilds the features
+        self.assertIsNone(third["backfilled"])  # filled once
+        self.assertEqual(sloan, (12, 12))
+        self.assertEqual(feat, 12)
+        self.assertEqual(side, (16, 4, 4))  # the side floor keeps the OTC row the panel floor drops
+        self.assertEqual(second["summary"]["mult"], {"rows": 16, "days": 4})
+        self.assertEqual((fourth["backfilled"]["panel"], fourth["backfilled"]["side"]), ([], ["mult"]))
+        self.assertFalse(fourth["derived"])  # a side panel alone does not rebuild the study tables
+        self.assertEqual(fourth["summary"]["mult"], {"rows": 0, "days": 0})
+
+
+class TestSplitGuard(unittest.TestCase):
+    """The panel store's second split rule (flat market cap) and the one-day spike flag, on a tiny in-memory panel."""
+
+    @staticmethod
+    def _series(rows, guard=None):
+        from datetime import date, timedelta
+
+        import duckdb
+
+        from generic_utils.panel_store import build_labels, build_series
+
+        con = duckdb.connect()
+        con.execute("CREATE TABLE panel (symbol VARCHAR, as_of DATE, close DOUBLE, change DOUBLE, mcap DOUBLE)")
+        start = date(2026, 11, 2)
+        for sym, closes, changes, caps in rows:
+            for i, (c, ch, m) in enumerate(zip(closes, changes, caps)):
+                con.execute("INSERT INTO panel VALUES (?, ?, ?, ?, ?)", [sym, start + timedelta(days=i), c, ch, m])
+        recipe = {"split_guard": dict({"max_gap_days": 5, "jump_ratio": 1.8, "day_change_max_pct": 25.0, "mcap_flat": [0.77, 1.3],
+                                       "mcap_confirm_files": 3, "spike_revert_files": 2, "spike_revert_share": 0.333}, **(guard or {})),
+                  "horizons": [{"name": "1d", "days": 1}, {"name": "3d", "days": 3}], "label_tolerance_days": 4}
+        build_series(con, recipe)
+        build_labels(con, recipe)
+        series = {(s, str(d)): (f, r, k, q) for s, d, f, r, k, q in con.execute(
+            "SELECT symbol, as_of, split_flag, split_rule, spike_flag, split_seq FROM series").fetchall()}
+        labels = {(s, str(d)): (a, b) for s, d, a, b in con.execute("SELECT symbol, as_of, fwd_1d, fwd_3d FROM labels").fetchall()}
+        con.close()
+        return series, labels
+
+    def test_rules(self):
+        flat = [10.0] * 7
+        rows = [
+            # reverse split reported as a move: price x2.5, TradingView change +150%, cap flat on the day and 3 files later
+            ("NYSE:RSP", [4.0, 4.0, 10.0, 10.2, 10.1, 10.3, 10.0], [0, 0, 150.0, 2, -1, 2, -3], flat),
+            # old rule: a jump TradingView does not report as a move
+            ("NYSE:OLD", [100.0, 100.0, 50.0, 50.0, 50.0, 50.0, 50.0], [0, 0, 0.5, 0, 0, 0, 0], flat),
+            # one-day spike: a bad close that reverts the next file, cap flat
+            ("NYSE:SPK", [20.0, 20.0, 60.0, 20.2, 20.1, 20.0, 20.0], [0, 0, 200.0, -66.0, 0, 0, 0], flat),
+            # real crash: the cap follows the price a file later
+            ("NYSE:CRS", [50.0, 50.0, 10.0, 10.0, 10.0, 10.0, 10.0], [0, 0, -80.0, 0, 0, 0, 0],
+             [10.0, 10.0, 10.0, 2.0, 2.0, 2.0, 2.0]),
+            # a crash on the series' last file (the name left the floor): no file 3 later, so no split
+            ("NYSE:END", [30.0, 30.0, 10.0], [0, 0, -66.0], [10.0, 10.0, 10.0]),
+        ]
+        series, labels = self._series(rows)
+        self.assertEqual(series[("NYSE:RSP", "2026-11-04")][:2], (1, "mcap"))
+        self.assertEqual(series[("NYSE:OLD", "2026-11-04")][:2], (1, "change"))
+        self.assertEqual(series[("NYSE:SPK", "2026-11-04")][:3], (0, None, 1))
+        self.assertEqual(series[("NYSE:SPK", "2026-11-05")][:3], (0, None, 0))  # the return from a spike is not a split
+        self.assertEqual(series[("NYSE:CRS", "2026-11-04")][:3], (0, None, 0))
+        self.assertEqual(series[("NYSE:END", "2026-11-04")][:3], (0, None, 0))
+        self.assertIsNone(labels[("NYSE:RSP", "2026-11-03")][0])  # across the split: empty
+        self.assertIsNone(labels[("NYSE:SPK", "2026-11-04")][0])  # a label never starts on a spike close
+        self.assertAlmostEqual(labels[("NYSE:SPK", "2026-11-03")][0], 1.0)  # ... and skips it: 20.0 -> 20.2 on the next file
+        self.assertAlmostEqual(labels[("NYSE:CRS", "2026-11-03")][0], -80.0)  # a real crash keeps its label
+        off, _ = self._series(rows[:1], {"mcap_rule": False})
+        self.assertEqual(off[("NYSE:RSP", "2026-11-04")][:2], (0, None))  # the switch turns the second rule off
+
 
 class TestLabStatistics(unittest.TestCase):
     def test_newey_west_and_verdict(self):

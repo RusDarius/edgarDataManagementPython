@@ -1,0 +1,67 @@
+{
+  "name": "field_discovery_v1",
+  "description": "Which TradingView scanner fields exist and which return data, on which kinds of company (generic_utils/field_discovery.py; tv_scan_cli.py field-discovery). The list comes from TradingView's own <market>/metainfo; the fill from a probe of the largest names of each group; the history from the newest full-catalog day file (data_health's cached full_fills). Groups pick probe names only: they are not a filter on the data, and per_group / range are sample sizes, not cutoffs.",
+  "user_agent": "Mozilla/5.0 (compatible; field-discovery)",
+  "metainfo_markets": ["america", "global"],
+  "metainfo_url": "https://scanner.tradingview.com/{market}/metainfo",
+  "chunk_size": 500,
+  "pause_seconds": 0.4,
+  "timeout_seconds": 60,
+  "kinds": {
+    "stock": {
+      "catalog_csv": "savedData/trading_view_stock_fields.csv",
+      "probe_url": "https://scanner.tradingview.com/global/scan?label-product=screener-stock",
+      "groups": [
+        {
+          "name": "us_industry",
+          "url": "https://scanner.tradingview.com/america/scan?label-product=screener-stock",
+          "markets": ["america"],
+          "filter": [
+            {"left": "exchange", "operation": "in_range", "right": ["NASDAQ", "NYSE", "AMEX"]},
+            {"left": "type", "operation": "in_range", "right": ["stock", "dr"]},
+            {"left": "market_cap_basic", "operation": "egreater", "right": 2000000000}
+          ],
+          "group_by": "industry",
+          "sort_by": "market_cap_basic",
+          "per_group": 2,
+          "range": 4000
+        },
+        {
+          "name": "world_sector",
+          "url": "https://scanner.tradingview.com/global/scan?label-product=screener-stock",
+          "markets_from": "TRADING_VIEW_ALL_MARKETS_ARRAY",
+          "exclude_markets": ["america"],
+          "filter": [
+            {"left": "type", "operation": "in_range", "right": ["stock", "dr"]},
+            {"left": "is_primary", "operation": "equal", "right": true},
+            {"left": "market_cap_basic", "operation": "egreater", "right": 5000000000}
+          ],
+          "group_by": "sector",
+          "sort_by": "market_cap_basic",
+          "per_group": 1,
+          "range": 3000
+        }
+      ]
+    },
+    "etf": {
+      "catalog_csv": "savedData/trading_view_etf_fields.csv",
+      "probe_url": "https://scanner.tradingview.com/global/scan?label-product=screener-etf",
+      "groups": [
+        {
+          "name": "us_etf_focus",
+          "url": "https://scanner.tradingview.com/america/scan?label-product=screener-etf",
+          "markets": ["america"],
+          "filter": [{"left": "aum", "operation": "egreater", "right": 1000000000}],
+          "group_by": "focus",
+          "sort_by": "aum",
+          "per_group": 2,
+          "range": 3000
+        }
+      ]
+    }
+  },
+  "dead_expected_hits": 3,
+  "name_candidates": 5,
+  "period_tokens": ["fq", "fy", "ttm", "fh", "h", "current", "recent", "upcoming", "next", "calc"],
+  "synonyms": {"fwd": "forward", "assets": "asset", "dividends": "dividend", "earnings": "eps", "yld": "yield"}
+}

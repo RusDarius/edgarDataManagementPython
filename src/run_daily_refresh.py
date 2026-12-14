@@ -6,6 +6,7 @@ MANUAL (a new briefing, no agent):
     python src/run_daily_refresh.py
     python src/run_daily_refresh.py --pages          # also data-only pages -> logs/canvases/<day>/<HHMM>_manual/
     python src/run_daily_refresh.py --no-producers   # reuse the newest scans, recompile + dumps only
+    python src/run_daily_refresh.py --with data_health   # also the on-demand steps named (does work only when due)
 
 AGENT UPDATE (refresh, then re-render today's pages with the same judgment + a delta report):
     python src/run_daily_refresh.py --update-day 20261022
@@ -64,6 +65,14 @@ def newest_pack_is_current() -> bool:
     return True
 
 
+def select_steps(steps: Sequence[dict[str, Any]], with_steps: Sequence[str] = ()) -> list[dict[str, Any]]:
+    """Drop ``on_demand`` steps unless named in ``with_steps``, and the ``after`` references to the steps dropped."""
+    wanted = set(with_steps)
+    kept = [s for s in steps if not s.get("on_demand") or s["name"] in wanted]
+    names = {s["name"] for s in kept}
+    return [dict(s, after=[a for a in s.get("after") or [] if a in names]) for s in kept]
+
+
 def run_daily_refresh(
     *,
     producers: bool = True,
@@ -77,10 +86,12 @@ def run_daily_refresh(
     run_dir: str | Path | None = None,
     producer_names: Sequence[str] | None = None,
     skip_suites: Sequence[str] = (),
+    with_steps: Sequence[str] = (),
 ) -> dict[str, Any]:
     """`run_dir`: canvas run folder for pages / the update report (a new one per purpose when omitted).
     `producer_names` runs only those producers (e.g. ["allfields"]); dependencies outside the set are dropped.
-    `skip_suites` leaves those suite steps out (a caller that runs one itself, e.g. run_gmv_lens.py --full-flow)."""
+    `skip_suites` leaves those suite steps out (a caller that runs one itself, e.g. run_gmv_lens.py --full-flow).
+    `with_steps` adds the named ``on_demand`` steps (left out by default; e.g. data_health)."""
     from generic_utils.canvas_runs import new_run_dir, write_index, write_run_record
     from generic_utils.page_update import load_refresh_config, run_page_update
     from generic_utils.task_dag import run_dag, substitute
@@ -103,7 +114,7 @@ def run_daily_refresh(
             raise SystemExit(f"{name}: failed {failed}, skipped {skipped}. Logs in {out_dir / name}")
 
     if producers:
-        steps = cfg["producers"]
+        steps = select_steps(cfg["producers"], with_steps)
         if producer_names:
             wanted = set(producer_names)
             steps = [dict(s, after=[a for a in s.get("after") or [] if a in wanted]) for s in steps if s["name"] in wanted]
@@ -119,7 +130,7 @@ def run_daily_refresh(
     if suites:
         skipped_suites = set(skip_suites)
         suite_steps = [dict(s, after=[a for a in s.get("after") or [] if a not in skipped_suites])
-                       for s in cfg["suites"] if s["name"] not in skipped_suites]
+                       for s in select_steps(cfg["suites"], with_steps) if s["name"] not in skipped_suites]
         stage("suites", substitute(suite_steps, {"PACK": pack, "PLAYBOOK": f"{pack}/playbook"}))
     if pages:
         from generic_utils.canvas_page import write_template_page
@@ -169,6 +180,8 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
         parser.add_argument("--pages", action="store_true", help="Also write data-only pages (*-manual.html).")
         parser.add_argument("--update-day", default=None, help="YYYYMMDD: re-render that day's agent pages + write the update report.")
         parser.add_argument("--run-dir", default=None, help="Canvas run folder for pages / the report (default: a new logs/canvases/<day>/<HHMM>_<mode>).")
+        parser.add_argument("--with", dest="with_steps", default="",
+                            help="Comma names of on-demand steps to include (left out by default), e.g. data_health.")
         parser.add_argument("--config", default=None)
         args = parser.parse_args(argv)
         record = run_daily_refresh(
@@ -181,6 +194,7 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
             config_path=args.config,
             force_compile=args.force_compile,
             run_dir=args.run_dir,
+            with_steps=[x.strip() for x in args.with_steps.split(",") if x.strip()],
         )
     summary = {k: record.get(k) for k in ("pack", "skipped", "refresh_json", "seconds_by_stage", "pages_run_dir", "manual_pages")}
     if record.get("update"):

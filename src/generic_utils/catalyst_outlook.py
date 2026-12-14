@@ -97,14 +97,16 @@ def catalyst_rows(database: str | Path, run_id: str, fields: Mapping[str, str], 
     """``fields`` (short name -> day-file column) for exact ids from one run; missing columns come back empty."""
     import duckdb
 
+    from generic_utils.field_substitutes import coalesce_sql
+
     ids = [s for s in dict.fromkeys(symbols) if s]
     if not ids:
         return {}
     con = duckdb.connect(str(database), read_only=True)
     try:
         present = {r[0] for r in con.execute("SELECT column_name FROM information_schema.columns WHERE table_name = 'all_fields_rows'").fetchall()}
-        select = ["symbol"] + [f"TRY_CAST({qident(col)} AS DOUBLE) AS {qident(short)}" if col in present else f"NULL AS {qident(short)}"
-                               for short, col in fields.items()]
+        # a dead column reads through its live substitutes (config/generic_utils/field_substitutes.json)
+        select = ["symbol"] + [f"{coalesce_sql(col, present)} AS {qident(short)}" for short, col in fields.items()]
         cur = con.execute(f"SELECT {', '.join(select)} FROM all_fields_rows WHERE run_id = ? AND symbol IN ({', '.join('?' for _ in ids)})",
                           [run_id, *ids])
         names = [d[0] for d in cur.description]

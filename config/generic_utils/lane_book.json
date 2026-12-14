@@ -8,7 +8,10 @@
  "min_rows_best": 100,
  "live_top": 10,
  "cluster": {"label": "AI build-out (industries) + hyperscalers", "themes": ["ai_buildout", "hyperscalers"], "ids": ["GOOG"]},
- "pct_fields": ["p_cont", "ey_fwd_ri", "pt_up", "eps_rev_3m", "r_1m", "relvol"],
+ "pct_fields": ["p_cont", "ey_fwd_ri", "pt_up", "eps_rev_3m", "r_1m", "relvol", "sloan"],
+ "day_fields": {
+  "story_gap_1m": "median(CASE WHEN fcf_margin < 0 THEN r_1m END) OVER (PARTITION BY as_of) - median(CASE WHEN fcf_margin >= 10 THEN r_1m END) OVER (PARTITION BY as_of)"
+ },
  "defs": {
   "strong": "fcf_margin >= 10 AND eps_rev_3m >= 0 AND coalesce(nd_ebitda, 0) < 2",
   "weak": "fcf_margin < 0 OR eps_rev_3m <= -2",
@@ -17,7 +20,9 @@
   "printed": "dsp BETWEEN 0 AND 3",
   "beat_both": "last_surprise > 0 AND rev_surprise > 0",
   "big_move": "r_1d >= 7 OR r_1w >= 15",
-  "no_print_near": "coalesce(dsp, 99) > 10 AND coalesce(dte, 99) > 5"
+  "no_print_near": "coalesce(dsp, 99) > 10 AND coalesce(dte, 99) > 5",
+  "cash_quality": "sloan_pr <= 0.4 AND fcf_g > 0 AND gm >= 30 AND (bb_yield > 0 OR piotroski >= 7)",
+  "stories_punished": "story_gap_1m < 0"
  },
  "lanes": [
   {"key": "base", "side": "base", "family": "base", "label": "Every name on the floor (the base rate)", "where": "TRUE", "order": "mcap DESC",
@@ -50,6 +55,10 @@
    "why": "Up 4%+ on the week on above-average volume with no print in 10 days or the next 5, cheaper than peers: buying without a catalyst."},
   {"key": "ai_quality_dip", "side": "long", "family": "AI lane", "label": "AI cluster quality 20%+ under the high", "where": "ai AND {strong} AND hi_prox <= -20", "order": "hi_prox ASC",
    "why": "The AI / data-center cluster's strong names after the drawdown: the contagion lane, read with the cluster triggers."},
+  {"key": "quality_cash", "side": "long", "family": "quality / value", "label": "Cash-backed quality (low accruals, FCF growing, gross margin 30%+, buybacks or F-score 7+)", "where": "{cash_quality}", "order": "sloan ASC",
+   "why": "The capital-discipline group field mining found (12 Dec 2026: sloan_ratio_ttm led in 8 of 8 months; FCF growth, gross margin, buyback yield and the F-score paid June-October). As one condition on the $2B floor, 29 Mar - 11 Dec: +1.89% 28d excess vs the median name, block t 3.7, both halves positive, about 230 names a day."},
+  {"key": "quality_cash_punish", "side": "long", "family": "quality / value", "label": "Cash-backed quality while the tape punishes stories (cash burners trail cash makers on the month)", "where": "{cash_quality} AND {stories_punished}", "order": "sloan ASC",
+   "why": "The regime version (story_gap_1m < 0: cash burners' median month return under cash makers'). In-sample it did not beat the plain lane (+1.77% vs +2.16% on the other days): the switch is kept for the record, not as a gate."},
   {"key": "chase_big_day", "side": "avoid", "family": "moves", "label": "Any +7% day (chasing the move)", "where": "r_1d >= 7", "order": "r_1d DESC",
    "why": "The base for chasing: what a +7% day did next, any name."},
   {"key": "momentum_at_high", "side": "avoid", "family": "moves", "label": "Momentum at the high (within 5%, estimates +10%, 3 months +30%)", "where": "hi_prox >= -5 AND eps_rev_3m >= 10 AND r_3m >= 30", "order": "r_3m DESC",
@@ -60,6 +69,8 @@
    "why": "A +7% day or +15% week on a business with negative free cash flow."},
   {"key": "rich_runup_print", "side": "avoid", "family": "catalyst", "label": "Rich to peers, up 10%+ on the month into a print within 10 days", "where": "ey_fwd_ri <= -2 AND dte BETWEEN 1 AND 10 AND r_1m >= 10", "order": "r_1m DESC",
    "why": "Priced over its industry and run up into the print: the sell-the-news set-up."},
+  {"key": "accrual_trap", "side": "avoid", "family": "quality / value", "label": "Accrual trap (top fifth of accruals, burning cash)", "where": "sloan_pr >= 0.8 AND fcf_margin < 0", "order": "sloan DESC",
+   "why": "Earnings not backed by cash at a cash burner: in-sample -2.2% 28d excess and 29% of names down 10%+ in 28 days (floor 17%). A down-tail flag on longs."},
   {"key": "cut_downtrend", "side": "avoid", "family": "quality / value", "label": "Estimates cut 5%+, under the 200-day, month down", "where": "eps_rev_3m <= -5 AND vs200 < 0 AND r_1m < 0", "order": "eps_rev_3m ASC",
    "why": "The falling knife: the business and the price going down together (short-side reading)."}
  ],

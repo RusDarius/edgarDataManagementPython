@@ -101,7 +101,9 @@ def cluster_lists(recipe: Mapping[str, Any]) -> tuple[list[str], list[str]]:
 
 
 def build_frame(con: Any, recipe: Mapping[str, Any]) -> dict[str, Any]:
-    """Temp table ``lb``: floor rows of the attached store ``s`` with labels, excess, percent ranks, the cluster flag and lane flags."""
+    """Temp table ``lb``: floor rows of the attached store ``s`` with labels, excess, percent ranks, the recipe's
+    ``day_fields`` (one reading per store day over the floor, e.g. how the tape treats cash burners), the cluster flag
+    and lane flags."""
     floor = recipe.get("floor") or {}
     hs = [int(h) for h in recipe.get("horizons_days") or [7, 28]]
     inds, ids = cluster_lists(recipe)
@@ -119,7 +121,8 @@ def build_frame(con: Any, recipe: Mapping[str, Any]) -> dict[str, Any]:
         SELECT f.*, coalesce(f.ind IN ({_lit(inds)}) OR split_part(f.symbol, ':', 2) IN ({_lit(ids)}), FALSE) AS ai, {lab_cols}
         FROM s.features f LEFT JOIN s.labels l USING (symbol, as_of)
         WHERE f.mcap >= {float(floor.get('mcap_min') or 0)} AND f.exchange IN ({_lit(floor.get('exchanges') or ['NASDAQ', 'NYSE', 'AMEX'])}){since}""")
-    con.execute(f"CREATE OR REPLACE TEMP TABLE lb1 AS SELECT *, {xs_cols}{pr_cols} FROM lb0")
+    day_cols = "".join(f", {sql} AS {qident(name)}" for name, sql in (recipe.get("day_fields") or {}).items())
+    con.execute(f"CREATE OR REPLACE TEMP TABLE lb1 AS SELECT *, {xs_cols}{pr_cols}{day_cols} FROM lb0")
     lanes = list(recipe.get("lanes") or [])
     flags = ", ".join(f"coalesce(({expand(ln['where'], defs)}), FALSE) AS {qident('l_' + ln['key'])}" for ln in lanes)
     con.execute(f"CREATE OR REPLACE TEMP TABLE lb AS SELECT *, {flags} FROM lb1")

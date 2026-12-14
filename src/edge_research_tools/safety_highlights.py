@@ -176,6 +176,38 @@ def _optional_double_select(
     return f"TRY_CAST(r.{_qi(field_name)} AS DOUBLE) AS {_qi(alias)}"
 
 
+def _derived_safety_selects(available_columns: set[str]) -> dict[str, str]:
+    """``cash_ratio``, ``short_term_cash_coverage`` and ``shareholder_yield`` as the day file can give them.
+
+    The day file never carries ``short_term_cash_coverage`` or ``shareholder_yield`` (the move-prediction scorer computes
+    them in ``_build_derived_metrics``) and TradingView stopped filling ``cash_ratio``, so a plain column read was empty
+    on every row. Each reads its own column first, then: ``cash_ratio`` its substitutes
+    (``config/generic_utils/field_substitutes.json``); ``short_term_cash_coverage`` cash and short-term investments over
+    short-term debt, fiscal year then last quarter (a zero denominator is empty); ``shareholder_yield`` buyback yield plus
+    dividend yield, the sum of the parts present (both in percent), empty when both are.
+    """
+    from generic_utils.field_substitutes import coalesce_sql
+
+    def col(name: str) -> str:
+        return f"TRY_CAST(r.{_qi(name)} AS DOUBLE)" if name in available_columns else "CAST(NULL AS DOUBLE)"
+
+    def ratio(num: str, den: str) -> str:
+        return f"{col(num)} / NULLIF({col(den)}, 0)"
+
+    dividends = coalesce_sql("dividends_yield_current", available_columns, prefix="r.",
+                             subs={"dividends_yield_current": ["dividend_yield_recent"]})
+    buyback = col("buyback_yield")
+    return {
+        "cash_ratio": f"{coalesce_sql('cash_ratio', available_columns, prefix='r.')} AS {_qi('cash_ratio')}",
+        "short_term_cash_coverage": (
+            f"COALESCE({col('short_term_cash_coverage')}, {ratio('cash_n_short_term_invest_fy', 'short_term_debt_fy')}, "
+            f"{ratio('cash_n_short_term_invest_fq', 'short_term_debt_fq')}) AS {_qi('short_term_cash_coverage')}"),
+        "shareholder_yield": (
+            f"COALESCE({col('shareholder_yield')}, CASE WHEN {buyback} IS NULL AND {dividends} IS NULL THEN NULL "
+            f"ELSE COALESCE({buyback}, 0) + COALESCE({dividends}, 0) END) AS {_qi('shareholder_yield')}"),
+    }
+
+
 def _avg_available_sql(columns: Sequence[str]) -> str:
     if not columns:
         return "NULL"
@@ -420,6 +452,7 @@ def run_edge_safety_highlights(
                 "Table src_daily.all_fields_rows was not found or has no columns."
             )
 
+        derived_selects = _derived_safety_selects(available_columns)
         raw_metric_selects = [
             _optional_double_select(
                 field_name="current_ratio",
@@ -441,16 +474,8 @@ def run_edge_safety_highlights(
                 alias="quick_ratio",
                 available_columns=available_columns,
             ),
-            _optional_double_select(
-                field_name="cash_ratio",
-                alias="cash_ratio",
-                available_columns=available_columns,
-            ),
-            _optional_double_select(
-                field_name="short_term_cash_coverage",
-                alias="short_term_cash_coverage",
-                available_columns=available_columns,
-            ),
+            derived_selects["cash_ratio"],
+            derived_selects["short_term_cash_coverage"],
             _optional_double_select(
                 field_name="total_debt",
                 alias="total_debt",
@@ -516,11 +541,7 @@ def run_edge_safety_highlights(
                 alias="earnings_yield",
                 available_columns=available_columns,
             ),
-            _optional_double_select(
-                field_name="shareholder_yield",
-                alias="shareholder_yield",
-                available_columns=available_columns,
-            ),
+            derived_selects["shareholder_yield"],
             _optional_double_select(
                 field_name="enterprise_value_to_free_cash_flow_ttm",
                 alias="enterprise_value_to_free_cash_flow_ttm",

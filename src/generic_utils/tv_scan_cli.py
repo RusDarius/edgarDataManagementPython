@@ -1717,6 +1717,109 @@ def _cmd_recovery(args: argparse.Namespace) -> dict[str, Any]:
     return {"spec": spec, "export": exported}
 
 
+def _cmd_data_health(args: argparse.Namespace) -> dict[str, Any]:
+    """Raw-data health of the all-fields scans against their own history; see generic_utils.data_health."""
+    from generic_utils.data_health import (_abs, build_data_health, default_out_dir, due, highlights, ingest_history, load_recipe,
+                                           record_run, write_data_health)
+    from generic_utils.panel_store import load_store_recipe
+
+    recipe = load_recipe(args.recipe)
+    history = _abs(recipe.get("history_path") or "logs/tradingview_analysis/data_health/field_history.duckdb")
+    if args.if_due:
+        ingest_history(_abs(load_store_recipe().get("all_fields_root") or ""), recipe, history=history)
+        is_due, why = due(recipe, history=history)
+        if not is_due:
+            print(f"data-health: not due ({why})")
+            return {"status": "not_due", "why": why}
+    payload = build_data_health(recipe=recipe, rebuild=args.rebuild, with_catalog=not args.no_catalog,
+                                with_labels=not args.no_labels, printer=None if args.quiet else print)
+    out_dir = args.out_dir or default_out_dir()
+    exported = write_data_health(payload, out_dir)
+    mode = "if_due" if args.if_due else "manual"
+    exported["pruned"] = record_run(history, mode=mode, out_dir=out_dir, keep=int(recipe.get("keep_runs") or 0) or None)
+    if args.line:
+        print("\n".join(highlights(payload)))
+    spec = payload["spec"]
+    print(f"data-health: {spec['ingest']['runs']} runs ({spec['ingest']['added']} new); "
+          + ", ".join(f"{k} {v}" for k, v in spec["flags"].items() if v) + f" -> {exported['out_dir']}")
+    return exported
+
+
+def _cmd_basket_lab(args: argparse.Namespace) -> dict[str, Any]:
+    """Which baskets of stocks led later returns; see generic_utils.basket_lab."""
+    from generic_utils.basket_lab import default_out_dir, highlights, load_recipe, run, write_basket_lab
+
+    recipe = load_recipe(args.recipe)
+    if args.no_outside:
+        recipe["outside_flow"] = False
+    if args.floor is not None:
+        recipe["store_floor"] = {**dict(recipe.get("store_floor") or {}), "min_market_cap_usd": float(args.floor)}
+    horizons = [h.strip() for h in args.horizons.split(",") if h.strip()] if args.horizons else None
+    payload = run(recipe, outside_store=args.outside, horizons=horizons, mine=not args.no_mine,
+                  printer=(lambda *_: None) if args.quiet else print)
+    out = Path(args.out_dir) if args.out_dir else default_out_dir()
+    exported = write_basket_lab(payload, out)
+    if args.line:
+        print("\n".join(highlights(payload)))
+    print(f"basket lab: named={len(payload['named'])} mined={len(payload['mined'])} live={len(payload['live'])} "
+          f"walkforward={len(payload.get('walkforward') or [])} out={out.as_posix()}")
+    return {"out_dir": out.as_posix(), **{k: v for k, v in exported.items() if isinstance(v, (str, int, float))}}
+
+
+def _cmd_outside_flow(args: argparse.Namespace) -> dict[str, Any]:
+    """SEC filings, insider trades and FINRA short volume per store name and day; see generic_utils.outside_flow."""
+    from generic_utils.outside_flow import SOURCES, load_recipe, summary_line, update
+
+    sources = [s.strip() for s in args.sources.split(",") if s.strip()] if args.sources else list(SOURCES)
+    refetch = [s.strip() for s in args.refetch.split(",") if s.strip()] if args.refetch else []
+    out = update(load_recipe(args.recipe), sources=sources, form4=args.form4 or args.max_form4 is not None,
+                 max_form4=args.max_form4, features=not args.no_features, refetch=refetch)
+    print(summary_line(out))
+    if not args.quiet:
+        print(_dumps({k: v for k, v in out.items() if k != "summary"}))
+    return out
+
+
+def _cmd_field_discovery(args: argparse.Namespace) -> dict[str, Any]:
+    """Which TradingView fields exist and return data (list + probe + history); see generic_utils.field_discovery."""
+    from generic_utils.field_discovery import augment, default_out_dir, discover, highlights, load_recipe, write_field_discovery
+
+    recipe = load_recipe(args.recipe)
+    kinds = [k.strip() for k in (args.kinds or "").split(",") if k.strip()] or None
+    payload = discover(recipe, kinds=kinds, with_history=not args.no_history, printer=None if args.quiet else print)
+    augmented = augment(payload, recipe) if args.augment else []
+    exported = write_field_discovery(payload, args.out_dir or default_out_dir(), augmented=augmented)
+    if args.line:
+        print("\n".join(highlights(payload)))
+    counts = "; ".join(f"{k}: " + ", ".join(f"{s} {n}" for s, n in c.items() if n) for k, c in payload["spec"]["counts"].items())
+    bad = [f"{r['dead_field']} <- {r['substitute']}" for r in payload["substitutes"] if not r["ok"]]
+    print(f"field-discovery: {payload['spec']['listed']} listed; {counts}; substitutes not live: {bad or 'none'}"
+          + (f"; augmented {[(a['kind'], a['added']) for a in augmented]}" if augmented else "") + f" -> {exported['out_dir']}")
+    return exported
+
+
+def _cmd_field_mining(args: argparse.Namespace) -> dict[str, Any]:
+    """Mine every numeric all-fields column (and the slow columns' changes) for later returns; see generic_utils.field_mining."""
+    from datetime import date as _date
+
+    from generic_utils.field_mining import default_out_dir, highlights, load_recipe, mine, write_field_mining
+
+    recipe = load_recipe(args.recipe)
+    hs = [h.strip() for h in (args.horizons or "").split(",") if h.strip()] or None
+    payload = mine(catalog=args.catalog, recipe=recipe, store=args.store, horizons=hs,
+                   day_from=_date.fromisoformat(args.day_from) if args.day_from else None,
+                   day_to=_date.fromisoformat(args.day_to) if args.day_to else None, column_regex=args.columns,
+                   max_days=args.max_days, printer=None if args.quiet else print)
+    exported = write_field_mining(payload, args.out_dir or default_out_dir(args.catalog))
+    spec = payload["spec"]
+    if args.line:
+        print("\n".join(highlights(payload)))
+    print(f"field-mining {spec['catalog']}: {spec['days']} days {spec['first_day']}..{spec['last_day']}, {spec['features']} features; "
+          + "; ".join(f"{h}: " + ", ".join(f"{k} {v}" for k, v in s.items() if v) for h, s in spec["statuses"].items())
+          + f" -> {exported['out_dir']}")
+    return exported
+
+
 def _cmd_ticket_odds(args: argparse.Namespace) -> dict[str, Any]:
     from generic_utils.ticket_odds import build_ticket_odds, load_recipe, read_tickets, write_ticket_odds
 
@@ -2527,6 +2630,10 @@ def _cmd_panel_store(args: argparse.Namespace) -> dict[str, Any]:
           f"{_store_line(out['summary'])} out={out['store']}")
     if out["skipped"] or out["pred_missing"]:
         print(f"skipped={[s['as_of'] for s in out['skipped']]} pred_missing={out['pred_missing'][:12]}")
+    if out.get("backfilled"):
+        b = out["backfilled"]
+        print(f"backfilled panel={','.join(b.get('panel') or []) or '-'} side={','.join(b.get('side') or []) or '-'} "
+              f"days={b.get('days')} missing_files={len(b.get('missing_files') or [])}")
     if not args.quiet:
         print(_dumps(out))
     return out
@@ -3606,6 +3713,64 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
     to_p.add_argument("--line", action="store_true", help="One line per ticket at --h plus the summary.")
     to_p.add_argument("--quiet", action="store_true", help="Print the summary line only.")
     to_p.set_defaults(func=_cmd_ticket_odds)
+
+    fd_p = sub.add_parser("field-discovery", help="Field discovery: TradingView's own field list (metainfo) against a probe of the largest names per industry / sector / ETF focus and the newest full-catalog run: per field LIVE, NEW_LIVE (not in the catalog CSV), RARE, SESSION, DEAD, UNLISTED_LIVE, GONE, the groups it fills in, a re-check of every field_substitutes.json pair, and the closest live names for each dead field a profile or config reads. Read-only unless --augment (appends NEW_LIVE fields to the catalog CSVs after a dated backup; removes nothing). A few dozen requests.")
+    fd_p.add_argument("--kinds", default=None, help="Comma kinds from the recipe (default all: stock,etf).")
+    fd_p.add_argument("--augment", action="store_true", help="Append NEW_LIVE fields to savedData/trading_view_<kind>_fields.csv (dated backup first).")
+    fd_p.add_argument("--no-history", action="store_true", help="Skip the full-catalog fill (no day files read).")
+    fd_p.add_argument("--recipe", default=None, help="Default config/generic_utils/field_discovery.json.")
+    fd_p.add_argument("--out-dir", default=None, help="Default logs/tradingview_analysis/field_discovery/<stamp>.")
+    fd_p.add_argument("--line", action="store_true", help="Print highlights.log.")
+    fd_p.add_argument("--quiet", action="store_true", help="Summary line only.")
+    fd_p.set_defaults(func=_cmd_field_discovery)
+
+    bl_p = sub.add_parser("basket-lab", help="Basket lab: which groupings of stocks led later returns on the panel store - named baskets (S&P 500 / 400 / 600-like eligibility, cap-line crossers, top-1000 / next-2000, classic factor screens, outside-flow events) and mined baskets (every leg - a feature's top / bottom fifth, an outside event, a size tier, a sector - every pair and beam triples), equal-weight against the floor's mean and against each name's industry, with discovery / purged holdout, BH q, months, a hurdle in annualised excess (recipe), near-copies folded together, a month-by-month walk-forward of the mining itself, and today's names in each basket. Research, never a trade or a gate.")
+    bl_p.add_argument("--horizons", default=None, help="Comma store horizons (default the recipe's 7d,28d,56d,91d).")
+    bl_p.add_argument("--floor", type=float, default=None, help="Market-cap floor in USD (default the recipe's 500000000).")
+    bl_p.add_argument("--no-mine", action="store_true", help="Named baskets only (seconds instead of minutes).")
+    bl_p.add_argument("--outside", default=None, help="Outside-flow DuckDB (default the recipe path of outside_flow.json).")
+    bl_p.add_argument("--no-outside", action="store_true", help="Leave the outside-flow features out.")
+    bl_p.add_argument("--recipe", default=None, help="Default config/generic_utils/basket_lab.json.")
+    bl_p.add_argument("--out-dir", default=None, help="Default logs/tradingview_analysis/basket_lab/<stamp>.")
+    bl_p.add_argument("--line", action="store_true", help="Print highlights.log.")
+    bl_p.add_argument("--quiet", action="store_true", help="Summary line only.")
+    bl_p.set_defaults(func=_cmd_basket_lab)
+
+    of_p = sub.add_parser("outside-flow", help="Outside flow: dated records from outside TradingView per panel-store name and day - SEC filings by form family (8-Ks, Form 4 / 144 / 3, 13D / 13G, registrations and takedowns, late filings, M&A, proxy contests, delistings; EDGAR full index, one file per quarter), insider open-market purchases and sales (SEC insider data sets; --form4 reads the Form 4 documents the newest data set does not cover yet), FINRA daily short-sale volume - as point-in-time counts, dollar sums over market cap and short-volume ratios in logs/tradingview_analysis/outside_flow/outside_flow.duckdb (features). Incremental; generic user agent. Counts only: no score, no cutoff.")
+    of_p.add_argument("--sources", default=None, help="Comma sources: tickers,sec_index,insider,short_volume (default all).")
+    of_p.add_argument("--form4", action="store_true", help="Also read Form 4 documents filed after the newest insider data set (resumable; recipe max_per_run per call).")
+    of_p.add_argument("--max-form4", type=int, default=None, help="Form 4 documents to read this call (implies --form4).")
+    of_p.add_argument("--no-features", action="store_true", help="Fetch only; do not rebuild the features table.")
+    of_p.add_argument("--refetch", default=None, help="Comma sources whose fetch log is cleared first (sec_index, insider, short_volume): read every period again.")
+    of_p.add_argument("--recipe", default=None, help="Default config/generic_utils/outside_flow.json.")
+    of_p.add_argument("--quiet", action="store_true", help="Summary line only.")
+    of_p.set_defaults(func=_cmd_outside_flow)
+
+    fm_p = sub.add_parser("field-mining", help="Field mining: every numeric TradingView all-fields column (focused daily list, or the full ~3.5k catalog on the days a full scan ran) and the slow columns' changes over a few files, tested against the panel store's forward labels on the store's own run: daily rank IC, industry-neutral IC, quintile spread, tail lifts for big up / down moves, a purged discovery / holdout split with Benjamini-Hochberg q-values, months, novelty against the store's features; CONFIRMED candidates for the store recipe. Research, never a trade or a gate.")
+    fm_p.add_argument("--catalog", choices=("focused", "full"), default="focused", help="Default focused (every day); full = the ~3.5k catalog on full-scan days.")
+    fm_p.add_argument("--horizons", default=None, help="Comma store horizons (default the recipe's 7d,28d).")
+    fm_p.add_argument("--from", dest="day_from", default=None, help="First store day YYYY-MM-DD.")
+    fm_p.add_argument("--to", dest="day_to", default=None, help="Last store day YYYY-MM-DD.")
+    fm_p.add_argument("--columns", default=None, help="Regex: only columns whose name matches (a quick look at one family).")
+    fm_p.add_argument("--max-days", type=int, default=None, help="Only the newest N store days in the window.")
+    fm_p.add_argument("--store", default=None, help="Panel store DuckDB (panel_store.json path by default).")
+    fm_p.add_argument("--recipe", default=None, help="Default config/generic_utils/field_mining.json.")
+    fm_p.add_argument("--out-dir", default=None, help="Default logs/tradingview_analysis/field_mining/<stamp>_<catalog>.")
+    fm_p.add_argument("--line", action="store_true", help="Print highlights.log.")
+    fm_p.add_argument("--quiet", action="store_true", help="Summary line only.")
+    fm_p.set_defaults(func=_cmd_field_mining)
+
+    dh_p = sub.add_parser("data-health", help="Raw-data health: every all-fields run's focused fields (filled / numeric / median on the US floor, history kept incrementally) against their own past: NEVER_FILLED, WENT_DEAD, FILL_SHIFT, NEW_FIELD, TEXT_IN_NUMBERS, SCALE_SHIFT, UNIVERSE (session fields compared within one US session phase); who weights or reads each dead field (prediction profiles, panel store, configs); panel store label checks (duplicates, gaps, 7-day label recompute, split-like jumps the guard missed, one-day spikes); the two newest full-catalog runs compared. Read-only; no fix applied.")
+    dh_p.add_argument("--rebuild", action="store_true", help="Rebuild the field history from every day file (about 4-5 minutes).")
+    dh_p.add_argument("--no-catalog", action="store_true", help="Skip the full-catalog comparison.")
+    dh_p.add_argument("--no-labels", action="store_true", help="Skip the panel store label checks.")
+    dh_p.add_argument("--recipe", default=None, help="Default config/generic_utils/data_health.json.")
+    dh_p.add_argument("--out-dir", default=None, help="Default logs/tradingview_analysis/data_health/runs/<stamp>.")
+    dh_p.add_argument("--if-due", action="store_true", help="Do nothing unless a full-catalog run arrived since the last health run or "
+                      "due_days (recipe, 7) passed: the mode for the refresh's on-demand step.")
+    dh_p.add_argument("--line", action="store_true", help="Print highlights.log.")
+    dh_p.add_argument("--quiet", action="store_true", help="Summary line only.")
+    dh_p.set_defaults(func=_cmd_data_health)
 
     rc_p = sub.add_parser("recovery-clock", help="Recovery clock: how long each drawdown state took to regain a rise, half the gap and the high on the panel store (Kaplan-Meier, censored), how far it fell first, and each Book line's odds and median days to its cost, the 50-day and half-way.")
     rc_p.add_argument("--pack", default="latest")

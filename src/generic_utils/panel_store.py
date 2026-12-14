@@ -15,6 +15,12 @@ Tables (knobs in config/generic_utils/panel_store.json):
 - ``features``: the recipe's feature expressions per (as_of, symbol), point-in-time: that file, earlier files,
   the prediction run before the scan, and prints whose reaction file is on or before the as_of.
 
+- side panels (recipe ``side_panels``, e.g. ``multiples``): narrow per-day tables with their own floor (every market's
+  trailing multiples for the discount path), filled from the same run as ``panel``. No labels, no features.
+- ``backfill_log``: which (table, column) the store has filled on every logged day. A column a newer recipe adds, or a
+  new side panel, is filled from the day files already logged on the next update (each file attached once, the
+  same run and floor as the ingest), without re-reading the rest as ``rebuild`` does.
+
 Re-running ingests only day files (or newer runs of a day) not yet in the store, then rebuilds the derived
 tables. No ranking and no cutoff beyond the ingest floor: the study floor belongs to the reader.
 """
@@ -63,21 +69,75 @@ def pred_columns(recipe: Mapping[str, Any]) -> list[str]:
     return cols
 
 
-def ensure_schema(con: Any, recipe: Mapping[str, Any]) -> None:
-    """Create the base tables, and add any column a newer recipe names (a rebuild then fills it)."""
-    text = list((recipe.get("text_fields") or {}).keys())
-    numeric = list((recipe.get("fields") or {}).keys())
+def side_panels(recipe: Mapping[str, Any]) -> dict[str, dict[str, Any]]:
+    """The recipe's side panels by table name."""
+    return {str(name): dict(spec or {}) for name, spec in (recipe.get("side_panels") or {}).items()}
+
+
+def _table_columns(con: Any, table: str) -> set[str]:
+    return {r[0] for r in con.execute(
+        "SELECT column_name FROM information_schema.columns WHERE table_catalog = current_database() "
+        "AND table_schema = 'main' AND table_name = ?", [table]).fetchall()}
+
+
+def _wanted_columns(spec: Mapping[str, Any]) -> list[tuple[str, str]]:
+    return ([(c, "VARCHAR") for c in (spec.get("text_fields") or {})]
+            + [(c, "DOUBLE") for c in (spec.get("fields") or {})])
+
+
+def ensure_schema(con: Any, recipe: Mapping[str, Any]) -> dict[str, list[str]]:
+    """Create the base tables, and add any column a newer recipe names.
+
+    Returns the (table, column) pairs not yet filled on the logged days (``backfill_log``): a column this call added,
+    a new side panel, or one an interrupted backfill left. ``backfill`` fills them."""
     con.execute("CREATE TABLE IF NOT EXISTS panel (as_of DATE, run_id VARCHAR, symbol VARCHAR)")
     con.execute("CREATE TABLE IF NOT EXISTS pred (as_of DATE, pred_run VARCHAR, symbol VARCHAR)")
     con.execute("CREATE TABLE IF NOT EXISTS ingest_log (as_of DATE, path VARCHAR, run_id VARCHAR, scan_at TIMESTAMP, "
                 "n BIGINT, pred_run VARCHAR, pred_n BIGINT, ingested_at TIMESTAMP)")
-    for table, wanted in (("panel", [(c, "VARCHAR") for c in text] + [(c, "DOUBLE") for c in numeric]),
-                          ("pred", [(c, "DOUBLE") for c in pred_columns(recipe)])):
-        have = {r[0] for r in con.execute(
-            "SELECT column_name FROM information_schema.columns WHERE table_name = ?", [table]).fetchall()}
-        for col, kind in wanted:
-            if col not in have:
-                con.execute(f"ALTER TABLE {table} ADD COLUMN {qident(col)} {kind}")
+    sides = side_panels(recipe)
+    for name in sides:
+        con.execute(f"CREATE TABLE IF NOT EXISTS {qident(name)} (as_of DATE, run_id VARCHAR, symbol VARCHAR)")
+    fresh_log = not _table_columns(con, "backfill_log")
+    con.execute("CREATE TABLE IF NOT EXISTS backfill_log (tbl VARCHAR, col VARCHAR, filled_at TIMESTAMP)")
+    wanted = {"panel": _wanted_columns(recipe), "pred": [(c, "DOUBLE") for c in pred_columns(recipe)]}
+    wanted.update({name: _wanted_columns(spec) for name, spec in sides.items()})
+    had = {table: _table_columns(con, table) for table in wanted}
+    if fresh_log:
+        # The columns a store already had are filled by its ingest; only what is added from here on is pending.
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
+        seed = [(t, c, now) for t, cols in had.items() for c in sorted(cols - {"as_of", "run_id", "symbol"})
+                if t == "panel" or t == "pred" or con.execute(f"SELECT count(*) FROM {qident(t)}").fetchone()[0]]
+        if seed:
+            con.executemany("INSERT INTO backfill_log VALUES (?, ?, ?)", seed)
+    for table, cols in wanted.items():
+        for col, kind in cols:
+            if col not in had[table]:
+                con.execute(f"ALTER TABLE {qident(table)} ADD COLUMN {qident(col)} {kind}")
+    filled = {(r[0], r[1]) for r in con.execute("SELECT tbl, col FROM backfill_log").fetchall()}
+    pending: dict[str, list[str]] = {}
+    for table, cols in wanted.items():
+        if table == "pred":
+            continue
+        miss = [c for c, _ in cols if (table, c) not in filled]
+        if table in sides:
+            key = side_floor_key(sides[table])
+            if miss or (table, key) not in filled:
+                miss.append(key)  # a side panel is refilled whole, also when only its floor changed
+        if miss:
+            pending[table] = miss
+    return pending
+
+
+def side_floor_key(spec: Mapping[str, Any]) -> str:
+    """The backfill_log entry that records the floor a side panel was filled with."""
+    return "floor:" + json.dumps(dict(spec.get("floor") or {}), sort_keys=True)
+
+
+def mark_filled(con: Any, pending: Mapping[str, Sequence[str]]) -> None:
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    rows = [(t, c, now) for t, cols in pending.items() for c in cols]
+    if rows:
+        con.executemany("INSERT INTO backfill_log VALUES (?, ?, ?)", rows)
 
 
 # --- ingest ------------------------------------------------------------------------------------------------
@@ -109,8 +169,50 @@ def numeric_pick(columns: str | Sequence[str], present: set[str]) -> str:
     return parts[0] if len(parts) == 1 else f"COALESCE({', '.join(parts)})"
 
 
+def _src_columns(con: Any) -> set[str]:
+    return {r[0] for r in con.execute(
+        "SELECT column_name FROM information_schema.columns WHERE table_catalog = 'src' AND table_name = 'all_fields_rows'").fetchall()}
+
+
+def _select_list(spec: Mapping[str, Any], present: set[str], only: Sequence[str] | None = None) -> list[str]:
+    """``short`` AS columns for a table spec (text fields, then numeric picks); ``only`` keeps those names."""
+    keep = set(only) if only is not None else None
+    out = []
+    for short, col in (spec.get("text_fields") or {}).items():
+        if keep is None or short in keep:
+            out.append(f"CAST({qident(col)} AS VARCHAR) AS {qident(short)}" if col in present
+                       else f"CAST(NULL AS VARCHAR) AS {qident(short)}")
+    for short, col in (spec.get("fields") or {}).items():
+        if keep is None or short in keep:
+            out.append(f"{numeric_pick(col, present)} AS {qident(short)}")
+    return out
+
+
+def _floor_rows_sql(select: Sequence[str], floor: Mapping[str, Any], present: set[str]) -> tuple[str, list[Any]]:
+    """One row per symbol of ``src`` run ``?`` inside a floor (the largest market cap when a symbol repeats)."""
+    where = ["run_id = ?", "TRY_CAST(market_cap_basic AS DOUBLE) >= ?"]
+    params: list[Any] = [float(floor.get("min_market_cap_usd") or 0)]
+    for key, col in (("markets", "market"), ("types", "type"), ("exchanges", "exchange")):
+        values = list(floor.get(key) or [])
+        if values and col in present:
+            where.append(f"{col} IN ({', '.join('?' for _ in values)})")
+            params.extend(values)
+    sql = (f"SELECT symbol, {', '.join(select)} FROM src.all_fields_rows WHERE {' AND '.join(where)} "
+           "QUALIFY row_number() OVER (PARTITION BY symbol ORDER BY TRY_CAST(market_cap_basic AS DOUBLE) DESC NULLS LAST) = 1")
+    return sql, params
+
+
+def _fill_side(con: Any, name: str, spec: Mapping[str, Any], as_of: date, run_id: str, present: set[str]) -> int:
+    sql, params = _floor_rows_sql(_select_list(spec, present), dict(spec.get("floor") or {}), present)
+    con.execute(f"DELETE FROM {qident(name)} WHERE as_of = ?", [as_of])
+    con.execute(f"INSERT INTO {qident(name)} BY NAME SELECT CAST(? AS DATE) AS as_of, ? AS run_id, x.* FROM ({sql}) x",
+                [as_of, run_id, run_id] + params)
+    return con.execute(f"SELECT count(*) FROM {qident(name)} WHERE as_of = ?", [as_of]).fetchone()[0]
+
+
 def ingest_day_file(con: Any, source: Mapping[str, Any], recipe: Mapping[str, Any], *, force: bool = False) -> dict[str, Any]:
-    """Load one day file's newest run inside the ingest floor. Skips a day already stored from the same run."""
+    """Load one day file's newest run inside the ingest floor (and each side panel inside its own floor). Skips a day
+    already stored from the same run."""
     path = Path(source["path"])
     as_of = source.get("as_of_date") or date.fromisoformat(str(source["as_of"]))
     con.execute(f"ATTACH '{path.as_posix()}' AS src (READ_ONLY)")
@@ -121,34 +223,52 @@ def ingest_day_file(con: Any, source: Mapping[str, Any], recipe: Mapping[str, An
         logged = con.execute("SELECT run_id FROM ingest_log WHERE as_of = ?", [as_of]).fetchone()
         if logged and logged[0] == run_id and not force:
             return {"as_of": as_of.isoformat(), "status": "kept", "run_id": run_id}
-        present = {r[0] for r in con.execute(
-            "SELECT column_name FROM information_schema.columns WHERE table_catalog = 'src' AND table_name = 'all_fields_rows'").fetchall()}
-        select = []
-        for short, col in (recipe.get("text_fields") or {}).items():
-            select.append(f"CAST({qident(col)} AS VARCHAR) AS {qident(short)}" if col in present else f"CAST(NULL AS VARCHAR) AS {qident(short)}")
-        for short, col in (recipe.get("fields") or {}).items():
-            select.append(f"{numeric_pick(col, present)} AS {qident(short)}")
-        floor = dict(recipe.get("floor") or {})
-        where = ["run_id = ?", "TRY_CAST(market_cap_basic AS DOUBLE) >= ?"]
-        params: list[Any] = [as_of, run_id, run_id, float(floor.get("min_market_cap_usd") or 0)]
-        for key, col in (("markets", "market"), ("types", "type"), ("exchanges", "exchange")):
-            values = list(floor.get(key) or [])
-            if values and col in present:
-                where.append(f"{col} IN ({', '.join('?' for _ in values)})")
-                params.extend(values)
+        present = _src_columns(con)
+        sql, params = _floor_rows_sql(_select_list(recipe, present), dict(recipe.get("floor") or {}), present)
         con.execute("DELETE FROM panel WHERE as_of = ?", [as_of])
-        con.execute(
-            f"INSERT INTO panel BY NAME SELECT CAST(? AS DATE) AS as_of, ? AS run_id, symbol, {', '.join(select)} "
-            f"FROM src.all_fields_rows WHERE {' AND '.join(where)} "
-            "QUALIFY row_number() OVER (PARTITION BY symbol ORDER BY TRY_CAST(market_cap_basic AS DOUBLE) DESC NULLS LAST) = 1",
-            params)
+        con.execute(f"INSERT INTO panel BY NAME SELECT CAST(? AS DATE) AS as_of, ? AS run_id, x.* FROM ({sql}) x",
+                    [as_of, run_id, run_id] + params)
         n = con.execute("SELECT count(*) FROM panel WHERE as_of = ?", [as_of]).fetchone()[0]
+        for name, spec in side_panels(recipe).items():
+            _fill_side(con, name, spec, as_of, run_id, present)
         con.execute("DELETE FROM ingest_log WHERE as_of = ?", [as_of])
         con.execute("INSERT INTO ingest_log VALUES (?, ?, ?, ?, ?, NULL, NULL, ?)",
                     [as_of, path.as_posix(), run_id, scan_at, n, datetime.now(timezone.utc).replace(tzinfo=None)])
         return {"as_of": as_of.isoformat(), "status": "ingested", "run_id": run_id, "n": n}
     finally:
         con.execute("DETACH src")
+
+
+def backfill(con: Any, recipe: Mapping[str, Any], pending: Mapping[str, Sequence[str]]) -> dict[str, Any]:
+    """Fill pending columns (``ensure_schema``) on every logged day from the run that day was ingested from.
+
+    ``panel`` columns are updated in place on the stored rows (the same floor and row pick as the ingest); a side
+    panel listed here is refilled whole for each day. A day file that is gone leaves its rows empty and is reported."""
+    panel_cols = list(pending.get("panel") or [])
+    sides = {name: spec for name, spec in side_panels(recipe).items() if pending.get(name)}
+    if not panel_cols and not sides:
+        return {}
+    days = con.execute("SELECT as_of, path, run_id FROM ingest_log ORDER BY as_of").fetchall()
+    missing: list[str] = []
+    for as_of, path, run_id in days:
+        if not Path(path).exists():
+            missing.append(as_of.isoformat())
+            continue
+        con.execute(f"ATTACH '{Path(path).as_posix()}' AS src (READ_ONLY)")
+        try:
+            present = _src_columns(con)
+            if panel_cols:
+                sql, params = _floor_rows_sql(_select_list(recipe, present, only=panel_cols),
+                                              dict(recipe.get("floor") or {}), present)
+                sets = ", ".join(f"{qident(c)} = s.{qident(c)}" for c in panel_cols)
+                con.execute(f"UPDATE panel SET {sets} FROM ({sql}) s WHERE panel.as_of = ? AND panel.symbol = s.symbol",
+                            [run_id] + params + [as_of])
+            for name, spec in sides.items():
+                _fill_side(con, name, spec, as_of, str(run_id), present)
+        finally:
+            con.execute("DETACH src")
+    mark_filled(con, {t: cols for t, cols in pending.items() if t == "panel" or t in sides})
+    return {"panel": panel_cols, "side": sorted(sides), "days": len(days) - len(missing), "missing_files": missing}
 
 
 def _prediction_dbs(root: Path, as_of: date) -> list[Path]:
@@ -229,21 +349,57 @@ def ingest_prediction(con: Any, as_of: date, scan_at: datetime | None, recipe: M
 
 
 def build_series(con: Any, recipe: Mapping[str, Any]) -> None:
+    """``series``: per (symbol, as_of) ``split_flag``, ``split_rule``, ``spike_flag`` and the running ``split_seq``.
+
+    A jump is a close at least ``jump_ratio`` x (or at most 1 / ``jump_ratio`` x) the previous file's close within
+    ``max_gap_days``. Rule ``change``: TradingView's own day ``change`` stays under ``day_change_max_pct`` (the jump is not
+    a move it reports). When ``mcap_rule`` is on, a jump the first rule missed is judged on the market cap, which a split
+    leaves unchanged: ``spike_flag`` = the cap stayed inside ``mcap_flat`` on the day and one of the next
+    ``spike_revert_files`` closes came back within ``spike_revert_share`` of the jump (in log terms) to the pre-jump close
+    (a bad close; labels skip it); rule ``mcap`` = the cap stayed inside ``mcap_flat`` on the day and
+    ``mcap_confirm_files`` files later (that file must exist: the cap can trail a real crash by a day) and the jump did
+    not revert (a split TradingView reported as a move). The file after
+    a spike is its return, never a split. Flags only: no row is dropped or changed.
+    """
     guard = dict(recipe.get("split_guard") or {})
     gap, jump, day_max = int(guard.get("max_gap_days", 5)), _num(guard.get("jump_ratio", 1.8)), _num(guard.get("day_change_max_pct", 25.0))
+    lo, hi = (list(guard.get("mcap_flat") or [0.77, 1.3]) + [None, None])[:2]
+    confirm, revert_k = int(guard.get("mcap_confirm_files", 3)), max(1, int(guard.get("spike_revert_files", 2)))
+    share, mcap_rule = _num(guard.get("spike_revert_share", 0.333)), bool(guard.get("mcap_rule", True))
+    leads = ", ".join(f"lead(close, {k}) OVER w AS c{k}" for k in range(1, revert_k + 1))
+    reverts = " OR ".join(f"COALESCE(CASE WHEN c{k} > 0 THEN abs(ln(c{k} / prev_close)) < abs(ln(close / prev_close)) * {share} END, false)"
+                          for k in range(1, revert_k + 1))
+    flat = lambda x: f"({x} BETWEEN {_num(lo)} AND {_num(hi)})"  # noqa: E731
+    # the cap ``confirm`` files later must exist: TradingView's cap can trail a real crash by a day, and a name that
+    # crashes often leaves the ingest floor right after (its last file then looks like a flat-cap jump)
+    mcap_later = f"NULLIF(greatest(lead(mcap, {confirm}) OVER w, 0), 0)"
     con.execute(f"""
         CREATE OR REPLACE TABLE series AS
         WITH s AS (
-            SELECT symbol, as_of, close, change, lag(close) OVER w AS prev_close, lag(as_of) OVER w AS prev_as_of
+            SELECT symbol, as_of, close, change, lag(close) OVER w AS prev_close, lag(as_of) OVER w AS prev_as_of,
+                   CASE WHEN lag(mcap) OVER w > 0 AND mcap > 0 THEN mcap / lag(mcap) OVER w END AS m_day,
+                   CASE WHEN lag(mcap) OVER w > 0 THEN {mcap_later} / lag(mcap) OVER w END AS m_k,
+                   {leads}
             FROM panel WINDOW w AS (PARTITION BY symbol ORDER BY as_of)),
+        j0 AS (
+            SELECT *, CASE WHEN prev_close > 0 AND close > 0 AND as_of - prev_as_of <= {gap}
+                                AND (close / prev_close >= {jump} OR close / prev_close <= 1.0 / {jump}) THEN true ELSE false END AS jumped
+            FROM s),
+        j AS (SELECT *, jumped AND abs(COALESCE(change, 0)) < {day_max} AS by_change FROM j0),
+        k AS (
+            SELECT *, CASE WHEN {str(mcap_rule).lower()} AND jumped AND NOT by_change AND COALESCE({flat('m_day')}, false)
+                           THEN {reverts} ELSE false END AS spike
+            FROM j),
         f AS (
-            SELECT symbol, as_of,
-                   CASE WHEN prev_close > 0 AND close > 0 AND as_of - prev_as_of <= {gap}
-                             AND (close / prev_close >= {jump} OR close / prev_close <= 1.0 / {jump})
-                             AND abs(COALESCE(change, 0)) < {day_max} THEN 1 ELSE 0 END AS split_flag
-            FROM s)
-        SELECT symbol, as_of, split_flag,
-               sum(split_flag) OVER (PARTITION BY symbol ORDER BY as_of ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS split_seq
+            SELECT symbol, as_of, spike,
+                   CASE WHEN by_change THEN 'change'
+                        WHEN {str(mcap_rule).lower()} AND jumped AND NOT spike AND NOT COALESCE(lag(spike) OVER w, false)
+                             AND COALESCE({flat('m_day')} AND {flat('m_k')}, false) THEN 'mcap' END AS split_rule
+            FROM k WINDOW w AS (PARTITION BY symbol ORDER BY as_of))
+        SELECT symbol, as_of, CASE WHEN split_rule IS NULL THEN 0 ELSE 1 END AS split_flag, split_rule,
+               CASE WHEN spike THEN 1 ELSE 0 END AS spike_flag,
+               sum(CASE WHEN split_rule IS NULL THEN 0 ELSE 1 END) OVER (PARTITION BY symbol ORDER BY as_of
+                   ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS split_seq
         FROM f""")
 
 
@@ -252,14 +408,16 @@ def build_labels(con: Any, recipe: Mapping[str, Any]) -> None:
     cols, joins = [], []
     for k, h in enumerate(recipe.get("horizons") or []):
         name, days, alias = str(h["name"]), int(h["days"]), f"h{k}"
-        ok = f"{alias}.split_seq = a.split_seq AND {alias}.as_of - a.as_of <= {days + tol}"
+        ok = f"a.spike_flag = 0 AND {alias}.split_seq = a.split_seq AND {alias}.as_of - a.as_of <= {days + tol}"
         cols.append(f"CASE WHEN {ok} THEN round(({alias}.close / a.close - 1) * 100, 4) END AS {qident('fwd_' + name)}")
         cols.append(f"CASE WHEN {ok} THEN {alias}.as_of END AS {qident('lab_' + name)}")
         joins.append(f"ASOF LEFT JOIN b {alias} ON a.symbol = {alias}.symbol AND a.as_of + {days} <= {alias}.as_of")
     con.execute(f"""
         CREATE OR REPLACE TABLE labels AS
-        WITH b AS (SELECT p.symbol, p.as_of, p.close, s.split_seq FROM panel p JOIN series s USING (symbol, as_of) WHERE p.close > 0)
-        SELECT a.symbol, a.as_of, {', '.join(cols)} FROM b a {' '.join(joins)}""")
+        WITH a0 AS (SELECT p.symbol, p.as_of, p.close, s.split_seq, COALESCE(s.spike_flag, 0) AS spike_flag
+                    FROM panel p JOIN series s USING (symbol, as_of) WHERE p.close > 0),
+        b AS (SELECT symbol, as_of, close, split_seq FROM a0 WHERE spike_flag = 0)
+        SELECT a.symbol, a.as_of, {', '.join(cols)} FROM a0 a {' '.join(joins)}""")
 
 
 PRINT_COLUMNS: tuple[tuple[str, str], ...] = (
@@ -390,6 +548,10 @@ def store_summary(con: Any, recipe: Mapping[str, Any]) -> dict[str, Any]:
             f"SELECT count({qident('fwd_' + str(h['name']))}) FROM labels").fetchone()[0] for h in recipe.get("horizons") or []}
     if "features" in tables:
         out["features"] = len(feature_names(recipe))
+    for name in side_panels(recipe):
+        if name in tables:
+            row = con.execute(f"SELECT count(*), count(DISTINCT as_of) FROM {qident(name)}").fetchone()
+            out[name] = {"rows": row[0], "days": row[1]}
     return out
 
 
@@ -411,11 +573,16 @@ def update_store(recipe: Mapping[str, Any] | None = None, *, store: str | Path |
                                newest=int(recipe.get("history_newest") or 400))
     con = duckdb.connect(str(path))
     try:
-        ensure_schema(con, recipe)
+        pending = ensure_schema(con, recipe)
         if rebuild:
-            for table in ("panel", "pred", "ingest_log"):
-                con.execute(f"DELETE FROM {table}")
+            for table in ("panel", "pred", "ingest_log", *side_panels(recipe)):
+                con.execute(f"DELETE FROM {qident(table)}")
+        filled = {} if rebuild else backfill(con, recipe, pending)
+        if filled.get("panel"):
+            refresh_derived = True
         results = [ingest_day_file(con, s, recipe, force=rebuild) for s in sources if s.get("as_of_date")]
+        if rebuild:
+            mark_filled(con, pending)
         pred_results = []
         if predictions:
             for as_of, scan_at in con.execute("SELECT as_of, scan_at FROM ingest_log WHERE pred_run IS NULL ORDER BY as_of").fetchall():
@@ -436,6 +603,7 @@ def update_store(recipe: Mapping[str, Any] | None = None, *, store: str | Path |
         "pred_joined": sum(1 for r in pred_results if r["status"] == "joined"),
         "pred_missing": [r["as_of"] for r in pred_results if r["status"] != "joined"],
         "derived": bool(built) or None,
+        "backfilled": filled or None,
         "summary": summary,
     }
 

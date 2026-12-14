@@ -14,6 +14,11 @@ CLI overrides those knobs:
 months 3 keeps all-fields day files inside about three months of the newest file.
 months 0 keeps every dated file.
 
+The history comes from the panel store's ``multiples`` side panel (every market's stocks and DRs at $500M+, the same
+newest run of each day file; config/generic_utils/panel_store.json), plus a walk of any day file newer than the store.
+``--from-files`` walks every day file in the window instead (the old path, about 10 minutes); use it when the load
+floor is under the side panel's $500M, since names under it have no stored history.
+
 DuckDB, queries.txt, and overview.log land under
 logs/tradingview_analysis/discount_path/runs/discount_path_<stamp>/.
 Open queries.txt. The task SQL is at the top. The field list follows it.
@@ -93,11 +98,14 @@ def run_discount_path_method(
     output_root: str | Path | None = None,
     with_history: bool = True,
     recipe_path: str | Path | None = None,
+    history_source: str = "store",
 ) -> dict[str, Any]:
     """Build the discount path.
 
     ``months`` is the history window. 0 means every dated all-fields file.
     ``min_market_cap_usd`` is the load floor. It is not a discount cutoff.
+    ``history_source`` is ``store`` (the panel store's multiples, then newer day files; falls back to the files when the
+    store has no multiples) or ``files`` (walk every day file in the window).
     """
     recipe = load_discount_recipe(recipe_path)
     recipe["months"] = int(months)
@@ -122,8 +130,8 @@ def run_discount_path_method(
     span_rows: list[dict[str, Any]] = []
     hist_note = "history skipped"
     if with_history:
-        print(f"Walking all-fields history, months={recipe['months']}", flush=True)
-        span_rows, hist_note = _history_span(loaded, int(recipe["months"]))
+        print(f"Reading all-fields history ({history_source}), months={recipe['months']}", flush=True)
+        span_rows, hist_note = _history_span(loaded, int(recipe["months"]), source=history_source)
         print(hist_note, flush=True)
     tables = build_discount_tables(loaded, span_rows, recipe=recipe)
     created = datetime.now(tz=timezone.utc)
@@ -182,7 +190,63 @@ def run_discount_path_method(
     }
 
 
-def _history_span(rows: Sequence[dict[str, Any]], months: int) -> tuple[list[dict[str, Any]], str]:
+def _store_history(symbols: Sequence[str], start: Any, end: Any) -> tuple[list[dict[str, Any]] | None, Any]:
+    """Rows of the panel store's ``multiples`` for ``symbols`` from ``start`` to ``end``, keyed like a day-file walk
+    (source column names, ISO ``as_of``), and the store's newest day. None when the store has no multiples."""
+    from generic_utils.panel_store import connect_read
+
+    try:
+        con = connect_read()
+    except Exception:  # noqa: BLE001 - no store: the caller walks the files
+        return None, None
+    try:
+        have = {r[0] for r in con.execute(
+            "SELECT column_name FROM information_schema.columns WHERE table_name = 'multiples'").fetchall()}
+        if not have:
+            return None, None
+        last = con.execute("SELECT max(as_of) FROM multiples").fetchone()[0]
+        if last is None:
+            return None, None
+        pairs = [(src, alias) for src, alias in HISTORY_FIELDS.items() if alias in have]
+        cols = ", ".join(f'"{alias}"' for _, alias in pairs)
+        rows = con.execute(
+            f"SELECT symbol, as_of, {cols} FROM multiples WHERE as_of BETWEEN ? AND ? "
+            "AND symbol IN (SELECT unnest(?::VARCHAR[])) ORDER BY as_of, symbol",
+            [start, end, list(symbols)]).fetchall()
+    finally:
+        con.close()
+    out = []
+    for row in rows:
+        rec: dict[str, Any] = {"symbol": row[0], "as_of": row[1].isoformat()}
+        for (src, _), value in zip(pairs, row[2:]):
+            rec[src] = value
+        out.append(rec)
+    return out, last
+
+
+def _walk_files(sources: Sequence[dict[str, Any]], symbols: Sequence[str]) -> tuple[list[dict[str, Any]] | None, str]:
+    """The day-file walk: the history columns each file carries, for ``symbols``."""
+    available: set[str] = set()
+    sample = (sources[0], sources[len(sources) // 2], sources[-1])
+    for source in sample:
+        available |= table_columns(source["path"], "all_fields_rows")
+    columns = ["symbol"] + [name for name in HISTORY_FIELDS if name in available]
+    if len(columns) < 2:
+        return None, "history skipped: none of the multiple columns are on the sampled files"
+    try:
+        history = field_history(
+            sources,
+            table="all_fields_rows",
+            columns=tuple(columns),
+            id_field="symbol",
+            ids=list(symbols),
+        )
+    except Exception as exc:  # noqa: BLE001 — a missing column must not drop the tape
+        return None, f"history skipped: {exc}"
+    return list(history.get("rows") or []), ""
+
+
+def _history_span(rows: Sequence[dict[str, Any]], months: int, *, source: str = "store") -> tuple[list[dict[str, Any]], str]:
     symbols = [str(row.get("symbol") or "") for row in rows if row.get("symbol")]
     if not symbols:
         return [], "history skipped: no names"
@@ -190,31 +254,26 @@ def _history_span(rows: Sequence[dict[str, Any]], months: int) -> tuple[list[dic
     sources = _window(sources, months)
     if not sources:
         return [], "history skipped: no all-fields day files"
-    available: set[str] = set()
-    sample = (sources[0], sources[len(sources) // 2], sources[-1])
-    for source in sample:
-        available |= table_columns(source["path"], "all_fields_rows")
-    columns = ["symbol"]
-    rename: dict[str, str] = {}
-    for source_name, alias in HISTORY_FIELDS.items():
-        if source_name in available:
-            columns.append(source_name)
-            rename[source_name] = alias
-    if len(columns) < 2:
-        return [], "history skipped: none of the multiple columns are on the sampled files"
-    try:
-        history = field_history(
-            sources,
-            table="all_fields_rows",
-            columns=tuple(columns),
-            id_field="symbol",
-            ids=symbols,
-        )
-    except Exception as exc:  # noqa: BLE001 — a missing column must not drop the tape
-        return [], f"history skipped: {exc}"
-    history_rows = history.get("rows") or []
+    history_rows: list[dict[str, Any]] = []
+    walk = list(sources)
+    how = "files"
+    if source == "store":
+        dated = [s["as_of_date"] for s in sources if s.get("as_of_date") is not None]
+        stored, store_last = _store_history(symbols, dated[0], dated[-1]) if dated else (None, None)
+        if stored is not None:
+            history_rows = stored
+            walk = [s for s in sources if s.get("as_of_date") is not None and s["as_of_date"] > store_last]
+            how = "store" if not walk else f"store + {len(walk)} newer day files"
+        else:
+            how = "files (no store multiples)"
+    if walk:
+        walked, note = _walk_files(walk, symbols)
+        if walked is None and not history_rows:
+            return [], note
+        history_rows += walked or []
+    history_rows.sort(key=lambda row: str(row.get("as_of") or ""))
     merged: dict[str, dict[str, Any]] = {}
-    for source_name, alias in rename.items():
+    for source_name, alias in HISTORY_FIELDS.items():
         observed = [row for row in history_rows if to_float(row.get(source_name)) is not None]
         if not observed:
             continue
@@ -231,10 +290,10 @@ def _history_span(rows: Sequence[dict[str, Any]], months: int) -> tuple[list[dic
                 rec["last_as_of"] = row.get("last_as_of")
     for rec in merged.values():
         if not rec.get("n"):
-            counts = [int(rec.get(f"{alias}_n") or 0) for alias in rename.values()]
+            counts = [int(rec.get(f"{alias}_n") or 0) for alias in HISTORY_FIELDS.values()]
             rec["n"] = max(counts) if counts else 0
     return list(merged.values()), (
-        f"history files={len(sources)} ids={len(symbols)} spanned={len(merged)} months={months}"
+        f"history files={len(sources)} ids={len(symbols)} spanned={len(merged)} months={months} source={how}"
     )
 
 
@@ -286,8 +345,10 @@ def main(argv: Sequence[str] | None = None) -> dict[str, Any]:
     parser.add_argument("--all-fields-db", default=None)
     parser.add_argument("--out-root", default=None)
     parser.add_argument("--no-history", action="store_true")
+    parser.add_argument("--from-files", action="store_true",
+                        help="Walk every day file in the window instead of the panel store's multiples (about 10 minutes).")
     args = parser.parse_args(list(argv) if argv is not None else None)
-    if args.months is None and args.min_mcap is None and argv is None:
+    if args.months is None and args.min_mcap is None and argv is None and not args.from_files:
         result = run_discount_path_local_main()
     else:
         recipe = load_discount_recipe()
@@ -297,6 +358,7 @@ def main(argv: Sequence[str] | None = None) -> dict[str, Any]:
             all_fields_db=args.all_fields_db,
             output_root=args.out_root,
             with_history=not args.no_history,
+            history_source="files" if args.from_files else "store",
         )
     _print_result(result)
     return result

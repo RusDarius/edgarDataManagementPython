@@ -231,3 +231,25 @@ class TestReviewFixes(unittest.TestCase):
             with mock.patch.object(rdr, "RUNS", runs), \
                  mock.patch("operator_briefing.inspect_sources.inspect_locked_sources", return_value={"sources": newer}):
                 self.assertFalse(rdr.newest_pack_is_current())
+
+
+class TestOnDemandSteps(unittest.TestCase):
+    def test_on_demand_steps_need_a_name(self):
+        from run_daily_refresh import select_steps
+
+        steps = [{"name": "allfields", "after": []}, {"name": "data_health", "after": ["allfields"], "on_demand": True},
+                 {"name": "panel_store", "after": ["allfields", "data_health"]}]
+        default = select_steps(steps)
+        self.assertEqual([s["name"] for s in default], ["allfields", "panel_store"])
+        self.assertEqual(default[1]["after"], ["allfields"])            # the dropped step leaves no dangling dependency
+        named = select_steps(steps, ["data_health"])
+        self.assertEqual([s["name"] for s in named], ["allfields", "data_health", "panel_store"])
+        self.assertEqual(named[2]["after"], ["allfields", "data_health"])
+
+    def test_shipped_config_keeps_data_health_on_demand(self):
+        from generic_utils.page_update import load_refresh_config
+
+        cfg = load_refresh_config()
+        step = next(s for s in cfg["producers"] if s["name"] == "data_health")
+        self.assertTrue(step["on_demand"])
+        self.assertIn("--if-due", step["argv"])

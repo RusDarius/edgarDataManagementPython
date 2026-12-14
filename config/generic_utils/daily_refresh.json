@@ -1,6 +1,6 @@
 {
   "name": "daily_refresh",
-  "description": "Scan-day producers, compile, and the post-compile suite dumps as two dependency graphs. Placeholders: {PACK} is the new briefing pack folder, {PLAYBOOK} is {PACK}/playbook. Independent steps run in parallel; after lists the data each step reads.",
+  "description": "Scan-day producers, compile, and the post-compile suite dumps as two dependency graphs. A step with on_demand: true runs only when named with --with (run_daily_refresh.py --with data_health,outside_flow; main.py runs outside_flow after its export). Placeholders: {PACK} is the new briefing pack folder, {PLAYBOOK} is {PACK}/playbook. Independent steps run in parallel; after lists the data each step reads.",
   "max_workers": 4,
   "producers": [
     {
@@ -55,6 +55,21 @@
       ]
     },
     {
+      "name": "data_health",
+      "after": [
+        "allfields"
+      ],
+      "optional": true,
+      "on_demand": true,
+      "argv": [
+        "python",
+        "src/generic_utils/tv_scan_cli.py",
+        "data-health",
+        "--if-due",
+        "--quiet"
+      ]
+    },
+    {
       "name": "panel_store",
       "after": [
         "allfields",
@@ -65,6 +80,21 @@
         "python",
         "src/generic_utils/tv_scan_cli.py",
         "panel-store",
+        "--quiet"
+      ]
+    },
+    {
+      "name": "outside_flow",
+      "after": [
+        "panel_store"
+      ],
+      "optional": true,
+      "on_demand": true,
+      "argv": [
+        "python",
+        "src/generic_utils/tv_scan_cli.py",
+        "outside-flow",
+        "--form4",
         "--quiet"
       ]
     }

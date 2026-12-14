@@ -2042,6 +2042,13 @@ class ApiTradingViewClient:
         self._ensure_request_columns(
             request_payload, MOVE_PREDICTION_REQUIRED_CONTEXT_COLUMNS
         )
+        # Live stand-ins for dead fields the payload still asks for (config/generic_utils/field_substitutes.json);
+        # the scorer fills the dead field from them before it profiles the rows.
+        from generic_utils.field_substitutes import substitute_columns
+
+        self._ensure_request_columns(
+            request_payload, substitute_columns(request_payload.get("columns") or [])
+        )
 
         if min_market_cap_usd is not None:
             request_payload["filter"].append(

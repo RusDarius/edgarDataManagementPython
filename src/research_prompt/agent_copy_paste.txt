@@ -940,6 +940,47 @@ Names I care about: <tickers>
 EXCHANGE:TICKER everywhere. No logs/_tmp_*.py.
 
 
+--- DATA HEALTH (raw TradingView scans against their own history) ---
+Maintenance read, not a market scan. No canvas unless asked.
+1. python src/generic_utils/tv_scan_cli.py data-health --line
+2. Read the run's highlights.log: NEVER_FILLED / WENT_DEAD fields with who uses them, SCALE_SHIFT / TEXT_IN_NUMBERS,
+   UNIVERSE, label anomalies (split-like jumps, one-day spikes), full-catalog died / appeared.
+3. Report; propose a replacement field or a guard change with its measured effect. Never edit a profile, a recipe or
+   the store without the user's word (models change additively).
+
+
+--- FIELD DISCOVERY (which TradingView fields exist and return data) ---
+Maintenance read, not a market scan. No canvas unless asked.
+1. python src/generic_utils/tv_scan_cli.py field-discovery --line   (weekday, cash session, for the intraday fields)
+2. Read highlights.log: the substitute re-check (any BAD row first), WENT_DEAD / DEAD fields someone reads with their
+   name leads, NEW_LIVE fields (fundamentals first), fields that fill in few probe groups, the list diff vs the last run.
+3. A new substitute pair goes into config/generic_utils/field_substitutes.json only after a unit check on a day both
+   were filled. --augment (append NEW_LIVE fields to the catalog CSVs) and any producer change wait for the user's word.
+
+
+--- BASKET LAB (custom baskets and groupings that predict returns) ---
+Research read. A basket is a candidate list for the Daily's one budget; never a filter, a size or a second budget.
+@.claude/skills/signal-lab/SKILL.md
+1. python src/generic_utils/tv_scan_cli.py outside-flow --form4 --quiet   (filings, insider trades, short volume current)
+2. python src/generic_utils/tv_scan_cli.py basket-lab --line   (or --horizons 28d,56d)
+3. Read highlights.log in this order: walk-forward (does picking mined baskets work out of sample?), named baskets
+   (index rules, factor screens, outside-flow events: ann excess, t, holdout, months, status), then the distinct high
+   LONG / SHORT baskets with their industry-neutral excess (ind) and lift over their legs. A sector_bet basket is an
+   industry call, not a stock edge.
+4. live.csv: today's names in the baskets that held up; join them to the pack (name-levels / board) before any course.
+5. Write the dated findings_log.md entry: what paid, by how much a year, in how many months, and what did not.
+
+
+--- FIELD MINING (which raw fields and revisions lead later returns) ---
+Research read. Candidates feed the store recipe only on the user's word; never a filter, size or second budget.
+@.claude/skills/signal-lab/SKILL.md
+1. python src/generic_utils/tv_scan_cli.py data-health --quiet   (no dead or rescaled field read as a signal)
+2. python src/generic_utils/tv_scan_cli.py field-mining --catalog focused --line   (and/or --catalog full)
+3. Read highlights.log: CONFIRMED / REPLICATED by t_disc with t_hold, q, halves, months, recent, tail lifts, novelty.
+   A feature only counts when the holdout agrees, both halves agree and the month table holds through October 2026.
+4. Write the dated findings_log.md entry; list promote candidates with the panel_store.json SQL each would need.
+
+
 --- SIGNAL LAB (what has worked: feature IC, prints, pack lists) ---
 Backward evidence. Pointers change Grade or reading order, never a filter, size or second budget. Not a 0-100.
 

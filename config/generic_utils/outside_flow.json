@@ -1,0 +1,56 @@
+{
+  "name": "outside_flow",
+  "description": "Outside flow recipe (generic_utils/outside_flow.py; tv_scan_cli.py outside-flow). Dated records from outside TradingView - SEC filings by form family (the corporate news flow: 8-Ks, offerings, insider forms, activist and passive stakes, late filings, M&A), insider open-market trades, FINRA daily short-sale volume, and the TradingView US stock headline stream from 13 Dec 2026 (headline counts and a word-list tone per name, forward collection only: the feed keeps about a day and a half) - turned into point-in-time counts and sums per panel-store (as_of, symbol). Windows and form families are reading frames, not filters; no score, no cutoff. Requests use the generic user agent below (no personal details).",
+  "path": "logs/tradingview_analysis/outside_flow/outside_flow.duckdb",
+  "user_agent": "edge-research-client research@example.com",
+  "pause_seconds": 0.15,
+  "retries": 3,
+  "first_day": "2025-10-01",
+  "sec": {
+    "index_url": "https://www.sec.gov/Archives/edgar/full-index/{year}/QTR{quarter}/form.gz",
+    "tickers_url": "https://www.sec.gov/files/company_tickers_exchange.json",
+    "insider_page": "https://www.sec.gov/data-research/sec-markets-data/insider-transactions-data-sets",
+    "listed_exchanges": ["Nasdaq", "NYSE", "CBOE", "TXSE"],
+    "archive_url": "https://www.sec.gov/Archives/{file}"
+  },
+  "families": {
+    "f8k": {"forms": ["8-K"], "windows": [7, 30], "label": "8-K filings (material events, results releases)"},
+    "f8ka": {"forms": ["8-K/A"], "windows": [90], "label": "8-K amendments"},
+    "f4": {"forms": ["4", "4/A"], "windows": [30], "label": "Form 4 insider filings (any direction)"},
+    "f144": {"forms": ["144", "144/A"], "windows": [30], "label": "Form 144 notices of a proposed insider sale"},
+    "f3": {"forms": ["3", "3/A"], "windows": [90], "label": "Form 3 (new insiders: hires, board seats, new 10% holders)"},
+    "sc13d_new": {"forms": ["SCHEDULE 13D", "SC 13D"], "windows": [90], "label": "new 13D (an active 5%+ holder appears)"},
+    "sc13d_amend": {"forms": ["SCHEDULE 13D/A", "SC 13D/A"], "windows": [90], "label": "13D amendments (an active holder changes its stake)"},
+    "sc13g": {"forms": ["SCHEDULE 13G", "SCHEDULE 13G/A", "SC 13G", "SC 13G/A"], "windows": [90], "label": "13G (passive 5%+ holder)"},
+    "shelf": {"forms": ["S-3", "S-3ASR", "S-3/A", "F-3", "F-3ASR", "F-3/A", "S-1", "S-1/A", "F-1", "F-1/A"], "windows": [90], "label": "registration statements (shelf or new issue)"},
+    "takedown": {"forms": ["424B1", "424B3", "424B4", "424B5", "424B7"], "windows": [30, 90], "label": "prospectus takedowns (an offering priced; 424B2 bank notes left out)"},
+    "late": {"forms": ["NT 10-K", "NT 10-Q", "NT 10-K/A", "NT 10-Q/A", "NT 20-F"], "windows": [90], "label": "late-filing notices"},
+    "mna": {"forms": ["425", "S-4", "S-4/A", "F-4", "DEFM14A", "PREM14A", "SC TO-T", "SC TO-T/A", "SC 14D9", "SC 14D9/A", "SC 13E3"], "windows": [60], "label": "merger / tender filings"},
+    "fight": {"forms": ["DFAN14A", "PREC14A", "DEFC14A"], "windows": [90], "label": "proxy contest filings by others"},
+    "buyback_tender": {"forms": ["SC TO-I", "SC TO-I/A"], "windows": [90], "label": "issuer tender offers"},
+    "exit": {"forms": ["25-NSE", "25", "15-12B", "15-12G"], "windows": [30], "label": "delisting / deregistration"}
+  },
+  "insider": {
+    "first_quarter": "2025q4",
+    "windows": [30, 90],
+    "buy_code": "P",
+    "sell_code": "S",
+    "form4_xml": {"max_per_run": 4000, "forms": ["4", "4/A"]}
+  },
+  "short_volume": {
+    "url": "https://cdn.finra.org/equity/regsho/daily/CNMSshvol{day}.txt",
+    "first_day": "2026-01-02",
+    "windows": [5, 20],
+    "z_days": 60,
+    "min_z_days": 20
+  },
+  "headlines": {
+    "url": "https://news-headlines.tradingview.com/v2/headlines?client=web&lang=en&category=stock&market_country=US",
+    "windows": [1, 7],
+    "tone_words": {
+      "up": ["beat", "beats", "raises", "raised", "upgrade", "upgraded", "upgrades", "record", "surge", "surges", "soars", "jumps", "rallies", "wins", "win", "approval", "approved", "buyback", "outperform", "strong", "tops", "boost", "boosts", "expands", "partnership", "contract", "hike"],
+      "down": ["miss", "misses", "cuts", "cut", "downgrade", "downgraded", "downgrades", "plunge", "plunges", "sinks", "tumbles", "slides", "falls", "drops", "lawsuit", "probe", "investigation", "recall", "delay", "delays", "warning", "warns", "weak", "layoffs", "offering", "dilution", "halt", "fraud", "short seller", "bankruptcy", "default", "subpoena"]
+    }
+  },
+  "store_floor": {"exchanges": ["NASDAQ", "NYSE", "AMEX"]}
+}

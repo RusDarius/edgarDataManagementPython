@@ -1,0 +1,31 @@
+{
+  "name": "field_substitutes_v1",
+  "description": "Dead TradingView fields and the live columns that stand in for them (generic_utils/field_substitutes.py). A reader keeps the original column first: a substitute fills a row only where the original is empty, so a field TradingView revives wins again on its own. The prediction scan requests every substitute of a field it requests, the scorer fills the rows before it profiles them, the edge safety lens and the catalyst outlook read COALESCE(original, substitutes). tv_scan_cli.py field-discovery re-checks on every run that each substitute is still listed and filled. Add a pair only after checking units on a day both were filled (or by definition when the original never was).",
+  "substitutes": {
+    "cash_ratio": {
+      "columns": ["cash_n_short_term_invest_to_total_current_liabilities_fq"],
+      "why": "never filled since requested (3 Jun 2026); the substitute is the same definition (cash and short-term investments over current liabilities), 89% filled on the US floor on 11 Dec 2026",
+      "checked": "2026-12-13"
+    },
+    "debt_to_assets": {
+      "columns": ["debt_to_asset_fq"],
+      "why": "never filled; the substitute is the same ratio for the last quarter, 98% filled on 11 Dec 2026",
+      "checked": "2026-12-13"
+    },
+    "dividend_yield_recent": {
+      "columns": ["dividends_yield_current"],
+      "why": "went dead 1 Sep 2026 (about 60% filled until 18 Aug); on 10 Aug 2026 both were filled: median ratio 1.02, correlation 0.86 on the US $2B+ floor (both in percent)",
+      "checked": "2026-12-13"
+    },
+    "price_earnings_forward_fy": {
+      "columns": ["price_earnings_fwd", "non_gaap_price_to_earnings_per_share_forecast_next_fy"],
+      "why": "never filled; TradingView added the *_fwd family (price_earnings_fwd = close / next-twelve-months EPS estimate, e.g. NASDAQ:MSFT 439.91 / 20.79 = 21.16 on 13 Dec 2026), then the non-GAAP next-fiscal-year P/E",
+      "checked": "2026-12-13"
+    },
+    "ex_dividend_date_upcoming": {
+      "columns": ["dividend_ex_date_upcoming"],
+      "why": "went dead 9 Dec 2026; on 10 Aug 2026 all 10,918 filled rows matched to the same UTC day (the substitute stamp is 11h59m later)",
+      "checked": "2026-12-13"
+    }
+  }
+}

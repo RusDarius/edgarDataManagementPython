@@ -26,6 +26,11 @@ from data_analysis_scripts._shared_analysis_utils import (
     slugify as _slugify,
     sort_key_desc as _sort_key_desc,
 )
+from generic_utils.field_substitutes import (
+    describe as _describe_substitutes,
+    fill_rows as _fill_substitutes,
+    substitute_columns as _substitute_columns,
+)
 from generic_utils.log_to_files_util import buffer_log_writes, log_to_file, log_rows_to_csv
 from data_loaders.api_tradingview_client import ApiTradingViewClient
 
@@ -4000,7 +4005,15 @@ def _build_metric_profiles(
 
 
 def _enrich_with_peer_metrics(scan_data: list[dict[str, Any]]) -> None:
-    """Compute peer-relative size metrics and add them to each row in-place."""
+    """Fill dead TradingView fields from their live substitutes, then compute peer-relative size metrics; both in place.
+
+    Every scoring path calls this before ``_build_derived_metrics`` / ``_build_metric_profiles``, so a profile signal on a
+    dead field (``cash_ratio``, ``price_earnings_forward_fy``, ``dividend_yield_recent``) reads its substitute
+    (``config/generic_utils/field_substitutes.json``; the original wins where it is filled).
+    """
+    filled = _describe_substitutes(_fill_substitutes(scan_data))
+    if filled:
+        print(filled)
     total_market_cap = sum(
         _coerce_numeric(row.get("market_cap_basic")) or 0 for row in scan_data
     )
@@ -10086,6 +10099,8 @@ def _required_raw_backscan_fields() -> set[str]:
         "earnings_release_time",
         *ENTRY_METADATA_FIELDS,
         *RAW_PROFILE_FIELDS,
+        # live stand-ins for dead raw fields (filled in by _enrich_with_peer_metrics)
+        *_substitute_columns(RAW_PROFILE_FIELDS),
     }
 
 

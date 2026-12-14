@@ -663,6 +663,25 @@ def run_symbol_intelligence_report_example(
     return result
 
 
+def run_outside_flow_update(form4: bool = True) -> dict[str, object] | None:
+    """SEC filings (8-K / Form 4 / 144 / 13D / offerings / late filings / M&A), insider open-market trades and FINRA
+    short volume for the panel store's names (generic_utils/outside_flow.py; tv_scan_cli.py outside-flow).
+    Incremental: the current SEC quarter index, new short-volume days, the Form 4 documents filed since the last call.
+    A network failure is printed and skipped: every source keeps its history and the next call backfills.
+    """
+    from generic_utils.outside_flow import summary_line, update
+
+    try:
+        out = update(form4=form4)
+    except (
+        Exception
+    ) as exc:  # noqa: BLE001 - a source outage must not stop the daily scans
+        print(f"outside flow skipped: {exc}")
+        return None
+    print(summary_line(out))
+    return out
+
+
 def deep_dive_analysis_agent(
     ids, question=None, theme=None, agent=True, print_prompt=False
 ) -> dict[str, object]:
@@ -754,6 +773,11 @@ def main():
     # storage location/table, non-fetched columns simply stay NULL for that run).
     # export_all_tradingview_fields_duckdb(chunk_size=300, timeout=90)
     export_focused_tradingview_fields_duckdb()
+    # ── Outside flow: SEC filings, insider trades, FINRA short volume per store name and day ──
+    # logs/tradingview_analysis/outside_flow/outside_flow.duckdb (features); read by tv_scan_cli.py basket-lab.
+    # Its features follow the panel store's newest day (the refresh's panel-store step), so today's row arrives on
+    # the next call or with run_daily_refresh.py --with outside_flow.
+    run_outside_flow_update()
     # Day files with more than 3 scans (max 2 full): keep the newest, the newest full-catalog run, then US open-hours
     # scans, then the last scan of each other session phase; drop the rest and compact the file. Dry run unless
     # apply=True; skips today's day file. Every flow month by month, estimate first: python src/run_storage_prune.py
