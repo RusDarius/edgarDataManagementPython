@@ -93,7 +93,11 @@
   "support_window_pct": [2, 15],
   "short_high_window_pct": [2, 12],
   "short_50d_min_gap_pct": 3,
-  "short_stop_pct": 10
+  "short_stop_pct": 10,
+  "tail_legs": [
+   {"label": "tail +20% at the mark", "target_pct": 20, "stop_pct": 12, "at": "mark",
+    "_why": "22 Dec 2026: house targets 10%+ away were reached 0-2% of the time and the best move after a fill was about +2.6%; this leg prices the right tail (p of +20% before -12%) so a lopsided name gets credit. A reading, not a size."}
+  ]
  },
  "odds_frames": {
   "_note": "ticket_odds cells read into the view: <prefix>_ev28 same-vol frame, _recent the last 60 days of starts, _pre / _post starts before / since the regime split, ev56 at 56 days.",

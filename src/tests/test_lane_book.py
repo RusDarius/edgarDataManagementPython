@@ -78,6 +78,36 @@ def _build_fixture(root: Path) -> tuple[Path, Path, Path, date]:
     return store, pack, cal, today
 
 
+def _frame_fixture(root: Path) -> tuple[Path, Path, date]:
+    """Store with closes and split_seq: NASDAQ:A0 halves over 30 files, industry X up on the month, Y down."""
+    import duckdb
+
+    days = [date(2026, 1, 1) + timedelta(days=i) for i in range(30)]
+    store = root / "store.duckdb"
+    con = duckdb.connect(str(store))
+    con.execute("""CREATE TABLE features (as_of DATE, symbol VARCHAR, ind VARCHAR, sector VARCHAR, exchange VARCHAR, mcap DOUBLE,
+                   r_1d DOUBLE, r_1w DOUBLE, r_1m DOUBLE, r_3m DOUBLE, vs50 DOUBLE, vs200 DOUBLE, hi_prox DOUBLE, rsi DOUBLE,
+                   relvol DOUBLE, ey_fwd DOUBLE, ey_fwd_ri DOUBLE, pt_up DOUBLE, eps_rev_3m DOUBLE, fcf_margin DOUBLE,
+                   nd_ebitda DOUBLE, dte INTEGER, dsp INTEGER, close DOUBLE, split_seq INTEGER)""")
+    con.execute("CREATE TABLE labels (symbol VARCHAR, as_of DATE, fwd_7d DOUBLE, fwd_28d DOUBLE)")
+    syms = [(f"NASDAQ:A{i}", "X") for i in range(6)] + [(f"NASDAQ:B{i}", "Y") for i in range(6)]
+    for k, d in enumerate(days):
+        for sym, ind in syms:
+            close = 100.0 - 50.0 * k / 29 if sym == "NASDAQ:A0" else 100.0
+            con.execute("INSERT INTO features VALUES (?, ?, ?, 'S', 'NASDAQ', 5e9, 0, 1, ?, 1, 1, 1, -10, 50, 1, 5, 0, 10, ?, 15, 0.5, 20, 30, ?, 0)",
+                        [d, sym, ind, 5.0 if ind == "X" else -5.0, 2.0 if k >= 20 else -2.0, close])
+            if d <= days[-6]:
+                con.execute("INSERT INTO labels VALUES (?, ?, 1.0, 2.0)", [sym, d])
+    con.close()
+    pack = root / "pack"
+    (pack / "board").mkdir(parents=True)
+    b = duckdb.connect(str(pack / "board" / "board.duckdb"))
+    b.execute("CREATE TABLE names (symbol VARCHAR, close DOUBLE, in_book BOOLEAN, book_usd DOUBLE)")
+    b.close()
+    (pack / "briefing_pack.json").write_text(json.dumps({"capital": {"nav_usd": 1000, "cash_usd": 100}, "book": []}), encoding="utf-8")
+    return store, pack, days[-1]
+
+
 class TestLaneBook(unittest.TestCase):
     def test_expand_macros(self):
         from generic_utils.lane_book import expand
@@ -136,6 +166,39 @@ class TestLaneBook(unittest.TestCase):
             out = write_lane_book(payload, Path(tmp) / "out")
             self.assertTrue(Path(out["duckdb"]).exists())
             self.assertIn("lane book", Path(out["highlights"]).read_text(encoding="utf-8"))
+
+
+    def test_frame_fields_industry_ranks_and_state_lanes(self):
+        from generic_utils.lane_book import build_lane_book
+
+        recipe = {**_recipe(), "pct_fields": [], "when": {"value_fields": [], "splits": [["all", "TRUE"]], "timing": [["any", "TRUE"]]},
+                  "window_fields": {"_note": "x", "hi60": "max(close) OVER (PARTITION BY symbol, split_seq ORDER BY as_of ROWS BETWEEN 59 PRECEDING AND CURRENT ROW)",
+                                    "n60": "count(close) OVER (PARTITION BY symbol, split_seq ORDER BY as_of ROWS BETWEEN 59 PRECEDING AND CURRENT ROW)",
+                                    "rev_l10": "lag(eps_rev_3m, 10) OVER (PARTITION BY symbol, split_seq ORDER BY as_of)"},
+                  "row_fields": {"dd60": "CASE WHEN n60 >= 5 AND hi60 > 0 THEN (close / hi60 - 1) * 100 END"},
+                  "industry": {"min_names": 5, "fields": {"ind_r1m": "median(r_1m)"}, "ranks": ["ind_r1m"]},
+                  "lanes": [{"key": "base", "side": "base", "family": "base", "label": "All", "where": "TRUE"},
+                            {"key": "hot_ind", "side": "long", "family": "t", "label": "Hot industry", "where": "ind_r1m_pr >= 0.6"},
+                            {"key": "turn", "side": "long", "family": "t", "label": "Revisions turned", "where": "eps_rev_3m > 0 AND rev_l10 < 0"},
+                            {"key": "deep", "side": "state", "family": "t", "label": "Deep", "where": "dd60 <= -40", "order": "dd60 ASC"}]}
+        with tempfile.TemporaryDirectory() as tmp:
+            store, pack, today = _frame_fixture(Path(tmp))
+            payload = build_lane_book(pack, recipe=recipe, store=store, calendar=Path(tmp) / "none.json")
+            lanes = {(r["lane"], r["split"]): r for r in payload["lanes"]}
+            self.assertEqual(lanes[("deep", "all")]["side"], "state")
+            self.assertEqual(lanes[("deep", "all")]["n_live"], 1)
+            self.assertEqual(lanes[("hot_ind", "all")]["n_live"], 6)  # industry X ranks top of two industries
+            self.assertEqual(lanes[("turn", "all")]["n_live"], 12)  # revisions turned at file 20; the lag of 10 still reads -2 today
+            self.assertEqual(lanes[("turn", "all")]["n_28"], 60)  # files 20..24 carry a 28-day label, 12 names each
+            names = {r["symbol"]: r for r in payload["names"]}
+            a0 = names["NASDAQ:A0"]
+            self.assertEqual(a0["states"], "deep")
+            self.assertEqual(a0["n_states"], 1)
+            self.assertNotIn("deep", a0["lanes"].split(","))  # a state lane is neither a long nor an avoid lane
+            self.assertEqual(a0["avoid"], "")
+            self.assertEqual(names["NASDAQ:B0"]["lanes"], "turn")  # industry Y ranks last: not in hot_ind
+            self.assertEqual(payload["spec"]["frame_fields"]["industry"], ["ind_r1m"])
+            self.assertEqual(payload["spec"]["n_state_names"], 1)
 
 
 if __name__ == "__main__":

@@ -251,7 +251,13 @@
             {"group": "When", "label": "Next week", "filters": {"earn_week": "=w1"}, "sort": "earn_date", "explain": "Prints next week (W1): the event budget of that week's Daily."},
             {"group": "Bar", "label": "Low bar", "filters": {"bar_rev": "=t1", "bar_tape": "=t1|=t2"}, "sort": "-ev_h28", "explain": "Estimates cut into the print and a weak or middling tape: the cells where beats paid most and misses often held."},
             {"group": "Bar", "label": "High bar", "filters": {"bar_rev": "=t3", "bar_tape": "=t3"}, "explain": "Estimates raised and a strong tape: about half of beats sold; buy a sold beat in the band, not the print."},
-            {"label": "Book lines", "filters": {"book_usd": ">0"}, "sort": "-book_usd", "explain": "Lines the Book holds."}
+            {"label": "Book lines", "filters": {"book_usd": ">0"}, "sort": "-book_usd", "explain": "Lines the Book holds."},
+            {"group": "Dip", "label": "AI deep rung", "filters": {"dip_cluster": "=ai", "dip_dd60": "<=-40", "dip_est_dir": "=up"}, "sort": "dip_dd60", "explain": "AI cluster 40%+ under the 60-file high with estimates rising: the dip-lab cells where AI adds paid on the 2026 store (+2 pp at 40-50% under, +15 at 50%+, at 28 days; wide at 56)."},
+            {"group": "Dip", "label": "AI trim zone", "filters": {"dip_cluster": "=ai", "dip_trigger": "bounce"}, "sort": "-dip_rb10", "explain": "AI names 20%+ under the high that bounced 8-12% off the 20-file low: selling a part with a resting rebuy 10-15% lower beat holding outside V-shaped months (dip_rb10, dip_rb_fill10)."},
+            {"group": "Dip", "label": "AI mid-dip (wait)", "filters": {"dip_cluster": "=ai", "dip_dd60": "-40..-15"}, "sort": "dip_dd60", "explain": "AI names 15-40% under the high: the zone where adds lost; planned rungs deeper, not a buy at the mark."},
+            {"group": "Dip", "label": "Outside AI dip, estimates rising", "filters": {"dip_cluster": "=other", "dip_dd60": "-35..-15", "dip_est_dir": "=up"}, "sort": "-dip_cell_fx_28", "explain": "The outside-AI dip that paid on the store (+2.1 to +3.1 pp at 28 days, 6 of 6 months)."},
+            {"group": "Cycle", "label": "Priced for a bust", "filters": {"cyc_up_d50": ">0"}, "sort": "-cyc_up_d50", "explain": "Even a 50% EPS drop after next year at a 15x exit leaves upside: a drawdown here is mostly sentiment (cycle tool; covers about 50 names)."},
+            {"group": "Cycle", "label": "Priced for growth", "filters": {"cyc_up_d50": "<-30"}, "sort": "cyc_up_d50", "explain": "A 50% EPS drop would cost 30%+ from here: the price needs the boom to continue; size and hedge it as risk, not volatility."}
           ]
         }
       ]

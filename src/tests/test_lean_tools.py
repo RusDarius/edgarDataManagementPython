@@ -88,7 +88,20 @@ class TestJudgmentTools(unittest.TestCase):
         self.assertEqual(carried["NYSE:X"]["Reason"], "22 Oct (carried): old")  # first date kept
         skeleton = build_skeleton("20261026", pack="logs/x/briefing_pack_1", templates=[template], prev=prev, prev_day="20261023")
         self.assertEqual(skeleton["pack"], "briefing_pack_1")
-        self.assertEqual(skeleton["scans"], prev["scans"])
+        self.assertEqual(skeleton["scans"], [])  # no template reads scan "s": not carried
+        self.assertEqual(build_skeleton("20261026", pack="p", templates=[template], prev=prev, prev_day="20261023",
+                                        carry_all_scans=True)["scans"], prev["scans"])
+        from generic_utils.judgment_tools import carry_scans
+
+        scans = [{"name": "lane_x", "argv": ["python", "cli", "lane-book", "--out-dir", "{PACK}/analysis_scans/lane_x"]},
+                 {"name": "one_off", "argv": ["python", "cli", "named", "--out", "{PACK}/analysis_scans/one_off.csv"]},
+                 {"name": "pinned", "keep": True, "argv": ["python"]},
+                 {"name": "levels", "argv": ["python", "cli", "name-levels", "--out-dir", "{PACK}/analysis_scans/name_levels"]}]
+        reader = {"tabs": [{"blocks": [{"type": "table", "source": {"csv": "{PACK}/analysis_scans/lane_x/names.csv"}},
+                                       {"type": "table", "source": {"csv": "{PACK}/analysis_scans/name_levels/safety_band/safety_band.csv"}}]}]}
+        kept, dropped = carry_scans(scans, [reader])
+        self.assertEqual([s["name"] for s in kept], ["lane_x", "pinned", "levels"])
+        self.assertEqual(dropped, ["one_off"])
         self.assertEqual(unfilled(skeleton), {"p": ["s0", "t0", "best"]})
         skeleton["pages"]["p"]["blocks"]["s0"] = [{"value": "1", "label": "x"}]
         skeleton["pages"]["p"]["best"] = ["NASDAQ:MU"]

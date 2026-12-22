@@ -1,5 +1,5 @@
 {
- "_note": "Lane book recipe (tv_scan_cli.py lane-book; generic_utils/lane_book.py). A lane is one SQL condition on the panel store's features (plus ai, the cluster flag, and <field>_pr, the day's percent rank of each pct_fields entry); the same condition gives the lane's record on every past store day and its names today. defs are macros ({name}) for lane conditions. Lanes were written from earlier findings on the same store (signal lab print cells, the 11 Nov mover study, the deterioration playbook, anatomy tests): their record is in-sample, mostly one regime. side long / avoid / base only groups the page; nothing is ranked across lanes. Knobs here, judgment on the page.",
+ "_note": "Lane book recipe (tv_scan_cli.py lane-book; generic_utils/lane_book.py). A lane is one SQL condition on the panel store's features (plus ai, the cluster flag, and <field>_pr, the day's percent rank of each pct_fields entry); the same condition gives the lane's record on every past store day and its names today. defs are macros ({name}) for lane conditions. Lanes were written from earlier findings on the same store (signal lab print cells, the 11 Nov mover study, the deterioration playbook, anatomy tests): their record is in-sample, mostly one regime. side long / avoid / state / base only groups the page (state = a measured zone, counted neither as a long nor as an avoid lane; the focus book keeps names in an avoid lane out of its set); nothing is ranked across lanes. window_fields (per name over every store row of the exchanges, before the cap floor), row_fields (expressions on them) and industry (per day and industry on the floor, <field>_pr = the industry's rank among the day's industries) add fields a lane can read. Knobs here, judgment on the page.",
  "floor": {"mcap_min": 2000000000, "exchanges": ["NASDAQ", "NYSE", "AMEX"]},
  "first_day": null,
  "horizons_days": [7, 14, 28],
@@ -12,6 +12,20 @@
  "day_fields": {
   "story_gap_1m": "median(CASE WHEN fcf_margin < 0 THEN r_1m END) OVER (PARTITION BY as_of) - median(CASE WHEN fcf_margin >= 10 THEN r_1m END) OVER (PARTITION BY as_of)"
  },
+ "window_fields": {
+  "_note": "Per name inside one split_seq, ordered by store file (a file is a scan day, about 5 a week): the 60-file high / low and count, the 20-file low, the 3-month EPS revision 10 files earlier.",
+  "hi60": "max(close) OVER (PARTITION BY symbol, split_seq ORDER BY as_of ROWS BETWEEN 59 PRECEDING AND CURRENT ROW)",
+  "lo60": "min(close) OVER (PARTITION BY symbol, split_seq ORDER BY as_of ROWS BETWEEN 59 PRECEDING AND CURRENT ROW)",
+  "n60": "count(close) OVER (PARTITION BY symbol, split_seq ORDER BY as_of ROWS BETWEEN 59 PRECEDING AND CURRENT ROW)",
+  "lo20": "min(close) OVER (PARTITION BY symbol, split_seq ORDER BY as_of ROWS BETWEEN 19 PRECEDING AND CURRENT ROW)",
+  "eps_rev_3m_l10": "lag(eps_rev_3m, 10) OVER (PARTITION BY symbol, split_seq ORDER BY as_of)"
+ },
+ "row_fields": {
+  "dd60": "CASE WHEN n60 >= 20 AND hi60 > 0 THEN (close / hi60 - 1) * 100 END",
+  "up_lo60": "CASE WHEN lo60 > 0 THEN (close / lo60 - 1) * 100 END",
+  "up_lo20": "CASE WHEN lo20 > 0 THEN (close / lo20 - 1) * 100 END"
+ },
+ "industry": {"min_names": 5, "fields": {"ind_r1m": "median(r_1m)", "ind_rev3m": "median(eps_rev_3m)"}, "ranks": ["ind_r1m"]},
  "defs": {
   "strong": "fcf_margin >= 10 AND eps_rev_3m >= 0 AND coalesce(nd_ebitda, 0) < 2",
   "weak": "fcf_margin < 0 OR eps_rev_3m <= -2",
@@ -72,7 +86,27 @@
   {"key": "accrual_trap", "side": "avoid", "family": "quality / value", "label": "Accrual trap (top fifth of accruals, burning cash)", "where": "sloan_pr >= 0.8 AND fcf_margin < 0", "order": "sloan DESC",
    "why": "Earnings not backed by cash at a cash burner: in-sample -2.2% 28d excess and 29% of names down 10%+ in 28 days (floor 17%). A down-tail flag on longs."},
   {"key": "cut_downtrend", "side": "avoid", "family": "quality / value", "label": "Estimates cut 5%+, under the 200-day, month down", "where": "eps_rev_3m <= -5 AND vs200 < 0 AND r_1m < 0", "order": "eps_rev_3m ASC",
-   "why": "The falling knife: the business and the price going down together (short-side reading)."}
+   "why": "The falling knife: the business and the price going down together (short-side reading)."},
+  {"key": "peer_catchup", "side": "long", "family": "catch-up", "label": "Cash-positive laggard in a rising industry (5-15 points behind its industry on the month, estimates at least as good as peers)", "where": "NOT ai AND ind_r1m_pr >= 0.6 AND r_1m_ri BETWEEN -15 AND -5 AND fcf_margin > 0 AND eps_rev_3m_ri >= 0", "order": "ind_r1m_pr DESC",
+   "why": "22 Dec 2026 store research: in an industry in the top 40% of the day's industries on the month, a name 5-15 points behind its industry median with positive free cash flow and revisions at least as good as peers beat the floor median by +1.8 to +2.1 pp at 28 days and +3.3 to +3.8 at 56 (5 of 6 months, both halves); the effect grows with the industry's heat and fades past a 15-point lag. Laggards that burn cash lost (catchup_cash_burn). Outside the AI cluster only: there laggards kept lagging."},
+  {"key": "peer_catchup_cheap", "side": "long", "family": "catch-up", "label": "The catch-up laggard that is also cheaper than its industry on forward earnings", "where": "NOT ai AND ind_r1m_pr >= 0.6 AND r_1m_ri BETWEEN -15 AND -5 AND fcf_margin > 0 AND eps_rev_3m_ri >= 0 AND ey_fwd_ri > 0", "order": "ey_fwd_ri DESC",
+   "why": "The same laggard with a forward earnings yield over its industry median: +2.0 pp at 28 days and +4.0 at 56 over the floor, and +2.8 / +4.7 over its own industry median (the gap to peers closing)."},
+  {"key": "estimate_turn", "side": "long", "family": "revisions", "label": "Estimates turned up after a fall (3-month EPS revision positive, negative 10 files earlier, 10%+ under the 60-file high)", "where": "eps_rev_3m > 0 AND eps_rev_3m_l10 < 0 AND dd60 <= -10", "order": "dd60 ASC",
+   "why": "22 Dec 2026 store research: next-year EPS estimates that turned from cut to raised on a name 10-20% under its 60-file high beat the floor by +2.3 pp at 28 days (60% hit, 5 of 5 months); 20%+ under, +2.2 to +3.9 at 28 days and +5 to +11 at 56 (thin, read n). The turn, not the level, carried it."},
+  {"key": "dip_rising_estimates", "side": "long", "family": "dips", "label": "Outside AI: 15-35% under the 60-file high with estimates rising", "where": "NOT ai AND dd60 BETWEEN -35 AND -15 AND eps_rev_3m > 0", "order": "dd60 ASC",
+   "why": "22 Dec 2026 store research: outside the AI cluster this dip beat the floor by +2.0 pp at 28 days (t 3.5, 6 of 6 months) and +3.8 at 56; small caps the same (+1.7 / +2.8). Inside AI the same zone lost -3.2 / -5.5 (ai_mid_dip)."},
+  {"key": "ai_deep_dip_rev", "side": "long", "family": "AI lane", "label": "AI cluster 40%+ under the 60-file high with estimates rising (the deep rung)", "where": "ai AND dd60 <= -40 AND eps_rev_3m > 0", "order": "dd60 ASC",
+   "why": "22 Dec 2026 store research: the AI cluster 40%+ under its 60-file high with estimates rising beat the floor by +5.3 pp at 28 days (4 of 6 months; 27% of rows were top-decile winners, lift 2.7); at 56 days +1.4 and wide, so a second leg down is common. The rung where AI adds paid; the operator's own buys 35%+ under the high were the ones that made money."},
+  {"key": "ai_mid_dip", "side": "state", "family": "AI lane", "label": "AI cluster 15-40% under the 60-file high (the zone where adds lost)", "where": "ai AND dd60 > -40 AND dd60 <= -15", "order": "dd60 ASC",
+   "why": "22 Dec 2026 store research: -4.0 pp at 28 days and -8.3 at 56 (1 of 7 months positive), still -2.8 / -5.3 with estimates rising; 82% of the operator's buy dollars since September went in at 0-35% under the high and lost. A zone for planned ladder rungs and patience, not a sell signal by itself."},
+  {"key": "ai_bounce_zone", "side": "state", "family": "AI lane", "label": "AI bounce in a downtrend: 20%+ under the 60-file high and 12%+ off the 20-file low (the trim zone)", "where": "ai AND dd60 <= -20 AND up_lo20 >= 12", "order": "up_lo20 DESC",
+   "why": "22 Dec 2026 store research: -6.5 pp at 28 days and -12.0 at 56 (1 of 8 months positive). Selling here with a resting rebuy 10-15% lower beat holding by +5.6 to +9.2% of the line (filled 74-89%, 7 of 9 months); in a V-shaped month (April 2026) the rebuy did not fill and the miss was large, so the read is a partial trim, not an exit."},
+  {"key": "ai_dead_cat_cut", "side": "avoid", "family": "AI lane", "label": "AI bounce of 25%+ off the 60-file low, still 25%+ under the high, estimates flat or cut", "where": "ai AND up_lo60 >= 25 AND dd60 <= -25 AND eps_rev_3m <= 0", "order": "up_lo60 DESC",
+   "why": "22 Dec 2026 store research: -14.9 pp at 28 days and -21.2 at 56 (0 of 6 months positive, thin: about 100 rows). The short-side read of the AI dead-cat bounce; with estimates rising the same bounce still lagged (-5.5 / -5.6)."},
+  {"key": "catchup_cash_burn", "side": "avoid", "family": "catch-up", "label": "Laggard in a rising industry that burns cash", "where": "ind_r1m_pr >= 0.6 AND r_1m_ri BETWEEN -15 AND -5 AND fcf_margin <= 0", "order": "r_1m_ri ASC",
+   "why": "The catch-up lane's mirror: a laggard in a hot industry with negative free cash flow lost -2.9 pp at 28 days and -6.8 at 56 (22 Dec 2026 store research)."},
+  {"key": "rich_cut_rally", "side": "avoid", "family": "quality / value", "label": "Richer than peers, estimates cut, up 5%+ on the month", "where": "ey_fwd_ri <= -2 AND eps_rev_3m < 0 AND r_1m >= 5", "order": "r_1m DESC",
+   "why": "A rally the fundamentals do not back: -2.7 pp at 56 days, 0 of 5 months positive (22 Dec 2026 store research)."}
  ],
  "when": {
   "value_fields": ["ey_fwd_ri", "sales_yield_ri", "pt_up"],

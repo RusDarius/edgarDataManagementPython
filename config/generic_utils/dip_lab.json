@@ -1,0 +1,177 @@
+{
+  "_note": "Dip lab knobs (tv_scan_cli.py dip-lab; generic_utils/dip_lab.py). Depth = the close against the highest close of the last window_files store files (a file is a scan day, about 5 a week) inside one split_seq. Depth edges, rungs, triggers, rebuy depths, horizons and the cash rate are scenario settings, not cutoffs: nothing here ranks, gates or sizes a name. The cluster is the lane book's (AI build-out industries + hyperscalers) plus the chips_semicap theme (NASDAQ:AMAT, NASDAQ:LRCX, NASDAQ:ENTG, NASDAQ:MKSI sit in Industrial Machinery, which the ai_buildout industries miss). Measured 22 Dec 2026 on the store 29 Mar..22 Dec: AI adds 15-40% under the high lost, 40%+ with rising estimates paid; outside AI the 15-35% dip with rising estimates paid; selling an AI bounce in a downtrend with a resting rebuy 10-15% lower beat holding except in V-shaped months.",
+  "floor": {
+    "mcap_min": 2000000000,
+    "exchanges": [
+      "NASDAQ",
+      "NYSE",
+      "AMEX"
+    ]
+  },
+  "cluster": {
+    "label": "AI build-out (industries) + hyperscalers + chip equipment (chips_semicap: makers TradingView files under Industrial Machinery)",
+    "themes": [
+      "ai_buildout",
+      "hyperscalers",
+      "chips_semicap"
+    ],
+    "ids": [
+      "GOOG"
+    ]
+  },
+  "window_files": 60,
+  "min_files": 20,
+  "short_window_files": 20,
+  "horizons_days": [
+    7,
+    28,
+    56
+  ],
+  "clip_pct": [
+    -90,
+    300
+  ],
+  "tail_pct": 20,
+  "estimates_field": "eps_rev_3m",
+  "depth_edges": [
+    -50,
+    -40,
+    -35,
+    -25,
+    -15,
+    -5
+  ],
+  "depth_labels": [
+    "50+",
+    "40-50",
+    "35-40",
+    "25-35",
+    "15-25",
+    "5-15",
+    "0-5"
+  ],
+  "min_cell_rows": 60,
+  "min_plan_rows": 20,
+  "cash_rate_pct": 4.75,
+  "plans": {
+    "_note": "Entry plans on episodes: the first close entry_pct% under the 60-file high, none in the prior gap_files files; ladder rungs as % under the high at the trigger (the first rung is the trigger close); knife = the first close knife_pct% under; bounce = the first close over the prior confirm_files closes while still confirm_max_dd_pct% under, within confirm_within_files files of the knife.",
+    "entry_pct": 20,
+    "gap_files": 40,
+    "rungs_pct": [
+      20,
+      30,
+      40
+    ],
+    "knife_pct": 40,
+    "confirm_files": 10,
+    "confirm_max_dd_pct": 25,
+    "confirm_within_files": 30
+  },
+  "rebuy": {
+    "_note": "Sell-and-rebuy triggers: loser = the first close X% under the 20-file high; bounce = bounce_dd_pct%+ under the 60-file high and the first close Y% over the 20-file low. rebuy_pct = how far under the sale the resting buy sits. gap_files = files between two triggers of one name.",
+    "loser_pct": [
+      8,
+      12,
+      15
+    ],
+    "bounce_dd_pct": 20,
+    "bounce_pct": [
+      8,
+      12
+    ],
+    "rebuy_pct": [
+      5,
+      10,
+      15
+    ],
+    "gap_files": 20
+  },
+  "live": {
+    "_note": "Rung prices on today's names (the 60-file high x (1 - d%)) with the record of the depth bucket each lands in; the rebuy record is read at rebuy_horizon_days.",
+    "rungs_pct": [
+      20,
+      30,
+      40,
+      50
+    ],
+    "rebuy_horizon_days": 28
+  },
+  "joins": [
+    {
+      "name": "book",
+      "duckdb": "{PACK}/briefing_pack.duckdb",
+      "table": "book",
+      "id_field": "symbol",
+      "fields": {
+        "value_usd": "book_usd",
+        "cost_usd": "cost_usd",
+        "vs_cost": "book_vs_cost",
+        "wt_nav": "wt_nav",
+        "pnl_usd": "pnl_usd",
+        "average_price_usd": "avg_px"
+      }
+    },
+    {
+      "name": "outlook",
+      "duckdb": "{PACK}/outlook/outlook.duckdb",
+      "table": "names",
+      "id_field": "symbol",
+      "_note": "The outlook runs before the board, so the board can join the dip lab back without a cycle in the refresh graph.",
+      "fields": {
+        "company": "company",
+        "bounce_low": "bounce_low",
+        "bounce_high": "bounce_high",
+        "bounce_kill": "bounce_kill",
+        "street_left": "street_left",
+        "earn_date": "earn_date",
+        "earn_days": "earn_days",
+        "dec_28d": "dec_28d",
+        "warn_level": "warn_level"
+      }
+    }
+  ],
+  "day_state": {
+    "_note": "Day state (generic_utils/dip_lab.py day_states / day_cells / day_live): each store day gets the first class whose bounds it meets (mkt_* on the floor's median move, ai_* on the AI cluster's median, other_* on the rest's median); cells = class x cluster x the name's move bin within its cluster that day (1 = fell most) x its volume bin among all floor names (1 = lightest), excess over the floor median at each horizon. On 2026-12-22 (store 2026-03-29..12-22): after an ai_rotation day the hardest-hit AI names led the next 7 days (+4 to +5 pp, t 2.5-3.4, 20 days) with no 28-day edge; after a mkt_sharp_down day the hardest hit led at 28 days (4 days); after a mkt_down day the hardest-hit AI names on heavy volume kept falling (-12 pp at 28 days, 0 of 7 days positive).",
+    "move_field": "r_1d",
+    "volume_field": "relvol",
+    "move_bins": 3,
+    "volume_bins": 3,
+    "horizons_days": [
+      7,
+      28
+    ],
+    "min_days": 4,
+    "classes": [
+      {
+        "key": "mkt_sharp_down",
+        "label": "market sharp down: median floor name at or under -1.5%",
+        "mkt_max": -1.5
+      },
+      {
+        "key": "mkt_down",
+        "label": "market down: median floor name -1.0% to -1.5%",
+        "mkt_max": -1.0
+      },
+      {
+        "key": "ai_rotation",
+        "label": "AI cluster median at or under -2.0% while the rest's median held at or over -0.6%",
+        "ai_max": -2.0,
+        "other_min": -0.6
+      },
+      {
+        "key": "ai_down",
+        "label": "AI cluster median at or under -2.0% with the rest down too",
+        "ai_max": -2.0
+      },
+      {
+        "key": "mkt_up",
+        "label": "market up: median floor name at or over +1.0%",
+        "mkt_min": 1.0
+      },
+      {
+        "key": "other_day",
+        "label": "every other day"
+      }
+    ]
+  }
+}

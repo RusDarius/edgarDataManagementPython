@@ -32,6 +32,8 @@ python src/generic_utils/tv_scan_cli.py risk --holdings config/holdings_scoring/
 
 Recipe (ladder sizes, not eligibility): `config/generic_utils/book_risk.json`.
 
+**Crowd baskets (a crowd the Book does not hold):** the downside recipe's `baskets` (default `neocloud`: GPU clouds, AI hosts, NYSE:ORCL) give each line `bk_neocloud_beta` (slope on the basket with the market held), `bk_neocloud_corr` and `bk_neocloud_worst5_usd` (its median move on the basket's worst 5-file windows, today's dollars); table `baskets` holds the Book's median dollars on those windows (22 Dec 2026: -$7.4k, -4.9% of NAV; NASDAQ:MU and NASDAQ:SNDK carried most of it). Credit risk at the neoclouds reaches memory lines through price even when their own balance sheets are clean.
+
 **Downside (how much further can it fall):** `python src/generic_utils/tv_scan_cli.py downside --pack PACK --line` (PACK/downside, refresh
 suite `downside`; `generic_utils/downside_risk.py`, knobs `config/generic_utils/downside_risk.json`). From the panel store: `steps` (the
 cap-weighted US floor, the median name, the AI cluster and today's Book at today's weights, with drawdowns), `windows` / `dist` (1-56 day

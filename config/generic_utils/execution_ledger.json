@@ -1,0 +1,20 @@
+{
+ "_note": "Execution ledger knobs (tv_scan_cli.py execution-ledger; generic_utils/execution_ledger.py). Fills are rebuilt from the holdings-scoring runs (one Book snapshot per run); the thresholds below only separate a trade from bookkeeping noise, and the windows / depth edges / tolerance are reading frames. Nothing here ranks, gates or sizes a trade.",
+ "runs_root": "logs/tradingview_analysis/holdings_scoring_analysis/runs",
+ "runs_glob": "holdings_scoring_*",
+ "summary_csv": "scans/move_prediction_v1/holdings__summary.csv",
+ "since": "2026-09-01",
+ "min_share_change": 0.05,
+ "min_rel_change": 0.01,
+ "rename_tol": 0.02,
+ "horizons_days": [7, 28],
+ "scorecard_days": [7, 28],
+ "band_tol_pct": 1.0,
+ "no_add_pattern": "NO[_ ]ADD",
+ "floor": {"mcap_min": 2000000000, "exchanges": ["NASDAQ", "NYSE", "AMEX"]},
+ "cluster": {"label": "AI build-out (industries) + hyperscalers + chip equipment", "themes": ["ai_buildout", "hyperscalers", "chips_semicap"], "ids": ["GOOG"]},
+ "window_files": 60,
+ "min_files": 10,
+ "depth_edges": [-35, -20, -10],
+ "depth_labels": ["35%+ under", "20-35% under", "10-20% under", "0-10% under"]
+}

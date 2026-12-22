@@ -4,7 +4,7 @@
   "requires": "{PACK}/board/board.duckdb",
   "column_groups_from": "config/generic_utils/opportunity_board.json",
   "title": "Daily brief {DAY}",
-  "subtitle": "The quick daily scan: what moved, the day's highlights, the Book against its levels, who prints this week and what the models project. Everything else is on the board (plan, grids, catalyst book) or on demand (tv_scan_cli.py page-all --set all).",
+  "subtitle": "The quick daily scan: what moved, the day's highlights, the Book against its levels, who prints this week and the next two and every other dated event in those weeks, and what the models project. Everything else is on the board (plan, grids, catalyst book) or on demand (tv_scan_cli.py page-all --set all).",
   "sources_extra": ["board {PACK}/board (tv_scan_cli.py board); movers and industries {PACK}/briefing_pack.duckdb; alpha model {PACK}/alpha_model; signal lab {PACK}/signal_lab; capital {PACK}/capital_plan", "market sentiment {PACK}/sentiment (tv_scan_cli.py sentiment; OUTSIDE readings config/generic_utils/sentiment_outside.json)"],
   "tone_map": {
     "NEW": "good",
@@ -363,12 +363,12 @@
       "blocks": [
         {
           "type": "text",
-          "text": "Reporters this week and next (W0 / W1, $3B+, plus the Book) with their beat-bar cell: low bar = estimates cut and a weak tape (bar_rev / bar_tape T1), high bar = both T3. c_bar_text is the surprise the cell needed; the c_* columns are what beats and misses did there (day's reaction and the 28-day hold vs the market)."
+          "text": "Reporters this week and the next two (W0 / W1 / W2, $3B+, plus the Book) with their beat-bar cell: low bar = estimates cut and a weak tape (bar_rev / bar_tape T1), high bar = both T3. c_bar_text is the surprise the cell needed; the c_* columns are what beats and misses did there (day's reaction and the 28-day hold vs the market)."
         },
         {
           "type": "table",
-          "title": "This week's and next week's prints with the bar they face",
-          "source": {"duckdb": "{PACK}/board/board.duckdb", "sql": "SELECT symbol, ind, mcap_b, book_usd, earn_date, earn_week, earn_slot, earn_days, close, day, m1, bar_runup, bar_tape, bar_rev, c_bar_text, c_rx_beat, c_beat_sold, c_h28_beat, c_h28_miss, p_beat, ev_h28, dec_28d, pred_28d, peer_gap_pct, peer_fit_on, peer_fit_loo_r2, eps_rev_3m, street_left, bounce_low, bounce_high, bounce_kill FROM names WHERE bb_cell IS NOT NULL AND earn_week IN ('W0', 'W1') AND (mcap_b >= 3 OR in_book) ORDER BY earn_date, mcap_b DESC", "drop_missing_columns": true},
+          "title": "Prints this week and the next two, with the bar they face",
+          "source": {"duckdb": "{PACK}/board/board.duckdb", "sql": "SELECT symbol, ind, mcap_b, book_usd, earn_date, earn_week, earn_slot, earn_days, close, day, m1, bar_runup, bar_tape, bar_rev, c_bar_text, c_rx_beat, c_beat_sold, c_h28_beat, c_h28_miss, p_beat, ev_h28, dec_28d, pred_28d, peer_gap_pct, peer_fit_on, peer_fit_loo_r2, eps_rev_3m, street_left, bounce_low, bounce_high, bounce_kill FROM names WHERE bb_cell IS NOT NULL AND earn_week IN ('W0', 'W1', 'W2') AND (mcap_b >= 3 OR in_book) ORDER BY earn_date, mcap_b DESC", "drop_missing_columns": true},
           "extra_columns": ["Course", "Reason"],
           "extra_from": "courses",
           "tone_field": "Course",
@@ -376,12 +376,47 @@
             {"group": "When", "label": "Tonight / tomorrow", "filters": {"earn_days": "0..1"}, "sort": "-mcap_b", "explain": "Prints whose reaction lands on the next session."},
             {"group": "When", "label": "This week", "filters": {"earn_week": "=w0"}, "sort": "earn_date", "explain": "Prints this calendar week (W0)."},
             {"group": "When", "label": "Next week", "filters": {"earn_week": "=w1"}, "sort": "earn_date", "explain": "Prints next week (W1): the event budget of that week's Daily."},
+            {"group": "When", "label": "Week after next", "filters": {"earn_week": "=w2"}, "sort": "earn_date", "explain": "Prints in the week after next (W2): build-up names whose band can be set now."},
             {"group": "Bar", "label": "Low bar", "filters": {"bar_rev": "=t1", "bar_tape": "=t1|=t2"}, "sort": "-ev_h28", "explain": "Estimates cut into the print and a weak or middling tape: the cells where beats paid most and misses often held."},
             {"group": "Bar", "label": "High bar", "filters": {"bar_rev": "=t3", "bar_tape": "=t3"}, "sort": "-mcap_b", "explain": "Estimates raised and a strong tape: about half of beats sold; buy a sold beat in the band, not the print."},
             {"label": "Model 7+", "filters": {"dec_28d": ">=7"}, "sort": "-pred_28d", "explain": "Alpha model 28-day decile 7 or better (read only in an OK / WEAK state)."},
             {"label": "Cheap to peers", "filters": {"peer_gap_pct": ">20"}, "sort": "-peer_gap_pct", "explain": "Trades 20%+ under what industry peers with the same growth / quality get (use only the sign that agrees across fits)."},
             {"label": "Estimates up", "filters": {"eps_rev_3m": ">0"}, "sort": "-eps_rev_3m", "explain": "Next-FY EPS estimate raised over three months."},
             {"label": "Book prints", "filters": {"book_usd": ">0"}, "sort": "earn_date", "explain": "The Book's lines that print."}
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Next 3 weeks",
+      "requires": "{PACK}/outlook/outlook.duckdb",
+      "blocks": [
+        {
+          "type": "table",
+          "title": "Week by week (built from the outlook scan: sessions left, prints, Book prints, dated events; week_read = those fields in one sentence)",
+          "source": {"duckdb": "{PACK}/outlook/outlook.duckdb", "sql": "SELECT week, week_start, open_sessions, closed_days, early_close, prints_week, n_prints_large, book_prints, week_read, largest_prints, dated_events, lockup_names FROM weeks ORDER BY week"},
+          "optional": true,
+          "wide": true
+        },
+        {"type": "callout", "from": "pages.brief.blocks.calendar_read"},
+        {
+          "type": "table",
+          "title": "Sessions this week and the next two: counts, the largest prints, Book prints, other events",
+          "source": {"duckdb": "{PACK}/outlook/outlook.duckdb", "sql": "SELECT date, dow, week, n_earnings, n_ex_dividend, n_ipo_lockup, largest_earnings, book_earnings, other FROM days WHERE week IN ('W0', 'W1', 'W2') ORDER BY date"}
+        },
+        {
+          "type": "table",
+          "title": "Dated events this week and the next two (prints $3B+ or held, every non-earnings event, held ex-dividends)",
+          "source": {"duckdb": "{PACK}/outlook/outlook.duckdb", "sql": "SELECT date, dow, week, days, kind, symbol, slot, mcap_b, in_book, detail, status, \"read\", source FROM events WHERE week IN ('W0', 'W1', 'W2') AND (kind NOT IN ('earnings', 'ex_dividend') OR in_book OR (kind = 'earnings' AND mcap_b >= 3)) ORDER BY date, in_book DESC, mcap_b DESC NULLS LAST"},
+          "extra_columns": ["Course", "Reason"],
+          "extra_from": "courses",
+          "tone_field": "Course",
+          "screens": [
+            {"group": "When", "label": "This week", "filters": {"week": "=w0"}, "sort": "date", "explain": "Events this calendar week (W0)."},
+            {"group": "When", "label": "Next week", "filters": {"week": "=w1"}, "sort": "date", "explain": "Events next week (W1)."},
+            {"group": "When", "label": "Week after next", "filters": {"week": "=w2"}, "sort": "date", "explain": "Events in the week after next (W2)."},
+            {"label": "Book", "filters": {"in_book": "=true"}, "sort": "date", "explain": "Events on held lines."},
+            {"label": "Not earnings", "filters": {"kind": "!earnings"}, "sort": "date", "explain": "Index changes, lock-ups, macro and policy dates, ex-dividends of held lines."}
           ]
         }
       ]

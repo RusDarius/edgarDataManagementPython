@@ -21,7 +21,7 @@ The daily refresh runs `earnings-week` as an optional suite into `PACK/earnings_
 
 Tables in `PACK/earnings_week/earnings_week.duckdb` (grep its `queries.txt`):
 
-- `calendar`: one row per name. `week` is W0 / W1. `slot` is BMO / AMC (TradingView code), or BMO~ / AMC~ inferred from the UTC hour. `react_on` is the session the move shows in. `printed` means the print time is before the scan.
+- `calendar`: one row per name. `week` is W0 / W1 / W2 (recipe `weeks`: this week and the next two). `slot` is BMO / AMC (TradingView code), or BMO~ / AMC~ inferred from the UTC hour. `react_on` is the session the move shows in. `printed` means the print time is before the scan.
 - `prints`: one row per past print: `react`, `react_px`, `react_relvol`, `runup`, `drift`, `eps_surprise`, `rev_surprise`.
 - `by_day`: one row per day and slot.
 - `by_industry`: one row per week and industry, with medians of runup, street upside, P/E against peers and against its own history, and revisions.

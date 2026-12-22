@@ -136,6 +136,41 @@
         "ev_binary": "ev_binary",
         "crowd_top": "crowd_top"
       }
+    },
+    {
+      "name": "dip_lab",
+      "duckdb": "{PACK}/dip_lab/dip_lab.duckdb",
+      "table": "names",
+      "id_field": "symbol",
+      "fields": {
+        "cluster": "dip_cluster",
+        "dd60": "dip_dd60",
+        "depth": "dip_depth",
+        "est_dir": "dip_est_dir",
+        "cell_fx_28": "dip_cell_fx_28",
+        "cell_hit_28": "dip_cell_hit_28",
+        "cell_fx_56": "dip_cell_fx_56",
+        "rung_40_px": "dip_rung40_px",
+        "rung_40_fx_28": "dip_rung40_fx_28",
+        "trigger": "dip_trigger",
+        "rebuy_10_px": "dip_rebuy10_px",
+        "rb_10": "dip_rb10",
+        "rb_fill_10": "dip_rb_fill10"
+      }
+    },
+    {
+      "name": "cycle",
+      "duckdb": "{PACK}/cycle_scenarios/cycle_scenarios.duckdb",
+      "table": "names",
+      "id_field": "symbol",
+      "_note": "The cycle tool covers the Book, named ids and its own list (about 50 names): empty elsewhere.",
+      "fields": {
+        "pe_y1": "cyc_pe_y1",
+        "up_k0_d50": "cyc_up_d50",
+        "up_k0_d25": "cyc_up_d25",
+        "pe_need_k0_d50": "cyc_pe_need_d50",
+        "k_needed_d50": "cyc_k_needed_d50"
+      }
     }
   ],
   "band": {
@@ -350,6 +385,34 @@
         "mtp",
         "rr",
         "bo"
+      ]
+    ],
+    [
+      "Dip lab",
+      [
+        "dip_cluster",
+        "dip_dd60",
+        "dip_depth",
+        "dip_est_dir",
+        "dip_cell_fx_28",
+        "dip_cell_hit_28",
+        "dip_cell_fx_56",
+        "dip_rung40_px",
+        "dip_rung40_fx_28",
+        "dip_trigger",
+        "dip_rebuy10_px",
+        "dip_rb10",
+        "dip_rb_fill10"
+      ]
+    ],
+    [
+      "Cycle (what the price pays for)",
+      [
+        "cyc_pe_y1",
+        "cyc_up_d25",
+        "cyc_up_d50",
+        "cyc_pe_need_d50",
+        "cyc_k_needed_d50"
       ]
     ],
     [

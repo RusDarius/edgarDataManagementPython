@@ -14,6 +14,8 @@ Flows and rules (the two prune tools; their docstrings hold the full order):
 - ``edge`` (``run_upside_opportunity_scan.py --full-flow``), ``mtp`` (``run_market_timing_policy.py``), ``finproj``
   (``run_financial_projection.py``) and ``packs`` (the ``briefing_pack_*`` folders): max ``--keep`` (3) run folders per
   scan day, reader picks and the newest pack's sources always kept (``data_analysis_scripts/flow_runs_prune.py``).
+- Every pruned day also keeps its first and its last run (operator rule of 18 Dec 2026, ``keep_ends`` in both tools),
+  on top of the picks, so a day keeps 3 or more runs.
 - After those rules the free slots go to US open-hours runs first (cash session 09:30-16:00 New York,
   ``session_marks.us_phase``); ``--no-prefer-open`` keeps the order used before 24 Nov 2026.
 
@@ -222,7 +224,7 @@ def paste_block(months: Sequence[str], flows: Sequence[str], paste_file: Path = 
 def render_report(out_dir: Path, months_tbl: Sequence[dict[str, Any]], day_rows: Sequence[dict[str, Any]],
                   meta: dict[str, Any]) -> str:
     lines = [f"# Storage prune {meta['mode']} ({meta['at_utc']} UTC)", "",
-             f"Rules: max {meta['keep']} runs per day (all-fields: max {meta['max_full']} full); "
+             f"Rules: max {meta['keep']} runs per day plus each day's first and last run (all-fields: max {meta['max_full']} full); "
              f"open hours first: {'yes' if meta['prefer_open'] else 'no'}. Flows: {', '.join(meta['flows'])}.",
              "All-fields freed bytes are scaled per run (`estimate_day`); the flows are exact. GB = 1e9 bytes.", "",
              "## Per month", "",

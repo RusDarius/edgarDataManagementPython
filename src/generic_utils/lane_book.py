@@ -5,6 +5,18 @@ A lane is one SQL condition on the store's features (recipe ``lanes``; ``defs`` 
 flag and ``<field>_pr`` the day's percent rank of each ``pct_fields`` entry). The same condition gives the lane's record on every
 past store day (precedent) and its names on the newest day (live), so the record and the names share one definition.
 
+Optional frame fields a lane can read (recipe keys; absent = the frame is unchanged):
+
+- ``window_fields``: per-name window expressions over every store row of the floor's exchanges before the market-cap floor (so a
+  60-file high sees the rows when the name was under the floor), e.g. ``hi60`` = the highest close of the last 60 files inside one
+  ``split_seq``, ``eps_rev_3m_l10`` = the 3-month revision 10 files earlier;
+- ``row_fields``: plain expressions on those and the features, e.g. ``dd60`` = the close against ``hi60`` in %;
+- ``industry``: per (day, industry) aggregates over the floor rows of industries with ``min_names`` names, and ``<field>_pr`` = that
+  industry's percent rank among the day's industries (0 = the weakest), e.g. how hot the name's industry ran on the month.
+
+Lane ``side`` is ``long``, ``avoid`` (a short-side read: the focus book keeps a name in an avoid lane out of its set), ``state``
+(measured and listed, counted neither as a long nor as an avoid lane: a zone such as "AI 15-40% under the 60-file high") or ``base``.
+
 Tables (``write_lane_book`` -> DuckDB + CSV + overview.log + queries.txt + highlights.log):
 
 - ``lanes``: lane x split (all / ai / other): rows, days, names; per horizon h (``horizons_days``): ``fwd_h`` raw mean (clipped),
@@ -100,6 +112,25 @@ def cluster_lists(recipe: Mapping[str, Any]) -> tuple[list[str], list[str]]:
 # --- store frame --------------------------------------------------------------------------------------------
 
 
+def industry_frame(con: Any, spec: Mapping[str, Any]) -> tuple[str, str]:
+    """TEMP table ``lb_ind`` (as_of, ind, ind_n, the recipe's aggregates, ``<field>_pr`` ranks among the day's industries) from ``lb0``.
+
+    Returns the JOIN clause and the column list ``lb1`` adds; both empty when the recipe has no ``industry.fields``."""
+    fields = {k: v for k, v in (spec.get("fields") or {}).items() if not str(k).startswith("_")}
+    if not fields:
+        return "", ""
+    aggs = ", ".join(f"{sql} AS {qident(name)}" for name, sql in fields.items())
+    ranks = [r for r in spec.get("ranks") or [] if r in fields]
+    rank_cols = "".join(f", CASE WHEN {qident(r)} IS NOT NULL THEN percent_rank() OVER (PARTITION BY as_of, ({qident(r)} IS NULL) "
+                        f"ORDER BY {qident(r)}) END AS {qident(r + '_pr')}" for r in ranks)
+    con.execute(f"""CREATE OR REPLACE TEMP TABLE lb_ind0 AS SELECT as_of, ind, count(*) AS ind_n, {aggs} FROM lb0
+                    WHERE ind IS NOT NULL GROUP BY as_of, ind HAVING count(*) >= {int(spec.get('min_names') or 5)}""")
+    con.execute(f"CREATE OR REPLACE TEMP TABLE lb_ind AS SELECT *{rank_cols} FROM lb_ind0")
+    con.execute("DROP TABLE lb_ind0")
+    cols = ["ind_n", *fields, *[r + "_pr" for r in ranks]]
+    return " LEFT JOIN lb_ind USING (as_of, ind)", "".join(f", lb_ind.{qident(c)}" for c in cols)
+
+
 def build_frame(con: Any, recipe: Mapping[str, Any]) -> dict[str, Any]:
     """Temp table ``lb``: floor rows of the attached store ``s`` with labels, excess, percent ranks, the recipe's
     ``day_fields`` (one reading per store day over the floor, e.g. how the tape treats cash burners), the cluster flag
@@ -116,18 +147,30 @@ def build_frame(con: Any, recipe: Mapping[str, Any]) -> dict[str, Any]:
     prs = [p for p in recipe.get("pct_fields") or [] if p in known]
     pr_cols = "".join(f", CASE WHEN {qident(p)} IS NOT NULL THEN percent_rank() OVER (PARTITION BY as_of, ({qident(p)} IS NULL) "
                       f"ORDER BY {qident(p)}) END AS {qident(p + '_pr')}" for p in prs)
+    exchanges = _lit(floor.get("exchanges") or ["NASDAQ", "NYSE", "AMEX"])
+    source = "s.features"
+    windows = {k: v for k, v in (recipe.get("window_fields") or {}).items() if not str(k).startswith("_")}
+    if windows:
+        # The windows run on a narrow projection (DuckDB reads only the columns they name), then join back by (symbol, as_of).
+        wcols = ", ".join(f"{sql} AS {qident(name)}" for name, sql in windows.items())
+        con.execute(f"CREATE OR REPLACE TEMP TABLE lb_win AS SELECT symbol, as_of, {wcols} FROM s.features WHERE exchange IN ({exchanges})")
+        source = "(SELECT x.*, " + ", ".join(f"w.{qident(n)}" for n in windows) + " FROM s.features x JOIN lb_win w USING (symbol, as_of))"
+    row_cols = "".join(f", {sql} AS {qident(name)}" for name, sql in (recipe.get("row_fields") or {}).items() if not str(name).startswith("_"))
     con.execute(f"""
         CREATE OR REPLACE TEMP TABLE lb0 AS
-        SELECT f.*, coalesce(f.ind IN ({_lit(inds)}) OR split_part(f.symbol, ':', 2) IN ({_lit(ids)}), FALSE) AS ai, {lab_cols}
-        FROM s.features f LEFT JOIN s.labels l USING (symbol, as_of)
-        WHERE f.mcap >= {float(floor.get('mcap_min') or 0)} AND f.exchange IN ({_lit(floor.get('exchanges') or ['NASDAQ', 'NYSE', 'AMEX'])}){since}""")
+        SELECT f.*{row_cols}, coalesce(f.ind IN ({_lit(inds)}) OR split_part(f.symbol, ':', 2) IN ({_lit(ids)}), FALSE) AS ai, {lab_cols}
+        FROM {source} f LEFT JOIN s.labels l USING (symbol, as_of)
+        WHERE f.mcap >= {float(floor.get('mcap_min') or 0)} AND f.exchange IN ({exchanges}){since}""")
+    ind_join, ind_cols = industry_frame(con, recipe.get("industry") or {})
     day_cols = "".join(f", {sql} AS {qident(name)}" for name, sql in (recipe.get("day_fields") or {}).items())
-    con.execute(f"CREATE OR REPLACE TEMP TABLE lb1 AS SELECT *, {xs_cols}{pr_cols}{day_cols} FROM lb0")
+    con.execute(f"CREATE OR REPLACE TEMP TABLE lb1 AS SELECT lb0.*{ind_cols}, {xs_cols}{pr_cols}{day_cols} FROM lb0{ind_join}")
     lanes = list(recipe.get("lanes") or [])
     flags = ", ".join(f"coalesce(({expand(ln['where'], defs)}), FALSE) AS {qident('l_' + ln['key'])}" for ln in lanes)
     con.execute(f"CREATE OR REPLACE TEMP TABLE lb AS SELECT *, {flags} FROM lb1")
     con.execute("DROP TABLE lb0")
     con.execute("DROP TABLE lb1")
+    con.execute("DROP TABLE IF EXISTS lb_ind")
+    con.execute("DROP TABLE IF EXISTS lb_win")
     day = con.execute("SELECT max(as_of) FROM lb").fetchone()[0]
     first_day = con.execute("SELECT min(as_of) FROM lb").fetchone()[0]
     mids, last_lab = {}, {}
@@ -509,6 +552,7 @@ def build_lane_book(pack_dir: str | Path, *, recipe: Mapping[str, Any] | None = 
         on = [c[2:] for c in flag_cols if r.get(c)]
         longs = [k for k in on if side.get(k) == "long"]
         avoid = [k for k in on if side.get(k) == "avoid"]
+        states = [k for k in on if side.get(k) == "state"]
         best, best_row = None, {}
         for k in longs:
             st = stat.get((k, split)) or {}
@@ -530,6 +574,7 @@ def build_lane_book(pack_dir: str | Path, *, recipe: Mapping[str, Any] | None = 
         row = {"symbol": sym, "company": b.get("company"), "ind": r.get("ind"), "ai": 1 if r.get("ai") else 0, "mcap_b": r.get("mcap_b"),
                "in_book": 1 if (sym in book_ids) else 0, "book_usd": _r(value, 0), "nav_pct": _r(value / nav * 100, 2) if value and nav else None,
                "named": 1 if sym in named else 0, "lanes": ",".join(longs), "avoid": ",".join(avoid), "n_lanes": len(longs), "n_avoid": len(avoid),
+               "states": ",".join(states), "n_states": len(states),
                "best_lane": best, "best_xs_28": best_row.get("xs_28"), "best_p_up_28": best_row.get("p_up_28"),
                "best_p_dn_28": best_row.get("p_dn_28"), "best_t_28": best_row.get("t_28"), "best_n_28": best_row.get("n_28"),
                "vq": cell.get("vq"), "timing": cell.get("timing"), "cell_xs_28": wc.get("xs_28"), "cell_p_up_28": wc.get("p_up_28"),
@@ -554,7 +599,7 @@ def build_lane_book(pack_dir: str | Path, *, recipe: Mapping[str, Any] | None = 
         row = {"symbol": sym, "company": b.get("company"), "ind": next((x.get("ind") for x in book if x.get("symbol") == sym), None),
                "ai": None, "mcap_b": None, "in_book": 1 if sym in book_ids else 0, "book_usd": _r(value, 0),
                "nav_pct": _r(value / nav * 100, 2) if value and nav else None, "named": 1 if sym in named else 0, "lanes": "", "avoid": "",
-               "n_lanes": 0, "n_avoid": 0, "best_lane": "off the store floor"}
+               "n_lanes": 0, "n_avoid": 0, "states": "", "n_states": 0, "best_lane": "off the store floor"}
         for c in BOARD_FIELDS:
             if c not in ("in_book", "book_usd") and c not in row:
                 v = b.get(c)
@@ -591,6 +636,10 @@ def build_lane_book(pack_dir: str | Path, *, recipe: Mapping[str, Any] | None = 
             "halves_split": {str(h): d.isoformat() for h, d in frame["mids"].items() if d}, "horizons": frame["horizons"],
             "big_move_pct": recipe.get("big_move_pct"), "n_lanes": len(frame["lanes"]), "n_names": len(names),
             "n_long_names": sum(1 for n in names if n["lanes"]), "n_avoid_names": sum(1 for n in names if n["avoid"]),
+            "n_state_names": sum(1 for n in names if n.get("states")),
+            "frame_fields": {"window": [k for k in (recipe.get("window_fields") or {}) if not str(k).startswith("_")],
+                             "row": [k for k in (recipe.get("row_fields") or {}) if not str(k).startswith("_")],
+                             "industry": [k for k in ((recipe.get("industry") or {}).get("fields") or {}) if not str(k).startswith("_")]},
             "cluster_industries": frame["cluster_inds"], "cluster_ids": frame["cluster_ids"], "named_ids": named, "book_ids": book_ids,
             "board": bool(board), "timeline_days": horizon, "n_events": len(timeline)}
     return {"spec": spec, "lanes": lanes, "lane_months": months, "when_value": grid, "when_spread": spread, "rotation": rotation,
@@ -627,7 +676,7 @@ def highlight_lines(payload: Mapping[str, Any]) -> list[str]:
         out.append(f"{w['week']} {w['start']}: prints {w['n_prints']} (lane {w['n_lane_prints']}) book [{w['book_prints']}] outside [{w['outside'][:220]}]")
     for n in payload["names"]:
         if n["in_book"] or n["named"]:
-            out.append(f"  {n['symbol']} book=${n.get('book_usd')} lanes=[{n['lanes']}] avoid=[{n['avoid']}] best={n.get('best_lane')} "
+            out.append(f"  {n['symbol']} book=${n.get('book_usd')} lanes=[{n['lanes']}] avoid=[{n['avoid']}] states=[{n.get('states') or ''}] best={n.get('best_lane')} "
                        f"xs28={n.get('best_xs_28')} cell={n.get('vq')}/{n.get('timing')} {n.get('cell_xs_28')}")
     return out
 
@@ -648,7 +697,11 @@ def write_lane_book(payload: Mapping[str, Any], out_dir: str | Path) -> dict[str
         "rotation: every past (day, industry with min_names): x = cap-weighted 1m return minus the floor's, y = the week's excess minus week_share x x; "
         "quadrant Leading / Weakening / Lagging / Improving and the x quintile -> the industry's names' next h-day excess (equal weight). "
         "industries: today's rows with breadth, revisions, value level vs the floor, the Book's NAV share and live lane names.",
-        "names: live names in a long or avoid lane plus the Book and named ids; best_lane = the long lane with the highest measured xs_28 for the "
+        f"Frame fields lanes read beside the features: window {spec.get('frame_fields', {}).get('window')} (per name over every store row of the "
+        f"exchanges, inside one split_seq), row {spec.get('frame_fields', {}).get('row')}, industry {spec.get('frame_fields', {}).get('industry')} "
+        "(per day and industry on the floor, <field>_pr = the industry's rank among the day's industries, 0 = weakest). Lane side state = a measured "
+        "zone listed in names.states, counted neither as a long nor as an avoid lane.",
+        "names: live names in a long, avoid or state lane plus the Book and named ids; best_lane = the long lane with the highest measured xs_28 for the "
         "name's split (all when the split has under min_rows_best rows); vq / timing = today's cell on the first value field, cell_* its record; "
         "entry_px = min(close, bounce_high); month_up_pct = min(b28d_q80, street_px) / entry_px - 1; risk_pct = 1 - bounce_kill / entry_px; payoff = up / risk.",
         "timeline / weeks: PACK/outlook events plus catalyst_calendar.json rows the pack has not seen, with the touched name's lanes; capital: the "

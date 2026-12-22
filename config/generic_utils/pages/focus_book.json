@@ -102,6 +102,15 @@
        ]
       ],
       [
+       "Right tail: +20% before -12% at the mark",
+       [
+        "tail_p_win_28",
+        "tail_p_loss_28",
+        "tail_ev28",
+        "tail_ev56"
+       ]
+      ],
+      [
        "Why",
        [
         "Reason"
@@ -187,6 +196,15 @@
        [
         "st_ev56",
         "st_ev56_post"
+       ]
+      ],
+      [
+       "Right tail: +20% before -12% at the mark",
+       [
+        "tail_p_win_28",
+        "tail_p_loss_28",
+        "tail_ev28",
+        "tail_ev56"
        ]
       ],
       [
@@ -278,6 +296,15 @@
        ]
       ],
       [
+       "Right tail: +20% before -12% at the mark",
+       [
+        "tail_p_win_28",
+        "tail_p_loss_28",
+        "tail_ev28",
+        "tail_ev56"
+       ]
+      ],
+      [
        "Why",
        [
         "Reason"
@@ -363,6 +390,15 @@
        [
         "st_ev56",
         "st_ev56_post"
+       ]
+      ],
+      [
+       "Right tail: +20% before -12% at the mark",
+       [
+        "tail_p_win_28",
+        "tail_p_loss_28",
+        "tail_ev28",
+        "tail_ev56"
        ]
       ],
       [
@@ -454,6 +490,15 @@
        ]
       ],
       [
+       "Right tail: +20% before -12% at the mark",
+       [
+        "tail_p_win_28",
+        "tail_p_loss_28",
+        "tail_ev28",
+        "tail_ev56"
+       ]
+      ],
+      [
        "Why",
        [
         "Reason"
@@ -542,6 +587,15 @@
        ]
       ],
       [
+       "Right tail: +20% before -12% at the mark",
+       [
+        "tail_p_win_28",
+        "tail_p_loss_28",
+        "tail_ev28",
+        "tail_ev56"
+       ]
+      ],
+      [
        "Why",
        [
         "Reason"
@@ -627,6 +681,15 @@
        [
         "st_ev56",
         "st_ev56_post"
+       ]
+      ],
+      [
+       "Right tail: +20% before -12% at the mark",
+       [
+        "tail_p_win_28",
+        "tail_p_loss_28",
+        "tail_ev28",
+        "tail_ev56"
        ]
       ],
       [
@@ -813,7 +876,7 @@
      "title": "{row.lane_label}: focus names with levels and tickets (default order: the street leg at 56 days)",
      "source": {
       "duckdb": "{PACK}/focus_book/focus_book.duckdb",
-      "sql": "SELECT \"symbol\", \"seg\", \"role\", \"ind\", \"mcap_b\", \"book_usd\", \"play\", \"close\", \"day\", \"since_prev_pct\", \"since_low_pct\", \"m1\", \"rsi\", \"vs50\", \"atrp\", \"bounce_high\", \"bounce_low\", \"bounce_kill\", \"sma20\", \"sma50\", \"sma200\", \"low_4w\", \"close_low_day\", \"high_4w\", \"t1\", \"hi52\", \"street_px\", \"own_p_up10_14d\", \"own_p_dn10_14d\", \"swings_up10_since\", \"swings_dn10_since\", \"max_rally10_since\", \"last_up10_day\", \"swing_tgt\", \"swing_stop\", \"sm_p_win_28\", \"sm_p_loss_28\", \"sm_ev28\", \"sm_ev28_recent\", \"sm_ev28_pre\", \"sm_ev28_post\", \"sm_p_need\", \"sm_days_win\", \"entry_lvl\", \"lvl_from_mark_pct\", \"ss_p_fill_28\", \"ss_p_win_28\", \"ss_p_loss_28\", \"ss_ev28\", \"ss_ev28_post\", \"ss_missed_28\", \"t1_ev28\", \"t1_ev28_pre\", \"t1_ev28_post\", \"t1_p_need\", \"st_ev56\", \"st_ev56_post\", \"lens\", \"n_lens\", \"stretch\", \"qv_lane\", \"dec_28d\", \"pred_28d\", \"peer_gap_pct\", \"pt_up\", \"eps_rev_3m\", \"fcf_margin\", \"warn_level\", \"earn_date\", \"earn_days\", \"lanes\" FROM view WHERE lanes LIKE '%[{row.lane_key}]%' AND role <> 'short' ORDER BY st_ev56 DESC NULLS LAST",
+      "sql": "SELECT \"symbol\", \"seg\", \"role\", \"ind\", \"mcap_b\", \"book_usd\", \"play\", \"close\", \"day\", \"since_prev_pct\", \"since_low_pct\", \"m1\", \"rsi\", \"vs50\", \"atrp\", \"bounce_high\", \"bounce_low\", \"bounce_kill\", \"sma20\", \"sma50\", \"sma200\", \"low_4w\", \"close_low_day\", \"high_4w\", \"t1\", \"hi52\", \"street_px\", \"own_p_up10_14d\", \"own_p_dn10_14d\", \"swings_up10_since\", \"swings_dn10_since\", \"max_rally10_since\", \"last_up10_day\", \"swing_tgt\", \"swing_stop\", \"sm_p_win_28\", \"sm_p_loss_28\", \"sm_ev28\", \"sm_ev28_recent\", \"sm_ev28_pre\", \"sm_ev28_post\", \"sm_p_need\", \"sm_days_win\", \"entry_lvl\", \"lvl_from_mark_pct\", \"ss_p_fill_28\", \"ss_p_win_28\", \"ss_p_loss_28\", \"ss_ev28\", \"ss_ev28_post\", \"ss_missed_28\", \"t1_ev28\", \"t1_ev28_pre\", \"t1_ev28_post\", \"t1_p_need\", \"st_ev56\", \"st_ev56_post\", \"tail_p_win_28\", \"tail_p_loss_28\", \"tail_ev28\", \"tail_ev56\", \"lens\", \"n_lens\", \"stretch\", \"qv_lane\", \"dec_28d\", \"pred_28d\", \"peer_gap_pct\", \"pt_up\", \"eps_rev_3m\", \"fcf_margin\", \"warn_level\", \"earn_date\", \"earn_days\", \"lanes\" FROM view WHERE lanes LIKE '%[{row.lane_key}]%' AND role <> 'short' ORDER BY st_ev56 DESC NULLS LAST",
       "drop_missing_columns": true
      },
      "column_groups": [
@@ -912,6 +975,15 @@
         "t1_p_need",
         "st_ev56",
         "st_ev56_post"
+       ]
+      ],
+      [
+       "Right tail: +20% before -12% at the mark",
+       [
+        "tail_p_win_28",
+        "tail_p_loss_28",
+        "tail_ev28",
+        "tail_ev56"
        ]
       ],
       [
@@ -1312,7 +1384,7 @@
      "title": "Focus names printing inside 14 days, with levels and tickets (default order: days to the print)",
      "source": {
       "duckdb": "{PACK}/focus_book/focus_book.duckdb",
-      "sql": "SELECT \"symbol\", \"seg\", \"role\", \"ind\", \"mcap_b\", \"book_usd\", \"play\", \"close\", \"day\", \"since_prev_pct\", \"since_low_pct\", \"m1\", \"rsi\", \"vs50\", \"atrp\", \"bounce_high\", \"bounce_low\", \"bounce_kill\", \"sma20\", \"sma50\", \"sma200\", \"low_4w\", \"close_low_day\", \"high_4w\", \"t1\", \"hi52\", \"street_px\", \"own_p_up10_14d\", \"own_p_dn10_14d\", \"swings_up10_since\", \"swings_dn10_since\", \"max_rally10_since\", \"last_up10_day\", \"swing_tgt\", \"swing_stop\", \"sm_p_win_28\", \"sm_p_loss_28\", \"sm_ev28\", \"sm_ev28_recent\", \"sm_ev28_pre\", \"sm_ev28_post\", \"sm_p_need\", \"sm_days_win\", \"entry_lvl\", \"lvl_from_mark_pct\", \"ss_p_fill_28\", \"ss_p_win_28\", \"ss_p_loss_28\", \"ss_ev28\", \"ss_ev28_post\", \"ss_missed_28\", \"t1_ev28\", \"t1_ev28_pre\", \"t1_ev28_post\", \"t1_p_need\", \"st_ev56\", \"st_ev56_post\", \"lens\", \"n_lens\", \"stretch\", \"qv_lane\", \"dec_28d\", \"pred_28d\", \"peer_gap_pct\", \"pt_up\", \"eps_rev_3m\", \"fcf_margin\", \"warn_level\", \"earn_date\", \"earn_days\", \"lanes\" FROM view WHERE try_cast(earn_days AS DOUBLE) BETWEEN 0 AND 14 ORDER BY try_cast(earn_days AS DOUBLE), mcap_b DESC",
+      "sql": "SELECT \"symbol\", \"seg\", \"role\", \"ind\", \"mcap_b\", \"book_usd\", \"play\", \"close\", \"day\", \"since_prev_pct\", \"since_low_pct\", \"m1\", \"rsi\", \"vs50\", \"atrp\", \"bounce_high\", \"bounce_low\", \"bounce_kill\", \"sma20\", \"sma50\", \"sma200\", \"low_4w\", \"close_low_day\", \"high_4w\", \"t1\", \"hi52\", \"street_px\", \"own_p_up10_14d\", \"own_p_dn10_14d\", \"swings_up10_since\", \"swings_dn10_since\", \"max_rally10_since\", \"last_up10_day\", \"swing_tgt\", \"swing_stop\", \"sm_p_win_28\", \"sm_p_loss_28\", \"sm_ev28\", \"sm_ev28_recent\", \"sm_ev28_pre\", \"sm_ev28_post\", \"sm_p_need\", \"sm_days_win\", \"entry_lvl\", \"lvl_from_mark_pct\", \"ss_p_fill_28\", \"ss_p_win_28\", \"ss_p_loss_28\", \"ss_ev28\", \"ss_ev28_post\", \"ss_missed_28\", \"t1_ev28\", \"t1_ev28_pre\", \"t1_ev28_post\", \"t1_p_need\", \"st_ev56\", \"st_ev56_post\", \"tail_p_win_28\", \"tail_p_loss_28\", \"tail_ev28\", \"tail_ev56\", \"lens\", \"n_lens\", \"stretch\", \"qv_lane\", \"dec_28d\", \"pred_28d\", \"peer_gap_pct\", \"pt_up\", \"eps_rev_3m\", \"fcf_margin\", \"warn_level\", \"earn_date\", \"earn_days\", \"lanes\" FROM view WHERE try_cast(earn_days AS DOUBLE) BETWEEN 0 AND 14 ORDER BY try_cast(earn_days AS DOUBLE), mcap_b DESC",
       "drop_missing_columns": true
      },
      "column_groups": [
@@ -1411,6 +1483,15 @@
         "t1_p_need",
         "st_ev56",
         "st_ev56_post"
+       ]
+      ],
+      [
+       "Right tail: +20% before -12% at the mark",
+       [
+        "tail_p_win_28",
+        "tail_p_loss_28",
+        "tail_ev28",
+        "tail_ev56"
        ]
       ],
       [
@@ -1591,7 +1672,7 @@
      "title": "Focus set: every level, its swing record and the tickets (default order: the swing ticket at the mark, same-vol frame)",
      "source": {
       "duckdb": "{PACK}/focus_book/focus_book.duckdb",
-      "sql": "SELECT \"symbol\", \"seg\", \"role\", \"ind\", \"mcap_b\", \"book_usd\", \"play\", \"close\", \"day\", \"since_prev_pct\", \"since_low_pct\", \"m1\", \"rsi\", \"vs50\", \"atrp\", \"bounce_high\", \"bounce_low\", \"bounce_kill\", \"sma20\", \"sma50\", \"sma200\", \"low_4w\", \"close_low_day\", \"high_4w\", \"t1\", \"hi52\", \"street_px\", \"own_p_up10_14d\", \"own_p_dn10_14d\", \"swings_up10_since\", \"swings_dn10_since\", \"max_rally10_since\", \"last_up10_day\", \"swing_tgt\", \"swing_stop\", \"sm_p_win_28\", \"sm_p_loss_28\", \"sm_ev28\", \"sm_ev28_recent\", \"sm_ev28_pre\", \"sm_ev28_post\", \"sm_p_need\", \"sm_days_win\", \"entry_lvl\", \"lvl_from_mark_pct\", \"ss_p_fill_28\", \"ss_p_win_28\", \"ss_p_loss_28\", \"ss_ev28\", \"ss_ev28_post\", \"ss_missed_28\", \"t1_ev28\", \"t1_ev28_pre\", \"t1_ev28_post\", \"t1_p_need\", \"st_ev56\", \"st_ev56_post\", \"lens\", \"n_lens\", \"stretch\", \"qv_lane\", \"dec_28d\", \"pred_28d\", \"peer_gap_pct\", \"pt_up\", \"eps_rev_3m\", \"fcf_margin\", \"warn_level\", \"earn_date\", \"earn_days\", \"lanes\" FROM view WHERE true ORDER BY sm_ev28 DESC NULLS LAST",
+      "sql": "SELECT \"symbol\", \"seg\", \"role\", \"ind\", \"mcap_b\", \"book_usd\", \"play\", \"close\", \"day\", \"since_prev_pct\", \"since_low_pct\", \"m1\", \"rsi\", \"vs50\", \"atrp\", \"bounce_high\", \"bounce_low\", \"bounce_kill\", \"sma20\", \"sma50\", \"sma200\", \"low_4w\", \"close_low_day\", \"high_4w\", \"t1\", \"hi52\", \"street_px\", \"own_p_up10_14d\", \"own_p_dn10_14d\", \"swings_up10_since\", \"swings_dn10_since\", \"max_rally10_since\", \"last_up10_day\", \"swing_tgt\", \"swing_stop\", \"sm_p_win_28\", \"sm_p_loss_28\", \"sm_ev28\", \"sm_ev28_recent\", \"sm_ev28_pre\", \"sm_ev28_post\", \"sm_p_need\", \"sm_days_win\", \"entry_lvl\", \"lvl_from_mark_pct\", \"ss_p_fill_28\", \"ss_p_win_28\", \"ss_p_loss_28\", \"ss_ev28\", \"ss_ev28_post\", \"ss_missed_28\", \"t1_ev28\", \"t1_ev28_pre\", \"t1_ev28_post\", \"t1_p_need\", \"st_ev56\", \"st_ev56_post\", \"tail_p_win_28\", \"tail_p_loss_28\", \"tail_ev28\", \"tail_ev56\", \"lens\", \"n_lens\", \"stretch\", \"qv_lane\", \"dec_28d\", \"pred_28d\", \"peer_gap_pct\", \"pt_up\", \"eps_rev_3m\", \"fcf_margin\", \"warn_level\", \"earn_date\", \"earn_days\", \"lanes\" FROM view WHERE true ORDER BY sm_ev28 DESC NULLS LAST",
       "drop_missing_columns": true
      },
      "column_groups": [
@@ -1690,6 +1771,15 @@
         "t1_p_need",
         "st_ev56",
         "st_ev56_post"
+       ]
+      ],
+      [
+       "Right tail: +20% before -12% at the mark",
+       [
+        "tail_p_win_28",
+        "tail_p_loss_28",
+        "tail_ev28",
+        "tail_ev56"
        ]
       ],
       [
@@ -1968,7 +2058,7 @@
      "title": "Quality longs in every lane (AI kept in), with the house and swing tickets (default order: the street leg at 56 days)",
      "source": {
       "duckdb": "{PACK}/focus_book/focus_book.duckdb",
-      "sql": "SELECT \"symbol\", \"seg\", \"role\", \"ind\", \"mcap_b\", \"book_usd\", \"play\", \"close\", \"day\", \"since_prev_pct\", \"since_low_pct\", \"m1\", \"rsi\", \"vs50\", \"atrp\", \"bounce_high\", \"bounce_low\", \"bounce_kill\", \"sma20\", \"sma50\", \"sma200\", \"low_4w\", \"close_low_day\", \"high_4w\", \"t1\", \"hi52\", \"street_px\", \"own_p_up10_14d\", \"own_p_dn10_14d\", \"swings_up10_since\", \"swings_dn10_since\", \"max_rally10_since\", \"last_up10_day\", \"swing_tgt\", \"swing_stop\", \"sm_p_win_28\", \"sm_p_loss_28\", \"sm_ev28\", \"sm_ev28_recent\", \"sm_ev28_pre\", \"sm_ev28_post\", \"sm_p_need\", \"sm_days_win\", \"entry_lvl\", \"lvl_from_mark_pct\", \"ss_p_fill_28\", \"ss_p_win_28\", \"ss_p_loss_28\", \"ss_ev28\", \"ss_ev28_post\", \"ss_missed_28\", \"t1_ev28\", \"t1_ev28_pre\", \"t1_ev28_post\", \"t1_p_need\", \"st_ev56\", \"st_ev56_post\", \"lens\", \"n_lens\", \"stretch\", \"qv_lane\", \"dec_28d\", \"pred_28d\", \"peer_gap_pct\", \"pt_up\", \"eps_rev_3m\", \"fcf_margin\", \"warn_level\", \"earn_date\", \"earn_days\", \"lanes\" FROM view WHERE role IN ('long', 'book', 'plan', 'catalyst') AND coalesce(pt_up, 0) >= 15 ORDER BY st_ev56 DESC NULLS LAST",
+      "sql": "SELECT \"symbol\", \"seg\", \"role\", \"ind\", \"mcap_b\", \"book_usd\", \"play\", \"close\", \"day\", \"since_prev_pct\", \"since_low_pct\", \"m1\", \"rsi\", \"vs50\", \"atrp\", \"bounce_high\", \"bounce_low\", \"bounce_kill\", \"sma20\", \"sma50\", \"sma200\", \"low_4w\", \"close_low_day\", \"high_4w\", \"t1\", \"hi52\", \"street_px\", \"own_p_up10_14d\", \"own_p_dn10_14d\", \"swings_up10_since\", \"swings_dn10_since\", \"max_rally10_since\", \"last_up10_day\", \"swing_tgt\", \"swing_stop\", \"sm_p_win_28\", \"sm_p_loss_28\", \"sm_ev28\", \"sm_ev28_recent\", \"sm_ev28_pre\", \"sm_ev28_post\", \"sm_p_need\", \"sm_days_win\", \"entry_lvl\", \"lvl_from_mark_pct\", \"ss_p_fill_28\", \"ss_p_win_28\", \"ss_p_loss_28\", \"ss_ev28\", \"ss_ev28_post\", \"ss_missed_28\", \"t1_ev28\", \"t1_ev28_pre\", \"t1_ev28_post\", \"t1_p_need\", \"st_ev56\", \"st_ev56_post\", \"tail_p_win_28\", \"tail_p_loss_28\", \"tail_ev28\", \"tail_ev56\", \"lens\", \"n_lens\", \"stretch\", \"qv_lane\", \"dec_28d\", \"pred_28d\", \"peer_gap_pct\", \"pt_up\", \"eps_rev_3m\", \"fcf_margin\", \"warn_level\", \"earn_date\", \"earn_days\", \"lanes\" FROM view WHERE role IN ('long', 'book', 'plan', 'catalyst') AND coalesce(pt_up, 0) >= 15 ORDER BY st_ev56 DESC NULLS LAST",
       "drop_missing_columns": true
      },
      "column_groups": [
@@ -2067,6 +2157,15 @@
         "t1_p_need",
         "st_ev56",
         "st_ev56_post"
+       ]
+      ],
+      [
+       "Right tail: +20% before -12% at the mark",
+       [
+        "tail_p_win_28",
+        "tail_p_loss_28",
+        "tail_ev28",
+        "tail_ev56"
        ]
       ],
       [
@@ -2463,7 +2562,7 @@
      "title": "Short set: levels and short tickets (default order: the short at the mark, same-vol frame)",
      "source": {
       "duckdb": "{PACK}/focus_book/focus_book.duckdb",
-      "sql": "SELECT \"symbol\", \"seg\", \"role\", \"ind\", \"mcap_b\", \"book_usd\", \"play\", \"close\", \"day\", \"since_prev_pct\", \"since_low_pct\", \"m1\", \"rsi\", \"vs50\", \"atrp\", \"bounce_high\", \"bounce_low\", \"bounce_kill\", \"sma20\", \"sma50\", \"sma200\", \"low_4w\", \"close_low_day\", \"high_4w\", \"t1\", \"hi52\", \"street_px\", \"own_p_up10_14d\", \"own_p_dn10_14d\", \"swings_up10_since\", \"swings_dn10_since\", \"max_rally10_since\", \"last_up10_day\", \"swing_tgt\", \"swing_stop\", \"sm_p_win_28\", \"sm_p_loss_28\", \"sm_ev28\", \"sm_ev28_recent\", \"sm_ev28_pre\", \"sm_ev28_post\", \"sm_p_need\", \"sm_days_win\", \"entry_lvl\", \"lvl_from_mark_pct\", \"ss_p_fill_28\", \"ss_p_win_28\", \"ss_p_loss_28\", \"ss_ev28\", \"ss_ev28_post\", \"ss_missed_28\", \"t1_ev28\", \"t1_ev28_pre\", \"t1_ev28_post\", \"t1_p_need\", \"st_ev56\", \"st_ev56_post\", \"lens\", \"n_lens\", \"stretch\", \"qv_lane\", \"dec_28d\", \"pred_28d\", \"peer_gap_pct\", \"pt_up\", \"eps_rev_3m\", \"fcf_margin\", \"warn_level\", \"earn_date\", \"earn_days\", \"lanes\" FROM view WHERE role = 'short' ORDER BY sm_ev28 DESC NULLS LAST",
+      "sql": "SELECT \"symbol\", \"seg\", \"role\", \"ind\", \"mcap_b\", \"book_usd\", \"play\", \"close\", \"day\", \"since_prev_pct\", \"since_low_pct\", \"m1\", \"rsi\", \"vs50\", \"atrp\", \"bounce_high\", \"bounce_low\", \"bounce_kill\", \"sma20\", \"sma50\", \"sma200\", \"low_4w\", \"close_low_day\", \"high_4w\", \"t1\", \"hi52\", \"street_px\", \"own_p_up10_14d\", \"own_p_dn10_14d\", \"swings_up10_since\", \"swings_dn10_since\", \"max_rally10_since\", \"last_up10_day\", \"swing_tgt\", \"swing_stop\", \"sm_p_win_28\", \"sm_p_loss_28\", \"sm_ev28\", \"sm_ev28_recent\", \"sm_ev28_pre\", \"sm_ev28_post\", \"sm_p_need\", \"sm_days_win\", \"entry_lvl\", \"lvl_from_mark_pct\", \"ss_p_fill_28\", \"ss_p_win_28\", \"ss_p_loss_28\", \"ss_ev28\", \"ss_ev28_post\", \"ss_missed_28\", \"t1_ev28\", \"t1_ev28_pre\", \"t1_ev28_post\", \"t1_p_need\", \"st_ev56\", \"st_ev56_post\", \"tail_p_win_28\", \"tail_p_loss_28\", \"tail_ev28\", \"tail_ev56\", \"lens\", \"n_lens\", \"stretch\", \"qv_lane\", \"dec_28d\", \"pred_28d\", \"peer_gap_pct\", \"pt_up\", \"eps_rev_3m\", \"fcf_margin\", \"warn_level\", \"earn_date\", \"earn_days\", \"lanes\" FROM view WHERE role = 'short' ORDER BY sm_ev28 DESC NULLS LAST",
       "drop_missing_columns": true
      },
      "column_groups": [
@@ -2562,6 +2661,15 @@
         "t1_p_need",
         "st_ev56",
         "st_ev56_post"
+       ]
+      ],
+      [
+       "Right tail: +20% before -12% at the mark",
+       [
+        "tail_p_win_28",
+        "tail_p_loss_28",
+        "tail_ev28",
+        "tail_ev56"
        ]
       ],
       [
@@ -3111,6 +3219,18 @@
      "sm_* is the +10% / -7% swing at the mark, ss_* the same swing resting at entry_lvl, t1_* / st_* the house legs to T1 and the street.",
      "Dollars over cash per $2.5k in each frame (same-vol, recent, before / since the regime split): each frame its own column, never summed."
     ]
+   },
+   {
+    "title": "Reading a name: the checks that carry the most (measured on the 2026 store)",
+    "items": [
+     "1. Is there an edge, not just upside? The long effect that held was cash-backed quality: lens Q, fcf_margin, qv_lane, a quality lane in lanes (lane quality_cash +1.89% per 28 days over the median $2B+ name, block t 3.7, both halves; the accrual-quality and funded-buyback baskets +17-20% a year with lower beta). Direction comes from a catalyst: 73% of the 28-day up tail had a print or an industry wave in the window (47% of all days); check earn_days / C and whether the name's industry is a PRICED_UP lane.",
+     "2. Do not lean on these alone (2026): pt_up / street_px lift both tails about equally (they size a move, not its direction); dec_28d 10 trailed deciles 2-3 in our own calls; eps_rev_3m, cheaper than peers, forward-value upside, 12-1 momentum and insider buying did not pay on their own.",
+     "3. Is the upside worth the risk against cash? st_ev56 (street leg, 56 days), t1_ev28 (mark to T1) and sm_ev28 (swing at the mark) are measured dollars over cash per $2.5k in the same volatility frame: want them above 0 and their _post column (starts since the 1 Oct regime split) above 0 too; _p_need is how much you must believe the old regime returns. Then the room: t1 or street_px above the close against bounce_kill below it.",
+     "4. Is the price reasonable? peer_gap_pct above 0 (P) = cheaper than peers with the same growth and quality; -25 or lower is the X stretch letter (rich). lens V = under forward value and under its own usual multiple. stretch empty = not stretched (S RSI 70+ or 20%+ over the 50-day, H within 3% of the 52-week high, A at or over the street). A fair price avoids overpaying; it does not make the return.",
+     "5. How and when to enter: play gives the entry type from the levels. Compare sm_ev28 (buy now) with ss_ev28 at entry_lvl, ss_p_fill_28 (odds it fills) and ss_missed_28 (the win you give up when it never fills). In our calls, limits 1-5% under the mark filled on names that kept falling and missed the runners; 5%+ lower at a real support (bounce band, 50-day) or the mark itself did better. Demand dates ahead (index add, reclaim, initiations): buy strength on a trigger (RECLAIM_50); supply dates ahead (lock-ups, deletions): wait for the band.",
+     "6. Where it dies and what can hit it: kills within about 5% of the fill were right most of the time; 10-15%+ kills whipsawed 40-50% in our calls. warn_level = an event ahead on the name's crowd; earn_days with setup_cell = the print rule (no pre-print long from ticket odds alone). own_p_up10_14d / own_p_dn10_14d and atrp size the normal swing.",
+     "7. Tape and sentiment on the name: rsi, vs50 and since_low_pct (progress since the market's washout day) say whether the name is already moving; the market's own read (breadth, narrow_up, distribution) is on the brief's Sentiment tab."
+    ]
    }
   ]
  },
@@ -3203,6 +3323,31 @@
      [
       "why",
       "A lane's support letters, only the ones on, in the order T R M Q V C ('-' = none; L = a lane book record): T tape, R estimates, M model, Q quality, V cheaper than peers, C catalysts (rules on each letter). Counted, never summed."
+     ]
+    ]
+   },
+   {
+    "group": "Focus book fields (this page's meaning)",
+    "rows": [
+     [
+      "lens",
+      "Lens letters on, in the order Q P V R T M C (only those on; empty = none): Q quality, P cheaper than peers, V forward value + own-history multiple, R estimates rising, T trend, M model decile 8+, C a print within 21 days (rules in the Letters group). n_lens counts them. Not the peer-value lens (pe / evebitda / evs) of other pages."
+     ],
+     [
+      "role",
+      "Why the name is in the focus set, the first that applies: book = a held line; plan = named by the day's judgment (short when its course is a SHORT) or for the focus book; catalyst = prints within the recipe window and is among the top reporters by the 28-day forecast; long = a lane's name (core, or top by the 28-day forecast); short = stretched with estimates cut (S + E). A reason for inclusion, not a rank."
+     ],
+     [
+      "t1",
+      "First target price of the house ticket (buy at the mark, target T1, kill = bounce_kill): the bounce band's first target, usually the 50-day (first_target on other pages). A price, not the beat-bar tercile T1."
+     ],
+     [
+      "regime",
+      "Which start days a swing-record row covers: all; before = starts before the regime split (focus_book.json store.regime_split, 1 Oct 2026); since = starts after it."
+     ],
+     [
+      "Kill",
+      "Price whose cash close ends the ticket: a close under it for a long, over it for a short (the judgment's kill; empty when the plan row has none)."
      ]
     ]
    }

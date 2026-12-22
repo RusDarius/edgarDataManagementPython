@@ -1732,6 +1732,14 @@
       "meaning": "Horizon 8-60 sessions: a position built on leftover, weeks bo and the entry band."
     },
     {
+      "key": "QUARTER",
+      "aliases": [
+        "QUARTER"
+      ],
+      "group": "Horizon",
+      "meaning": "Horizon about 60-130 sessions (into the next quarter's prints): a position built on value, the band and a dated catalyst inside the quarter."
+    },
+    {
       "key": "LONG",
       "aliases": [
         "LONG"
@@ -4985,6 +4993,17 @@
       "group": "Catalyst outlook",
       "meaning": "Book lines printing that session."
     },
+    {"key": "week_start", "aliases": ["week_start"], "group": "Catalyst outlook", "meaning": "Monday of that calendar week (outlook weeks table)."},
+    {"key": "open_sessions", "aliases": ["open_sessions"], "group": "Catalyst outlook", "meaning": "US sessions left in that week from the scan day (this week) or in the whole week, minus the closed days named in the catalyst calendar."},
+    {"key": "closed_days", "aliases": ["closed_days"], "group": "Catalyst outlook", "meaning": "Days the US market is closed that week (calendar rows whose text holds the recipe's closed_text)."},
+    {"key": "early_close", "aliases": ["early_close"], "group": "Catalyst outlook", "meaning": "Days the US market closes early that week (calendar rows whose text holds early_text)."},
+    {"key": "prints_week", "aliases": ["prints_week"], "group": "Catalyst outlook", "meaning": "Names on the universe floor printing that week (every print, no size floor)."},
+    {"key": "n_prints_large", "aliases": ["n_prints_large"], "group": "Catalyst outlook", "meaning": "Prints that week at or over the recipe floor week_summary.print_floor_b (USD bn market cap)."},
+    {"key": "largest_prints", "aliases": ["largest_prints"], "group": "Catalyst outlook", "meaning": "The largest prints that week at the floor, by market cap, with day and slot (recipe top_prints)."},
+    {"key": "book_prints", "aliases": ["book_prints"], "group": "Catalyst outlook", "meaning": "Book lines printing that week, whatever their size."},
+    {"key": "dated_events", "aliases": ["dated_events"], "group": "Catalyst outlook", "meaning": "Non-earnings dated events that week (index, macro, policy, lock-up and product rows of the catalyst calendar), one entry per event text with its names."},
+    {"key": "lockup_names", "aliases": ["lockup_names"], "group": "Catalyst outlook", "meaning": "Names whose estimated IPO lock-up (offer date + lockup_days) ends that week."},
+    {"key": "week_read", "aliases": ["week_read"], "group": "Catalyst outlook", "meaning": "The week in one sentence built only from the row's own fields (sessions, prints, Book prints, dated events): a generated summary, not a judgment."},
     {
       "key": "other",
       "aliases": [
@@ -6955,7 +6974,7 @@
         "week"
       ],
       "group": "Beat bar",
-      "meaning": "Earnings week from the scan day: W0 this week, W1 next week."
+      "meaning": "Calendar week from the scan day (Monday-Sunday): W0 this week, W1 next week, W2 the week after (W3+ later)."
     },
     {
       "key": "pos_runup / pos_r_3m / pos_eps_rev_3m",
@@ -7832,7 +7851,7 @@
         "bb_cell"
       ],
       "group": "Opportunity board",
-      "meaning": "The beat-bar positioning cell of a W0 / W1 reporter: terciles (T1 low, T3 high) of the run-up into the print, the 3-month tape and the 3-month EPS estimate change on the lab's past prints; fewer axes when the cell fell back (config/generic_utils/beat_bar.json)."
+      "meaning": "The beat-bar positioning cell of a reporter in the beat-bar weeks (W0-W2): terciles (T1 low, T3 high) of the run-up into the print, the 3-month tape and the 3-month EPS estimate change on the lab's past prints; fewer axes when the cell fell back (config/generic_utils/beat_bar.json)."
     },
     {
       "key": "bar_runup",
@@ -12824,6 +12843,402 @@
       ],
       "group": "Hedge",
       "meaning": "One month of the walk-forward: windows, the ratio fitted before the month, the month's he, the q05 of hedged windows known before, the worst line and hedged window, and the windows below that q05."
+    },
+    {
+      "key": "fill_pct",
+      "aliases": [
+        "fill_pct"
+      ],
+      "group": "Premarket",
+      "meaning": "Share of the floor's names whose change field is filled at the scan, percent (global-tape). The US premarket fills through the morning (about 36-45% at 10-11 UTC, 55-65% by 13 UTC); other regions read today's change and fill fully."
+    },
+    {
+      "key": "pre_usd_m",
+      "aliases": [
+        "pre_usd_m"
+      ],
+      "group": "Premarket",
+      "meaning": "Premarket turnover, USD millions: premarket_volume x the last close (global-tape). The us_premarket table keeps names at or over the recipe's us_pre_min_turnover_usd."
+    },
+    {
+      "key": "ytd",
+      "aliases": [
+        "ytd"
+      ],
+      "group": "Tape / scores",
+      "meaning": "Price change since the start of the year, percent (TradingView Perf.YTD)."
+    },
+    {
+      "key": "BVB",
+      "aliases": [
+        "BVB"
+      ],
+      "group": "Exchanges",
+      "meaning": "Bucharest Stock Exchange (Romania)."
+    },
+    {
+      "key": "hi_date",
+      "aliases": [
+        "hi_date"
+      ],
+      "group": "Focus book",
+      "meaning": "Date of the highest close between 1 Aug and the Oct-Dec low (the high before the fall), panel store, split-consistent, bad closes out (ai_from_low.sql)."
+    },
+    {
+      "key": "pre_hi",
+      "aliases": [
+        "pre_hi"
+      ],
+      "group": "Focus book",
+      "meaning": "That highest close before the fall."
+    },
+    {
+      "key": "low_date",
+      "aliases": [
+        "low_date"
+      ],
+      "group": "Focus book",
+      "meaning": "Date of the lowest store close between 1 Oct and 11 Dec."
+    },
+    {
+      "key": "low_close",
+      "aliases": [
+        "low_close"
+      ],
+      "group": "Focus book",
+      "meaning": "That lowest close."
+    },
+    {
+      "key": "chg_today",
+      "aliases": [
+        "chg_today"
+      ],
+      "group": "Focus book",
+      "meaning": "Today's change at the scan, percent."
+    },
+    {
+      "key": "from_low_pct",
+      "aliases": [
+        "from_low_pct"
+      ],
+      "group": "Focus book",
+      "meaning": "The scan close vs the Oct-Dec low, percent."
+    },
+    {
+      "key": "regained_pct",
+      "aliases": [
+        "regained_pct"
+      ],
+      "group": "Focus book",
+      "meaning": "Share of the high-to-low fall won back at the scan close, percent (over 100 = above the old high)."
+    },
+    {
+      "key": "to_pre_hi_pct",
+      "aliases": [
+        "to_pre_hi_pct"
+      ],
+      "group": "Focus book",
+      "meaning": "Rise still needed from the scan close to the old high, percent (negative = already above it)."
+    },
+    {
+      "key": "earn_last",
+      "aliases": [
+        "earn_last"
+      ],
+      "group": "Print pointers",
+      "meaning": "Date of the last reported print (TradingView earnings_release_date on the day file); dsp counts the days since it."
+    },
+    {
+      "key": "region_no",
+      "aliases": [
+        "region_no"
+      ],
+      "group": "Premarket",
+      "meaning": "Position of the region in the global-tape recipe's region list (config/generic_utils/global_tape.json): it orders the table (US first), it is not a measure."
+    },
+    {
+      "key": "fri_close",
+      "aliases": [
+        "fri_close"
+      ],
+      "group": "Focus book",
+      "meaning": "The newest store close the from-low scan reads before the live scan (the prior session's close, split-consistent, spike closes skipped); live is the scan's own close."
+    },
+    {
+      "key": "rows_28",
+      "aliases": [
+        "rows_28"
+      ],
+      "group": "Focus book",
+      "meaning": "Rows (name-days) with a 28-day label in a lane on the panel store (lane-book recipe floor). A lane with a few hundred rows is read as direction only."
+    },
+    {
+      "key": "xs_<h>_h1 / xs_<h>_h2",
+      "aliases": [
+        "xs_28_h1",
+        "xs_28_h2",
+        "xs_56_h1",
+        "xs_56_h2",
+        "xs_91_h1",
+        "xs_91_h2"
+      ],
+      "group": "Focus book",
+      "meaning": "Mean h-day excess (the name's raw return minus that day's median floor name, pp) in the first and the second half of the store's labelled start days. A lane that holds in both halves is not one stretch of the sample."
+    },
+    {
+      "key": "xs_56 / xs_91",
+      "aliases": [
+        "xs_56",
+        "xs_91"
+      ],
+      "group": "Focus book",
+      "meaning": "Mean excess return over the next 56 / 91 calendar days: the name's raw return (clipped at the recipe's clip_pct) minus that day's median floor name, pp. Read against the base row, not against 0. 91-day labels need start days three months back (on 15 Dec 2026 they end mid-September, about 1.6 independent windows): direction only."
+    },
+    {
+      "key": "t_56",
+      "aliases": [
+        "t_56",
+        "t_91"
+      ],
+      "group": "Focus book",
+      "meaning": "t of a lane's 56 / 91-day excess across non-overlapping blocks of start days: about 2 or more means the excess repeats across blocks rather than coming from one stretch."
+    },
+    {
+      "key": "p_up_<h> / p_dn_<h>",
+      "aliases": [
+        "p_up_28",
+        "p_dn_28",
+        "p_up_56",
+        "p_dn_56",
+        "p_up_91",
+        "p_dn_91"
+      ],
+      "group": "Focus book",
+      "meaning": "Share of a lane's rows whose raw return over the next h days reached +big / -big, %, where big is the lane-book recipe's big_move_pct (20 on the deep-return lanes of 15 Dec 2026, 10 on the standard lane book). Read against the base row (deep lanes, US $500M+: 56-day +20% in 12.1% of rows, -20% in 11.5%)."
+    },
+    {
+      "key": "n_robust",
+      "aliases": [
+        "n_robust"
+      ],
+      "group": "Focus book",
+      "meaning": "Count of the measured deep-return lanes a name is live in today (recipe logs/canvases/20261215/deep_lanes.json): fallen_cash_quality, small_quality_cheap, quality_at_low, cannibal, capitulation_cash, fscore_value, and low_bar_6w outside the AI cluster. Each had a 56-day excess t of 2.5 or more, both halves positive and +20% odds over -20% odds on the store. A count of conditions met, not a score: read the lanes column."
+    },
+    {
+      "key": "n_tail",
+      "aliases": [
+        "n_tail"
+      ],
+      "group": "Focus book",
+      "meaning": "Count of the high-variance deep lanes a name is live in: growth_derated, fallen_quality, growth_cheap_peers. Their +20% odds beat the base but their t is weaker, and growth_derated / fallen_quality lost in September-October 2026: an upside tail, not a measured edge."
+    },
+    {
+      "key": "ai",
+      "aliases": [
+        "ai"
+      ],
+      "group": "Focus book",
+      "meaning": "1 = the name sits in the lane book's AI / data-center cluster (themes ai_buildout and hyperscalers in config/generic_utils/themes.json, plus NASDAQ:GOOG); 0 = outside it. The lane split, not a view."
+    },
+    {
+      "key": "ey_fwd_ri",
+      "aliases": [
+        "ey_fwd_ri"
+      ],
+      "group": "Focus book",
+      "meaning": "Forward earnings yield (next-year EPS over price, %) minus its industry's median that day, points: positive = cheaper than its industry on next-year earnings."
+    },
+    {
+      "key": "tail_p_win_28",
+      "aliases": [
+        "tail_p_win_28"
+      ],
+      "group": "Focus book",
+      "meaning": "Right-tail ticket at the mark (focus_book.json tickets.tail_legs: +20% target, -12% stop): odds the +20% target closes first within 28 days (ticket-odds, same-vol frame of its cluster). A reading of the upside tail, not a size."
+    },
+    {
+      "key": "tail_p_loss_28",
+      "aliases": [
+        "tail_p_loss_28"
+      ],
+      "group": "Focus book",
+      "meaning": "Right-tail ticket at the mark: odds the -12% stop closes first within 28 days."
+    },
+    {
+      "key": "tail_ev28",
+      "aliases": [
+        "tail_ev28"
+      ],
+      "group": "Focus book",
+      "meaning": "Right-tail ticket at the mark: dollars over cash per $2.5k at 28 days, same-vol frame of its cluster."
+    },
+    {
+      "key": "tail_ev56",
+      "aliases": [
+        "tail_ev56"
+      ],
+      "group": "Focus book",
+      "meaning": "Right-tail ticket at the mark: dollars over cash per $2.5k at 56 days."
+    },
+    {
+      "key": "tail_tgt",
+      "aliases": [
+        "tail_tgt"
+      ],
+      "group": "Focus book",
+      "meaning": "Right-tail ticket target: the mark +20% (recipe tail_legs)."
+    },
+    {
+      "key": "tail_stop",
+      "aliases": [
+        "tail_stop"
+      ],
+      "group": "Focus book",
+      "meaning": "Right-tail ticket stop: the mark -12% on a close (recipe tail_legs)."
+    },
+    {
+      "key": "dip_cluster",
+      "aliases": [
+        "dip_cluster"
+      ],
+      "group": "Dip lab",
+      "meaning": "Dip-lab cluster: ai = AI build-out industries, hyperscalers and the chips_semicap theme (chip-equipment makers TradingView files under Industrial Machinery); other = every other floor name."
+    },
+    {
+      "key": "dip_dd60",
+      "aliases": [
+        "dip_dd60"
+      ],
+      "group": "Dip lab",
+      "meaning": "Close against the highest close of the last 60 store files (about 12 weeks) inside one split_seq, %: -40 = 40% under. A split restarts the window."
+    },
+    {
+      "key": "dip_depth",
+      "aliases": [
+        "dip_depth"
+      ],
+      "group": "Dip lab",
+      "meaning": "Bucket of dip_dd60 (dip_lab.json depth_edges): 0-5, 5-15, 15-25, 25-35, 35-40, 40-50, 50+ (% under the 60-file high)."
+    },
+    {
+      "key": "dip_est_dir",
+      "aliases": [
+        "dip_est_dir"
+      ],
+      "group": "Dip lab",
+      "meaning": "up = 3-month next-year EPS revision above 0, down = at or under 0, empty = unknown (the dip-lab split)."
+    },
+    {
+      "key": "dip_cell_fx_28",
+      "aliases": [
+        "dip_cell_fx_28"
+      ],
+      "group": "Dip lab",
+      "meaning": "Record of the name's dip-lab cell today (cluster x estimates x depth): mean excess over the day's floor median 28 days later, points (2026 store, overlapping name-days)."
+    },
+    {
+      "key": "dip_cell_hit_28",
+      "aliases": [
+        "dip_cell_hit_28"
+      ],
+      "group": "Dip lab",
+      "meaning": "That cell's share of name-days beating the floor median at 28 days, %."
+    },
+    {
+      "key": "dip_cell_fx_56",
+      "aliases": [
+        "dip_cell_fx_56"
+      ],
+      "group": "Dip lab",
+      "meaning": "That cell's mean excess 56 days later, points."
+    },
+    {
+      "key": "dip_rung40_px",
+      "aliases": [
+        "dip_rung40_px"
+      ],
+      "group": "Dip lab",
+      "meaning": "Price 40% under the 60-file high: the deep ladder rung."
+    },
+    {
+      "key": "dip_rung40_fx_28",
+      "aliases": [
+        "dip_rung40_fx_28"
+      ],
+      "group": "Dip lab",
+      "meaning": "Record (28-day excess, points) of the depth bucket the 40% rung lands in, same cluster and estimates."
+    },
+    {
+      "key": "dip_trigger",
+      "aliases": [
+        "dip_trigger"
+      ],
+      "group": "Dip lab",
+      "meaning": "Sell-and-rebuy trigger state today: 'bounce Y' = 20%+ under the 60-file high and Y%+ over the 20-file low (the trim zone); 'loser X' = X%+ under the 20-file high; empty = neither."
+    },
+    {
+      "key": "dip_rebuy10_px",
+      "aliases": [
+        "dip_rebuy10_px"
+      ],
+      "group": "Dip lab",
+      "meaning": "Today's close x 0.90: the resting rebuy price of the 10% sell-and-rebuy plan."
+    },
+    {
+      "key": "dip_rb10",
+      "aliases": [
+        "dip_rb10"
+      ],
+      "group": "Dip lab",
+      "meaning": "Record of today's trigger (cluster, estimates, 28 days): selling at the trigger and resting a rebuy 10% lower, minus holding, points of the line (positive = the plan beat holding)."
+    },
+    {
+      "key": "dip_rb_fill10",
+      "aliases": [
+        "dip_rb_fill10"
+      ],
+      "group": "Dip lab",
+      "meaning": "Share of those trigger events whose 10%-lower rebuy filled within 28 days, %."
+    },
+    {
+      "key": "cyc_pe_y1",
+      "aliases": [
+        "cyc_pe_y1"
+      ],
+      "group": "Cycle scenarios",
+      "meaning": "Price over the street's next-year EPS (cycle tool year 1)."
+    },
+    {
+      "key": "cyc_up_d25",
+      "aliases": [
+        "cyc_up_d25"
+      ],
+      "group": "Cycle scenarios",
+      "meaning": "Upside to the cycle value if EPS falls 25% from next year's level (no extra boom years, 15x through-cycle exit, owner cash counted), %."
+    },
+    {
+      "key": "cyc_up_d50",
+      "aliases": [
+        "cyc_up_d50"
+      ],
+      "group": "Cycle scenarios",
+      "meaning": "The same with a 50% EPS drop: above 0 = the price already pays for a deep bust (a drawdown is mostly sentiment); far under 0 = the price needs the boom to last."
+    },
+    {
+      "key": "cyc_pe_need_d50",
+      "aliases": [
+        "cyc_pe_need_d50"
+      ],
+      "group": "Cycle scenarios",
+      "meaning": "Through-cycle exit P/E the price needs after a 50% EPS drop (no extra boom years)."
+    },
+    {
+      "key": "cyc_k_needed_d50",
+      "aliases": [
+        "cyc_k_needed_d50"
+      ],
+      "group": "Cycle scenarios",
+      "meaning": "Extra boom years after next year the price needs before a 50% EPS drop to earn the hurdle (empty = more than the grid)."
     }
   ]
 }

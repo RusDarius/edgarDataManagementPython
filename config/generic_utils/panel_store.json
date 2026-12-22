@@ -88,7 +88,10 @@
     "debt_g": "total_debt_yoy_growth_fy",
     "fa_turn": "fixed_assets_turnover_fq",
     "fcf_g_fy": "free_cash_flow_yoy_growth_fy",
-    "sloan_fy": "sloan_ratio_fy"
+    "sloan_fy": "sloan_ratio_fy",
+    "rev_fy": "total_revenue",
+    "ni_fy": "net_income",
+    "fy_end": "fiscal_period_end_fy"
   },
   "side_panels": {
     "multiples": {
@@ -196,10 +199,10 @@
     "pt_spread": {"family": "street", "sql": "CASE WHEN b.pt_avg > 0 AND b.pt_high >= b.pt_low THEN (b.pt_high - b.pt_low) / b.pt_avg * 100 END", "label": "target high minus low, % of the average"},
     "rec_tech": {"family": "street", "sql": "b.rec_tech", "label": "TradingView technical rating (-1 to 1)"},
     "rec_analyst": {"family": "street", "sql": "b.rec_analyst", "label": "analyst rating mark (1 strong buy to 5 sell; ends 2026-10-13)"},
-    "eps_rev_1m": {"family": "revision", "sql": "CASE WHEN m1.split_seq = b.split_seq AND b.as_of - m1.as_of <= 30 + {lag_tol} AND m1.eps_nfy > 0 AND b.eps_nfy > 0 THEN (b.eps_nfy / m1.eps_nfy - 1) * 100 END", "label": "next-FY EPS estimate change over 1 month %"},
-    "eps_rev_3m": {"family": "revision", "sql": "CASE WHEN m3.split_seq = b.split_seq AND b.as_of - m3.as_of <= 91 + {lag_tol} AND m3.eps_nfy > 0 AND b.eps_nfy > 0 THEN (b.eps_nfy / m3.eps_nfy - 1) * 100 END", "label": "next-FY EPS estimate change over 3 months %"},
-    "rev_rev_1m": {"family": "revision", "sql": "CASE WHEN b.as_of - m1.as_of <= 30 + {lag_tol} AND m1.rev_nfy > 0 AND b.rev_nfy > 0 THEN (b.rev_nfy / m1.rev_nfy - 1) * 100 END", "label": "next-FY revenue estimate change over 1 month %"},
-    "rev_rev_3m": {"family": "revision", "sql": "CASE WHEN b.as_of - m3.as_of <= 91 + {lag_tol} AND m3.rev_nfy > 0 AND b.rev_nfy > 0 THEN (b.rev_nfy / m3.rev_nfy - 1) * 100 END", "label": "next-FY revenue estimate change over 3 months %"},
+    "eps_rev_1m": {"family": "revision", "sql": "CASE WHEN m1.split_seq = b.split_seq AND b.as_of - m1.as_of <= 30 + {lag_tol} AND m1.eps_nfy > 0 AND b.eps_nfy > 0 THEN (exp(b.eps_chain - m1.eps_chain) - 1) * 100 END", "label": "next-FY EPS estimate change over 1 month %, fiscal-year roll steps left out (fy_roll)"},
+    "eps_rev_3m": {"family": "revision", "sql": "CASE WHEN m3.split_seq = b.split_seq AND b.as_of - m3.as_of <= 91 + {lag_tol} AND m3.eps_nfy > 0 AND b.eps_nfy > 0 THEN (exp(b.eps_chain - m3.eps_chain) - 1) * 100 END", "label": "next-FY EPS estimate change over 3 months %, fiscal-year roll steps left out (fy_roll)"},
+    "rev_rev_1m": {"family": "revision", "sql": "CASE WHEN b.as_of - m1.as_of <= 30 + {lag_tol} AND m1.rev_nfy > 0 AND b.rev_nfy > 0 THEN (exp(b.rev_chain - m1.rev_chain) - 1) * 100 END", "label": "next-FY revenue estimate change over 1 month %, fiscal-year roll steps left out (fy_roll)"},
+    "rev_rev_3m": {"family": "revision", "sql": "CASE WHEN b.as_of - m3.as_of <= 91 + {lag_tol} AND m3.rev_nfy > 0 AND b.rev_nfy > 0 THEN (exp(b.rev_chain - m3.rev_chain) - 1) * 100 END", "label": "next-FY revenue estimate change over 3 months %, fiscal-year roll steps left out (fy_roll)"},
     "pt_rev_1m": {"family": "revision", "sql": "CASE WHEN m1.split_seq = b.split_seq AND b.as_of - m1.as_of <= 30 + {lag_tol} AND COALESCE(m1.pt_1y, m1.pt_avg) > 0 AND COALESCE(b.pt_1y, b.pt_avg) > 0 THEN (COALESCE(b.pt_1y, b.pt_avg) / COALESCE(m1.pt_1y, m1.pt_avg) - 1) * 100 END", "label": "street target change over 1 month %"},
     "last_surprise": {"family": "print", "sql": "b.last_surprise", "label": "last print EPS surprise %"},
     "rev_surprise": {"family": "print", "sql": "COALESCE(CASE WHEN b.rev_est_last_q > 0 AND b.rev_last_q > 0 THEN (b.rev_last_q / b.rev_est_last_q - 1) * 100 END, b.rev_surprise_tv)", "label": "last print revenue surprise %"},
@@ -226,5 +229,12 @@
     "p_qvc": {"family": "screener", "sql": "pd.p_qvc", "label": "quality_value_compounder weeks"},
     "p_def": {"family": "screener", "sql": "pd.p_def", "label": "defensive_fortress_v2 weeks"},
     "p_conv": {"family": "screener", "sql": "pd.conviction", "label": "conviction_rankings conviction_score"}
-  }
+  },
+  "audit_features": {
+    "eps_rev_1m_raw": {"family": "revision", "sql": "CASE WHEN m1.split_seq = b.split_seq AND b.as_of - m1.as_of <= 30 + {lag_tol} AND m1.eps_nfy > 0 AND b.eps_nfy > 0 THEN (b.eps_nfy / m1.eps_nfy - 1) * 100 END", "label": "next-FY EPS estimate change over 1 month % before the fiscal-year roll guard (audit: not a study feature)"},
+    "eps_rev_3m_raw": {"family": "revision", "sql": "CASE WHEN m3.split_seq = b.split_seq AND b.as_of - m3.as_of <= 91 + {lag_tol} AND m3.eps_nfy > 0 AND b.eps_nfy > 0 THEN (b.eps_nfy / m3.eps_nfy - 1) * 100 END", "label": "next-FY EPS estimate change over 3 months % before the fiscal-year roll guard (audit: not a study feature)"},
+    "rev_rev_1m_raw": {"family": "revision", "sql": "CASE WHEN b.as_of - m1.as_of <= 30 + {lag_tol} AND m1.rev_nfy > 0 AND b.rev_nfy > 0 THEN (b.rev_nfy / m1.rev_nfy - 1) * 100 END", "label": "next-FY revenue estimate change over 1 month % before the fiscal-year roll guard (audit: not a study feature)"},
+    "rev_rev_3m_raw": {"family": "revision", "sql": "CASE WHEN b.as_of - m3.as_of <= 91 + {lag_tol} AND m3.rev_nfy > 0 AND b.rev_nfy > 0 THEN (b.rev_nfy / m3.rev_nfy - 1) * 100 END", "label": "next-FY revenue estimate change over 3 months % before the fiscal-year roll guard (audit: not a study feature)"}
+  },
+  "fy_roll": {"pad_files": 1, "max_print_lag_files": 10, "print_seen_days": 7, "description": "Fiscal-year roll guard for the next-FY estimate revisions (panel_store.build_fy_rolls): files from the print (earnings_release_date changed) to the annual revenue booking (rev_fy changed) within max_print_lag_files (a print the store saw: its first file on or after the print date within print_seen_days), padded by pad_files each side, carry no revision step; any other booking flags its own file and pad. Audit copies without the guard: audit_features (built into features, not listed as study features)."}
 }

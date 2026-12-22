@@ -1,0 +1,328 @@
+{
+  "name": "call_audit",
+  "description": "Call audit (generic_utils.call_audit): every call the decision journal recorded, grouped into recommendation episodes (a run of calls on one name in the same family), each audited against the panel store's closes from the call to the next family change and to today: entry fill at the published level, target or kill first, kill whipsaw, ran away above the entry, excess over the median US $2B+ store name per (start, end) pair, signed by the call. Beside it: what bubbled up (pack lists, lane-book and focus-book lanes) and what the judgment converted, the largest store movers and whether we saw, called or missed them (with their pre-move profile), which pack reads separated later winners from losers among covered names and calls, calibration of levels and the model decile, and the open episodes still waiting to pay. Readings only: verdict labels use the thresholds below, nothing ranks or gates a list.",
+  "since": "2026-09-01",
+  "eras": [
+    {
+      "name": "cursor",
+      "until": "2026-10-21",
+      "label": "Cursor agent (priors, 1 Sep - 21 Oct)"
+    },
+    {
+      "name": "claude",
+      "from": "2026-10-22",
+      "label": "Claude Code agent (judgments, 22 Oct on)"
+    }
+  ],
+  "coverage": {
+    "_note": "The journal writes a call only when a course changes, so a name the judgment stops carrying would keep its last call open, and a name re-published with the same course writes nothing. Coverage = the courses of each recorded session day (the session's judgment file, else its priors file). An episode ends on the first coverage day after its last call where the name has no course for `absent_days` coverage days in a row (or on the newest one): end_kind 'dropped'. A later coverage day with the name back starts a new episode with the same course (a re-add call, from_readd). enabled false = episodes end only on the next call (the first version).",
+    "enabled": true,
+    "absent_days": 2,
+    "max_readds": 20
+  },
+  "bench_floor_mcap": 2000000000,
+  "horizons": [
+    7,
+    14,
+    28,
+    56
+  ],
+  "horizon_tolerance_days": 4,
+  "families": {
+    "_note": "journal cls -> audit family; an episode breaks when the family changes. dir +1 reads levels long side (entry at or under the band top, kill under, target over); -1 short side (entry at or over the band low, stop over, cover under). sign is the call's direction for signed excess (watch 0: the counterfactual ticket is read raw).",
+    "map": {
+      "buy": "long",
+      "hold": "long",
+      "watch": "watch",
+      "pass": "avoid",
+      "trim": "reduce",
+      "exit": "reduce",
+      "short": "short",
+      "short_watch": "short_watch",
+      "other": "other"
+    },
+    "dir": {
+      "long": 1,
+      "watch": 1,
+      "avoid": 1,
+      "reduce": 1,
+      "other": 1,
+      "short": -1,
+      "short_watch": -1
+    },
+    "sign": {
+      "long": 1,
+      "watch": 0,
+      "avoid": -1,
+      "reduce": -1,
+      "other": 0,
+      "short": -1,
+      "short_watch": 0
+    },
+    "entry_families": [
+      "long",
+      "watch",
+      "short",
+      "short_watch"
+    ]
+  },
+  "levels": {
+    "_note": "Level per episode in order: the capital-plan limit (plan_px), the levels written in the Reason (Band a-b, Kill x, T1 / target x, stop / cover x), then the pack snapshot's bounce band / kill / first target. A level is kept only inside these ratios to the entry price (text numbers that are percents or costs drop out). A snapshot band above the mark is a reclaim band, not an entry: the entry is then at the mark.",
+    "entry_hi_ratio": [
+      0.6,
+      1.02
+    ],
+    "kill_ratio": [
+      0.5,
+      0.995
+    ],
+    "target_ratio": [
+      1.005,
+      3.0
+    ],
+    "short_stop_ratio": [
+      1.005,
+      1.8
+    ],
+    "short_cover_ratio": [
+      0.3,
+      0.995
+    ],
+    "patterns": {
+      "band": "(?i)\\bband\\s+(?:of\\s+)?\\$?(\\d+(?:\\.\\d+)?)\\s*(?:-|–|to)\\s*\\$?(\\d+(?:\\.\\d+)?)(?!\\s*%)",
+      "kill": "(?i)\\bkill\\b[^0-9.;%]{0,40}?\\$?(\\d+(?:\\.\\d+)?)(?![\\d%])",
+      "target": "(?i)\\b(?:T1|first target|target)\\b[^0-9.;%-]{0,12}?\\$?(\\d+(?:\\.\\d+)?)(?![\\d%])",
+      "stop": "(?i)\\b(?:stop|cover:)\\b[^0-9.;%]{0,25}?\\$?(\\d+(?:\\.\\d+)?)(?![\\d%])",
+      "cover": "(?i)\\bcover\\b[^0-9.;%:]{0,25}?\\$?(\\d+(?:\\.\\d+)?)(?![\\d%])"
+    }
+  },
+  "verdict": {
+    "_note": "Labels for the page, not cutoffs: win_pp / loss_pp on the excess from the fill (or call) to the episode end; ran_away_pct = how far over the entry the close went with no fill; an open episode younger than min_days with no target or kill is PENDING; whipsaw = a kill close, then the close whipsaw_days later (or the newest close) at least whipsaw_pct back over the kill, whatever the episode did next. NO_PRICE = no close on or within the tolerance after the call (pre-listing); NO_PATH = a closed episode with no close inside it. ran_away_pct is measured from the call price.",
+    "win_pp": 5.0,
+    "loss_pp": -5.0,
+    "ran_away_pct": 5.0,
+    "min_days": 7,
+    "whipsaw_pct": 3.0,
+    "whipsaw_days": 28,
+    "outcome": {
+      "TARGET": "HELD",
+      "WORKED": "HELD",
+      "AVOIDED_LOSS": "HELD",
+      "KILLED": "FAILED",
+      "FAILED": "FAILED",
+      "MISSED_GAIN": "FAILED",
+      "RAN_AWAY": "MISSED",
+      "PENDING": "OPEN",
+      "WAITING": "OPEN",
+      "FLAT": "FLAT",
+      "NO_FILL": "FLAT",
+      "SUPERSEDED": "SUPERSEDED",
+      "NO_PRICE": "UNPRICED",
+      "NO_PATH": "UNPRICED"
+    }
+  },
+  "discovery": {
+    "_note": "What bubbled up: the journal snapshot's pack lists per day, plus pack tables read per scan day (newest pack of the day). An entry = the first day of a run on a tag (absent on the source's previous day). conv = the first call on the name within conv_days after the entry (or in force then), by family.",
+    "conv_days": 7,
+    "journal_lists": true,
+    "pack_sources": [
+      {
+        "name": "lane_book",
+        "path": "lane_book/lane_book.duckdb",
+        "sql": "SELECT symbol, lanes AS tags FROM names WHERE COALESCE(lanes, '') <> ''",
+        "split": ","
+      },
+      {
+        "name": "lane_avoid",
+        "path": "lane_book/lane_book.duckdb",
+        "sql": "SELECT symbol, avoid AS tags FROM names WHERE COALESCE(avoid, '') <> ''",
+        "split": ","
+      },
+      {
+        "name": "focus_lane",
+        "path": "focus_book/focus_book.duckdb",
+        "sql": "SELECT symbol, lanes AS tags FROM wide WHERE COALESCE(lanes, '') <> ''",
+        "split": " ",
+        "strip": "[]"
+      }
+    ],
+    "min_entries": 5
+  },
+  "missed": {
+    "_note": "The store's largest movers on the floor: per name its best (up) / worst (down) forward window starting on or after `since` (label windows) or its move over a period to the newest close; top N each way, then what we saw / called before and during the move, and the pre-move profile (features ranked within the start day on the floor, 0-100).",
+    "floor_mcap": 500000000,
+    "top": 60,
+    "lookback_days": 14,
+    "windows": [
+      {
+        "name": "28d",
+        "kind": "label",
+        "label": "fwd_28d",
+        "days": 28
+      },
+      {
+        "name": "14d",
+        "kind": "label",
+        "label": "fwd_14d",
+        "days": 14
+      },
+      {
+        "name": "since_migration",
+        "kind": "period",
+        "start": "2026-10-22"
+      }
+    ],
+    "features": [
+      "r_1m",
+      "r_3m",
+      "r_12m",
+      "vs50",
+      "vs200",
+      "hi_prox",
+      "rsi",
+      "relvol",
+      "vol_trend",
+      "rvol_20",
+      "atrp",
+      "beta",
+      "size",
+      "pt_up",
+      "pt_rev_1m",
+      "eps_rev_1m",
+      "eps_rev_3m",
+      "rev_rev_3m",
+      "rev_yoy",
+      "eps_yoy",
+      "rev_nfy_g",
+      "ey_fwd",
+      "sales_yield",
+      "fcf_yield",
+      "opm",
+      "gm",
+      "fcf_margin",
+      "sloan",
+      "float_pct",
+      "rec_analyst",
+      "last_surprise",
+      "dte",
+      "since_print",
+      "p_bo",
+      "p_cont"
+    ],
+    "size_edges_b": [
+      2,
+      10,
+      50
+    ],
+    "size_labels": [
+      "$0.5-2B",
+      "$2-10B",
+      "$10-50B",
+      "$50B+"
+    ],
+    "new_listing_days": 120,
+    "wave_quantile": 0.8,
+    "outside_flow": {
+      "path": "logs/tradingview_analysis/outside_flow/outside_flow.duckdb",
+      "fields": [
+        "svr_20",
+        "svr_z",
+        "ins_net_bp_30",
+        "sc13d_new_90",
+        "f8k_30",
+        "takedown_90"
+      ]
+    }
+  },
+  "lift": {
+    "_note": "Covered names (journal snaps, one per name per day): each pack read cut into quintiles within the day, excess at 7 / 28 days from the store labels. t on day spreads (Q5 - Q1) with n_indep = span / horizon. Calls: long and watch episodes cut into terciles of the read at the start.",
+    "fields": [
+      "dec_28d",
+      "pred_28d",
+      "dec_7d",
+      "pred_7d",
+      "rr",
+      "left",
+      "bo",
+      "pt_up",
+      "peer_gap_pct",
+      "fv_upside_pct",
+      "eps_rev_3m",
+      "n_det",
+      "rsi",
+      "vs50",
+      "to_hi52_pct",
+      "m1",
+      "beta",
+      "rvol_20",
+      "setup_mean",
+      "mcap_b",
+      "earn_days"
+    ],
+    "quantiles": 5,
+    "horizons": [
+      7,
+      14,
+      28
+    ],
+    "call_terciles": 3
+  },
+  "calibration": {
+    "target_edges_pct": [
+      10,
+      20,
+      35
+    ],
+    "target_labels": [
+      "target <10%",
+      "target 10-20%",
+      "target 20-35%",
+      "target 35%+"
+    ],
+    "kill_edges_pct": [
+      5,
+      10,
+      15
+    ],
+    "kill_labels": [
+      "kill <5% under",
+      "kill 5-10%",
+      "kill 10-15%",
+      "kill 15%+"
+    ],
+    "entry_gap_edges_pct": [
+      2,
+      5,
+      10
+    ],
+    "entry_gap_labels": [
+      "entry <2% under the call",
+      "entry 2-5% under",
+      "entry 5-10% under",
+      "entry 10%+ under"
+    ]
+  },
+  "pending": {
+    "families": [
+      "long",
+      "watch",
+      "short",
+      "short_watch"
+    ]
+  },
+  "daily": {
+    "_note": "daily.log, the Daily's continuity read (about 1-3 KB): events on the last `sessions` store sessions (closes through a target or a kill after the fill, limit fills), open calls within `near_pct` of their kill or target (or filled and past verdict.loss_pp), entries that ran away unfilled, limits still waiting with their gap bucket's calib_entry record; `top` lines per block. Labels and numbers only; highlights.log and the page stay the deep read.",
+    "sessions": 2,
+    "top": 6,
+    "near_pct": 3,
+    "families": [
+      "long",
+      "watch",
+      "short",
+      "short_watch"
+    ]
+  },
+  "highlights": {
+    "top_rows": 8
+  }
+}

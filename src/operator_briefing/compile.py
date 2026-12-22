@@ -1038,10 +1038,12 @@ def render_markdown(pack: dict[str, Any]) -> str:
             if keep_falling:
                 lines.append(f"- {field} continue-down: {keep_falling}")
     mtp = pack.get("mtp") or {}
+    avoid_ids = [str((a or {}).get("symbol") if isinstance(a, dict) else a) for a in mtp.get("avoid") or []]
+    avoid_txt = ", ".join(avoid_ids[:15]) + (f" (+{len(avoid_ids) - 15} more: pack json mtp.avoid)" if len(avoid_ids) > 15 else "")
     lines += [
         "",
         "## MTP climate",
-        f"- n={mtp.get('n')} counts={mtp.get('counts')} avoid={mtp.get('avoid')}",
+        f"- n={mtp.get('n')} counts={mtp.get('counts')} avoid ({len(avoid_ids)}): {avoid_txt or '-'}",
         f"- {mtp.get('note')}",
         "",
         "## Book continuity",

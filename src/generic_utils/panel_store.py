@@ -12,6 +12,14 @@ Tables (knobs in config/generic_utils/panel_store.json):
   and the closes around it, through earnings_week.print_reactions.
 - ``labels``: ``fwd_<h>`` from each as_of's close to the first later file at least ``days`` later (within the
   tolerance), and ``lab_<h>`` the file it used.
+- ``fy_roll``: per (as_of, symbol) the fiscal-year roll flag and the roll-clean estimate chains. TradingView's
+  ``*_forecast_next_fy`` moves to the following year when a company reports its fiscal year, which reads as a
+  revision of a year's growth. A file is flagged when it sits in a print-to-booking window: from the file where
+  ``earnings_release_date`` changed (the print) to the file where the annual revenue (``rev_fy``) changed, when that
+  booking comes within ``max_print_lag_files`` of the print, padded by ``pad_files`` each side (recipe ``fy_roll``).
+  ``eps_chain`` / ``rev_chain`` are running sums of log steps of ``eps_nfy`` / ``rev_nfy`` between consecutive
+  positive values, a step that crosses a flagged file counted as 0; a revision between two files is the exp of the
+  chain difference, identical to the plain ratio when no flagged file lies between them.
 - ``features``: the recipe's feature expressions per (as_of, symbol), point-in-time: that file, earlier files,
   the prediction run before the scan, and prints whose reaction file is on or before the as_of.
 
@@ -490,11 +498,67 @@ def feature_labels(recipe: Mapping[str, Any]) -> dict[str, str]:
     return out
 
 
+def build_fy_rolls(con: Any, recipe: Mapping[str, Any]) -> int:
+    """``fy_roll`` (module docstring): roll flags and roll-clean estimate chains. Returns the flagged row count.
+
+    Measured on the store of 18 Dec 2026: the next-FY EPS forecast rolls on the booking file (166 of 298 year-ends
+    with a step of 5%+) or one file before it (100). The window starts at the first file on or after the print date
+    (the ``earnings_release_date`` seen ``pad_files`` after the booking: the date can appear a file after the booking,
+    and the forecast can roll before the date appears, as after the Easter gap of April 2026), so it holds the roll
+    when TradingView updates the fields on different files. A booking whose print is more than ``max_print_lag_files``
+    before it (a restatement, a late 10-K), or whose print the store did not see (the first file on or after the
+    print date more than ``print_seen_days`` later: a print before the store began), flags only the booking file and
+    its pad."""
+    spec = dict(recipe.get("fy_roll") or {})
+    pad, max_lag = int(spec.get("pad_files", 1)), int(spec.get("max_print_lag_files", 10))
+    seen_days = int(spec.get("print_seen_days", 7))
+    cols = _table_columns(con, "panel")
+    rev_fy = "rev_fy" if "rev_fy" in cols else "CAST(NULL AS DOUBLE)"
+    con.execute(f"""
+        CREATE OR REPLACE TABLE fy_roll AS
+        WITH s AS (
+            SELECT symbol, as_of, eps_nfy, rev_nfy, {rev_fy} AS rev_fy, earn_last,
+                   row_number() OVER w AS rn, lag({rev_fy}) OVER w AS p_rev_fy,
+                   coalesce(lead(earn_last, {pad}) OVER w, earn_last) AS el_after
+            FROM panel WINDOW w AS (PARTITION BY symbol ORDER BY as_of)),
+        g AS (SELECT * FROM s),
+        bk AS (SELECT symbol, rn, CASE WHEN el_after > 0 THEN CAST(to_timestamp(el_after) AT TIME ZONE 'UTC' AS DATE) END AS d_print
+               FROM s WHERE rev_fy > 0 AND p_rev_fy > 0 AND abs(rev_fy / p_rev_fy - 1) > 1e-6),
+        pf AS (SELECT bk.symbol, bk.rn AS rn_b, min(s.rn) AS rn_p, min(s.as_of) - any_value(bk.d_print) AS seen_after FROM bk
+               LEFT JOIN s ON s.symbol = bk.symbol AND s.as_of >= bk.d_print AND s.rn <= bk.rn + {pad}
+               GROUP BY bk.symbol, bk.rn),
+        ev AS (SELECT symbol, CASE WHEN rn_p IS NOT NULL AND rn_b - rn_p <= {max_lag} AND seen_after <= {seen_days}
+                                   THEN least(rn_p, rn_b) ELSE rn_b END - {pad} AS lo,
+                      rn_b + {pad} AS hi
+               FROM pf),
+        fl AS (SELECT g.symbol, g.rn, count(ev.symbol) > 0 AS flag FROM g
+               LEFT JOIN ev ON g.symbol = ev.symbol AND g.rn BETWEEN ev.lo AND ev.hi GROUP BY g.symbol, g.rn),
+        c AS (SELECT g.symbol, g.as_of, g.rn, g.eps_nfy, g.rev_nfy, fl.flag,
+                     sum(fl.flag::INT) OVER (PARTITION BY g.symbol ORDER BY g.rn
+                                             ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS cf
+              FROM g JOIN fl USING (symbol, rn)),
+        e AS (SELECT symbol, rn, CASE WHEN cf > lag(cf) OVER w THEN 0 ELSE ln(eps_nfy / lag(eps_nfy) OVER w) END AS st
+              FROM c WHERE eps_nfy > 0 WINDOW w AS (PARTITION BY symbol ORDER BY rn)),
+        r AS (SELECT symbol, rn, CASE WHEN cf > lag(cf) OVER w THEN 0 ELSE ln(rev_nfy / lag(rev_nfy) OVER w) END AS st
+              FROM c WHERE rev_nfy > 0 WINDOW w AS (PARTITION BY symbol ORDER BY rn))
+        SELECT c.symbol, c.as_of, c.flag::INT AS fy_roll,
+               CASE WHEN c.eps_nfy > 0 THEN sum(coalesce(e.st, 0)) OVER (PARTITION BY c.symbol ORDER BY c.rn
+                   ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) END AS eps_chain,
+               CASE WHEN c.rev_nfy > 0 THEN sum(coalesce(r.st, 0)) OVER (PARTITION BY c.symbol ORDER BY c.rn
+                   ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) END AS rev_chain
+        FROM c LEFT JOIN e USING (symbol, rn) LEFT JOIN r USING (symbol, rn)""")
+    return int(con.execute("SELECT count(*) FROM fy_roll WHERE fy_roll = 1").fetchone()[0])
+
+
 def build_features(con: Any, recipe: Mapping[str, Any]) -> None:
+    """``features``: the recipe ``features`` (the study features every reader iterates) plus ``audit_features``
+    (comparison columns such as the revisions before the fiscal-year roll guard; stored, never listed by
+    ``feature_names``)."""
     feats = dict(recipe.get("features") or {})
     lag_tol = str(int(recipe.get("lag_tolerance_days", 10)))
     win = int(recipe.get("window_files", 20))
-    exprs = [f"({str(spec['sql']).replace('{lag_tol}', lag_tol)}) AS {qident(name)}" for name, spec in feats.items()]
+    every = {**feats, **dict(recipe.get("audit_features") or {})}
+    exprs = [f"({str(spec['sql']).replace('{lag_tol}', lag_tol)}) AS {qident(name)}" for name, spec in every.items()]
     rel = dict(recipe.get("relative") or {})
     by, min_n = str(rel.get("by") or "ind"), int(rel.get("min_n", 5))
     rel_exprs = []
@@ -506,12 +570,12 @@ def build_features(con: Any, recipe: Mapping[str, Any]) -> None:
     con.execute(f"""
         CREATE OR REPLACE TABLE features AS
         WITH b AS (
-            SELECT p.*, s.split_seq,
+            SELECT p.*, s.split_seq, fr.fy_roll, fr.eps_chain, fr.rev_chain,
                    CASE WHEN count(p.change) OVER w >= {max(2, win // 2)} THEN stddev_samp(p.change) OVER w END AS rvol_20,
                    CASE WHEN count(p.change) OVER w >= {max(2, win // 2)} THEN max(p.change) OVER w END AS max_20
-            FROM panel p JOIN series s USING (symbol, as_of)
+            FROM panel p JOIN series s USING (symbol, as_of) LEFT JOIN fy_roll fr USING (symbol, as_of)
             WINDOW w AS (PARTITION BY p.symbol ORDER BY p.as_of ROWS BETWEEN {win - 1} PRECEDING AND CURRENT ROW)),
-        l AS (SELECT symbol, as_of, split_seq, close, eps_nfy, rev_nfy, pt_1y, pt_avg FROM b),
+        l AS (SELECT symbol, as_of, split_seq, close, eps_nfy, rev_nfy, pt_1y, pt_avg, eps_chain, rev_chain FROM b),
         pr AS (SELECT symbol, react_file, react, react_close, split_seq FROM prints WHERE react_file IS NOT NULL AND react IS NOT NULL),
         x AS (
             SELECT b.as_of, b.symbol, b.ind, b.sector, b.exchange, b.mcap, b.close, b.split_seq, {', '.join(exprs)}
@@ -523,12 +587,26 @@ def build_features(con: Any, recipe: Mapping[str, Any]) -> None:
         SELECT x.*{(', ' + ', '.join(rel_exprs)) if rel_exprs else ''} FROM x""")
 
 
+DERIVED_RECIPE_KEYS: tuple[str, ...] = ("features", "audit_features", "relative", "fy_roll", "split_guard", "horizons",
+                                        "lag_tolerance_days", "window_files", "label_tolerance_days")
+
+
+def derived_recipe_key(recipe: Mapping[str, Any]) -> str:
+    """Hash of the recipe parts the derived tables are built from: a change rebuilds them on the next update, so an
+    edited feature expression never sits beside features built by the old one."""
+    import hashlib
+
+    part = {k: recipe.get(k) for k in DERIVED_RECIPE_KEYS}
+    return hashlib.sha256(json.dumps(part, sort_keys=True, default=str).encode("utf-8")).hexdigest()[:16]
+
+
 def rebuild_derived(con: Any, recipe: Mapping[str, Any]) -> dict[str, Any]:
     build_series(con, recipe)
     n_prints = build_prints(con, recipe)
     build_labels(con, recipe)
+    n_roll = build_fy_rolls(con, recipe)
     build_features(con, recipe)
-    return {"prints": n_prints}
+    return {"prints": n_prints, "fy_roll_files": n_roll}
 
 
 # --- driver ------------------------------------------------------------------------------------------------
@@ -590,8 +668,18 @@ def update_store(recipe: Mapping[str, Any] | None = None, *, store: str | Path |
         changed = [r for r in results if r["status"] == "ingested"] + [r for r in pred_results if r["status"] == "joined"]
         tables = {r[0] for r in con.execute("SELECT table_name FROM information_schema.tables").fetchall()}
         built: dict[str, Any] = {}
-        if derived and (changed or rebuild or refresh_derived or not {"series", "prints", "labels", "features"} <= tables):
+        key = derived_recipe_key(recipe)
+        con.execute("CREATE TABLE IF NOT EXISTS derived_meta (recipe_key VARCHAR, built_at TIMESTAMP)")
+        stored = con.execute("SELECT recipe_key FROM derived_meta ORDER BY built_at DESC LIMIT 1").fetchone()
+        recipe_changed = stored is not None and stored[0] != key
+        if derived and (changed or rebuild or refresh_derived or recipe_changed
+                        or not {"series", "prints", "labels", "features", "fy_roll"} <= tables):
             built = rebuild_derived(con, recipe)
+            if recipe_changed:
+                built["recipe_changed"] = True
+        if built or stored is None:
+            con.execute("DELETE FROM derived_meta")
+            con.execute("INSERT INTO derived_meta VALUES (?, ?)", [key, datetime.now(timezone.utc).replace(tzinfo=None)])
         summary = store_summary(con, recipe)
     finally:
         con.close()

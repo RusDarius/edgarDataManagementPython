@@ -61,7 +61,7 @@ Fill only what the page shows; a missing block drops out.
 | `blocks.outside_read`, `blocks.outside` | callout; `{rows: [[Item, Read, Data check, Source]]}` (OUTSIDE: timing / grade only) | Outside |
 | `extra_tabs`, `lanes`, `ids` | see Flex | |
 
-Ticket labels for `plan_rows`: `mark to T1`, `band to T1`, `mark to street`, `hold to T1`, `hold to street`, `swing +10% at the mark`, `swing +10% at support`, `short swing at the mark`, `short at the 4-week high`, `short to the 50-day (+10% stop)`. Held lines use the course's kill (`Kill` field or "Kill 123.45" in the Reason).
+Ticket labels for `plan_rows`: `mark to T1`, `band to T1`, `mark to street`, `hold to T1`, `hold to street`, `swing +10% at the mark`, `swing +10% at support`, `short swing at the mark`, `short at the 4-week high`, `short to the 50-day (+10% stop)`, `tail +20% at the mark` (recipe `tickets.tail_legs`: +20% before a -12% stop; the view's `tail_*` columns, group 'Right tail', price the upside tail the house targets miss). Held lines use the course's kill (`Kill` field or "Kill 123.45" in the Reason).
 
 ## Work order
 

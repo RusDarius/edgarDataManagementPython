@@ -81,7 +81,7 @@ class FlowPruneTests(unittest.TestCase):
         fin = rep["flows"]["finproj"]["per_day"][0]
         kinds = {k.split("_")[0] for k in fin["keep"]}
         self.assertEqual(kinds, {"fingrowth", "finvalue"})
-        self.assertEqual(sorted(fin["drop"]), ["fingrowth_20261102T155616Z", "fingrowth_20261102T174029Z"])
+        self.assertEqual(sorted(fin["drop"]), ["fingrowth_20261102T174029Z"])  # 155616Z is the day's first run
         # dry run removed nothing
         self.assertEqual(len(list(self.roots["edge"].iterdir())), 7)
 
@@ -94,7 +94,7 @@ class FlowPruneTests(unittest.TestCase):
             self.assertEqual(rep["flows"][flow]["failed"], [], flow)
             self.assertEqual(rep["flows"][flow]["bytes_dropped"], dry["flows"][flow]["bytes_dropped"])
         self.assertEqual(len(list(self.roots["edge"].iterdir())), 4)  # 3 for 19 Nov + 18 Nov
-        self.assertEqual(len(list((self.roots["finproj"] / "02_11_2026").iterdir())), 3)
+        self.assertEqual(len(list((self.roots["finproj"] / "02_11_2026").iterdir())), 4)
         self.assertEqual(len((self.logs / LOG_NAME).read_text(encoding="utf-8").splitlines()), 3)
 
     def test_keep_backup_then_drop(self):
@@ -127,6 +127,14 @@ class FlowPruneTests(unittest.TestCase):
         self.assertIn("dropped runs are gone", bad)
         self.assertIn("kept files unchanged (size, mtime)", bad)
 
+    def test_days_limited_apply_with_a_newer_day_passes_the_reader_check(self):
+        # 18 Dec 2026: the month-by-month runner passes ``days``; the before-snapshot named the month's newest run
+        # "latest" while the check after removal saw a newer day's run, a false "readers resolve the same runs" failure
+        _mtp(self.roots["mtp"], "market_timing_policy_20261121_1500_utc_000000bb", "2026-11-21", "2026-11-21T15:00:00+00:00")
+        rep = self._run(True, days={date(2026, 11, 19)})
+        self.assertEqual(rep["flows"]["mtp"]["failed"], [])
+        self.assertTrue((self.roots["mtp"] / "market_timing_policy_20261121_1500_utc_000000bb").is_dir())
+
     def test_days_filter_limits_the_plan(self):
         from data_analysis_scripts import flow_runs_prune as fp
 
@@ -152,8 +160,9 @@ class OpenHoursOrderTests(unittest.TestCase):
         runs = self._runs()
         protected = {runs[-1].run_id: "latest"}
         chosen = choose_runs(runs, 3, protected)
-        self.assertEqual(chosen, {runs[-1].run_id: "latest", runs[3].run_id: "open_hours", runs[2].run_id: "open_hours"})
-        old = choose_runs(runs, 3, protected, prefer_open=False)
+        self.assertEqual(chosen, {runs[-1].run_id: "latest", runs[3].run_id: "open_hours", runs[2].run_id: "open_hours",
+                                  runs[0].run_id: "first_of_day"})
+        old = choose_runs(runs, 3, protected, prefer_open=False, keep_ends=False)
         self.assertEqual(set(old), {runs[-1].run_id, runs[4].run_id, runs[3].run_id})
 
     def test_newest_of_kind_prefers_open_run(self):
@@ -161,7 +170,8 @@ class OpenHoursOrderTests(unittest.TestCase):
 
         runs = self._runs()
         chosen = choose_runs(runs, 3, {})
-        self.assertEqual(chosen, {runs[3].run_id: "open_mtp", runs[2].run_id: "open_hours", runs[1].run_id: "open_hours"})
+        self.assertEqual(chosen, {runs[3].run_id: "open_mtp", runs[2].run_id: "open_hours", runs[1].run_id: "open_hours",
+                                  runs[-1].run_id: "last_of_day", runs[0].run_id: "first_of_day"})
         self.assertEqual(choose_runs(runs, 3, {}, prefer_open=False)[runs[-1].run_id], "newest_mtp")
 
 
@@ -236,10 +246,10 @@ class PackFlowTests(unittest.TestCase):
                               pack_json=self.pack_json, today=date(2026, 11, 23), verbose=False, recent_seconds=0)
         s = rep["flows"]["packs"]
         self.assertEqual(s["failed"], [])
-        kept = {self.p[k].name for k in ("20261120_0010", "20261119_2136", "20261119_1525")}
+        kept = {self.p[k].name for k in ("20261120_0010", "20261119_2136", "20261119_1525", "20261119_0945")}
         self.assertEqual(set(s["per_day"][0]["keep"]), kept)
-        self.assertEqual(s["runs_dropped"], 4)
-        for k in ("20261119_0945", "20261119_1552", "20261119_1728", "20261119_2114"):
+        self.assertEqual(s["runs_dropped"], 3)
+        for k in ("20261119_1552", "20261119_1728", "20261119_2114"):
             self.assertFalse(self.p[k].exists(), k)
         for path in list(self.p[k] for k in ("20261120_1500",)) + [self.broken, self.root / "refresh_20261119_2136_utc"]:
             self.assertTrue(path.exists(), path)

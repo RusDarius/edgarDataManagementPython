@@ -19,7 +19,7 @@
   ],
   "own_prior_prints": 4,
   "starter_usd": 5000,
-  "weeks": ["W0", "W1"],
+  "weeks": ["W0", "W1", "W2"],
   "pointer_keys": ["runup", "r_1m", "r_3m", "rsi", "vs50", "hi_prox", "rvol_20", "prev_react", "last_surprise", "eps_rev_3m", "eps_rev_1m",
                    "rev_rev_3m", "eps_q_step", "pt_up", "pt_rev_1m", "ey_fwd", "p_dvc", "p_cons_w", "peer_rx", "turnover", "dollar_vol", "vol_trend"],
   "plays_fields": ["company", "ind", "week", "earn_date", "earn_dow", "slot", "react_on", "dte", "close", "day", "m1", "runup", "rsi", "vs50",

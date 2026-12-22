@@ -1,0 +1,1704 @@
+{
+ "name": "call-audit-{DAY}",
+ "page_key": "call_audit",
+ "requires": "{PACK}/call_audit/call_audit.duckdb",
+ "title": "Call audit {DAY}",
+ "subtitle": "Every recommendation the journal recorded, audited as an episode against what followed on the panel store (entry fill at the published level, target or kill first, whipsaw, ran away, excess over the median US $2B+ store name for the same dates, signed by the call), split Cursor agent / Claude Code agent; what bubbled up and what we did with it; the largest movers and whether we saw them; which reads separated winners from losers; calibration of levels and the model; and what is still open. Each column is one read; nothing is summed.",
+ "sources_extra": [
+  "audit {PACK}/call_audit (tv_scan_cli.py call-audit --pack {PACK}; generic_utils/call_audit.py; config/generic_utils/call_audit.json)",
+  "calls and covered names: logs/tradingview_analysis/journal/journal.duckdb; prices, labels and features: the panel store; lanes: each day's newest pack (lane_book, focus_book)"
+ ],
+ "tone_map": {
+  "HELD": "good",
+  "FAILED": "bad",
+  "MISSED": "warning",
+  "OPEN": "info",
+  "FLAT": "neutral",
+  "TARGET": "good",
+  "WORKED": "good",
+  "AVOIDED_LOSS": "good",
+  "KILLED": "bad",
+  "MISSED_GAIN": "bad",
+  "RAN_AWAY": "warning",
+  "PENDING": "info",
+  "WAITING": "info",
+  "HAD_LONG": "good",
+  "BOUGHT_LATE": "info",
+  "SHORTED": "good",
+  "STOOD_ASIDE": "warning",
+  "UNSEEN": "bad",
+  "HELD_LONG": "bad",
+  "BOUGHT_INTO": "bad",
+  "WATCHED": "neutral",
+  "LISTED_BEFORE": "warning",
+  "SEEN_LATE": "warning"
+ },
+ "tabs": [
+  {
+   "label": "Audit",
+   "blocks": [
+    {
+     "type": "callout",
+     "from": "update.banner"
+    },
+    {
+     "type": "stats",
+     "from": "pages.call_audit.blocks.stats"
+    },
+    {
+     "type": "callout",
+     "from": "pages.call_audit.blocks.read"
+    },
+    {
+     "type": "table",
+     "from": "pages.call_audit.blocks.improvements"
+    },
+    {
+     "type": "list",
+     "from": "pages.call_audit.blocks.lessons"
+    },
+    {
+     "type": "table",
+     "title": "Scorecard: episodes by era and family (held / failed / missed / open / flat counts, signed excess to the episode end, at fixed horizons and to today, and the level reads)",
+     "source": {
+      "duckdb": "{PACK}/call_audit/call_audit.duckdb",
+      "sql": "SELECT era, family, n, n_names, held, failed, missed, open_n, flat, held_share_closed, sfx_end_mean, sfx_end_med, sfx_end_hit, days_end_med, n_7, sfx_7_mean, sfx_7_hit, n_28, sfx_28_mean, sfx_28_hit, sfx_now_mean, n_limit, fill_share, ran_away_share, ran_away_med_pct, n_target, target_share, n_kill, kill_share, whipsaw_share, post_kill_ret_med, mfe_med, mae_med FROM scorecard",
+      "drop_missing_columns": true
+     },
+     "screens": [
+      {
+       "label": "Claude era",
+       "filters": {
+        "era": "=claude"
+       },
+       "group": "Era"
+      },
+      {
+       "label": "Cursor era",
+       "filters": {
+        "era": "=cursor"
+       },
+       "group": "Era"
+      },
+      {
+       "label": "Both eras",
+       "filters": {
+        "era": "=all"
+       },
+       "group": "Era"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Episodes",
+   "blocks": [
+    {
+     "type": "callout",
+     "from": "pages.call_audit.blocks.episodes_read"
+    },
+    {
+     "type": "table",
+     "title": "Every recommendation episode: the call, the level it was published at, what the path did (fill, target / kill first, whipsaw, ran away) and the excess it earned",
+     "source": {
+      "duckdb": "{PACK}/call_audit/call_audit.duckdb",
+      "sql": "SELECT symbol, era, family, course, grade, d_call, end_day, end_kind, verdict, outcome, px0, entry_hi, entry_src, entry_gap_pct, kill, kill_src, target, target_src, fill_day, days_to_fill, tgt_day, kill_day, whipsaw, post_kill_ret, ran_pct, mfe, mae, days_end, sfx_end, dfx_fill_end, sfx_7, sfx_28, sfx_now, lim_dfx_now, ind, mcap_b, last_course, reason FROM episodes WHERE verdict NOT IN ('SUPERSEDED') ORDER BY d_call DESC, symbol",
+      "drop_missing_columns": true
+     },
+     "tone_field": "outcome",
+     "screens": [
+      {
+       "label": "Held",
+       "filters": {
+        "outcome": "=HELD"
+       },
+       "group": "Outcome",
+       "sort": "-sfx_end"
+      },
+      {
+       "label": "Failed",
+       "filters": {
+        "outcome": "=FAILED"
+       },
+       "group": "Outcome",
+       "sort": "sfx_end"
+      },
+      {
+       "label": "Ran away (missed by waiting)",
+       "filters": {
+        "verdict": "=RAN_AWAY"
+       },
+       "group": "Outcome",
+       "sort": "-sfx_now"
+      },
+      {
+       "label": "Open",
+       "filters": {
+        "outcome": "=OPEN"
+       },
+       "group": "Outcome",
+       "sort": "-sfx_now"
+      },
+      {
+       "label": "Long",
+       "filters": {
+        "family": "=long"
+       },
+       "group": "Family"
+      },
+      {
+       "label": "Watch",
+       "filters": {
+        "family": "=watch"
+       },
+       "group": "Family"
+      },
+      {
+       "label": "Pass / trim / exit",
+       "filters": {
+        "family": "avoid|reduce"
+       },
+       "group": "Family"
+      },
+      {
+       "label": "Shorts",
+       "filters": {
+        "family": "short|short_watch"
+       },
+       "group": "Family"
+      },
+      {
+       "label": "Claude era",
+       "filters": {
+        "era": "=claude"
+       },
+       "group": "Era"
+      },
+      {
+       "label": "Cursor era",
+       "filters": {
+        "era": "=cursor"
+       },
+       "group": "Era"
+      },
+      {
+       "label": "Kill whipsawed",
+       "filters": {
+        "whipsaw": "=true"
+       },
+       "sort": "-post_kill_ret"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Still open",
+   "blocks": [
+    {
+     "type": "callout",
+     "from": "pages.call_audit.blocks.pending_read"
+    },
+    {
+     "type": "table",
+     "title": "Open episodes not yet resolved (no target, no kill): progress since the call, distances from today's close, today's reads, short volume and insiders",
+     "source": {
+      "duckdb": "{PACK}/call_audit/call_audit.duckdb",
+      "sql": "SELECT * EXCLUDE (last_reason), last_reason FROM pending",
+      "drop_missing_columns": true
+     },
+     "extra_columns": [
+      "Course",
+      "Reason"
+     ],
+     "extra_from": "courses",
+     "tone_field": "verdict",
+     "screens": [
+      {
+       "label": "Long",
+       "filters": {
+        "family": "=long"
+       },
+       "group": "Family",
+       "sort": "-sfx_now"
+      },
+      {
+       "label": "Watch",
+       "filters": {
+        "family": "=watch"
+       },
+       "group": "Family",
+       "sort": "-sfx_now"
+      },
+      {
+       "label": "Short side",
+       "filters": {
+        "family": "short|short_watch"
+       },
+       "group": "Family"
+      },
+      {
+       "label": "Working so far",
+       "filters": {
+        "verdict": "=WORKED"
+       },
+       "group": "State",
+       "sort": "-sfx_now"
+      },
+      {
+       "label": "Not paid yet",
+       "filters": {
+        "verdict": "PENDING|WAITING"
+       },
+       "group": "State",
+       "sort": "to_entry_pct"
+      },
+      {
+       "label": "Ran away",
+       "filters": {
+        "verdict": "=RAN_AWAY"
+       },
+       "group": "State",
+       "sort": "-sfx_now"
+      },
+      {
+       "label": "Failing",
+       "filters": {
+        "verdict": "=FAILED"
+       },
+       "group": "State",
+       "sort": "sfx_now"
+      },
+      {
+       "label": "Model 8+",
+       "filters": {
+        "dec_28d": ">=8"
+       }
+      },
+      {
+       "label": "Short volume high (z > 1)",
+       "filters": {
+        "of_svr_z": ">1"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Levels",
+   "blocks": [
+    {
+     "type": "callout",
+     "from": "pages.call_audit.blocks.levels_read"
+    },
+    {
+     "type": "table",
+     "title": "Waiting for the limit vs taking the mark: the limit ticket (filled: from the fill; unfilled: cash) against buying at the call, both to today, by how far under the call the limit sat",
+     "source": {
+      "duckdb": "{PACK}/call_audit/call_audit.duckdb",
+      "sql": "SELECT * FROM calib_entry",
+      "drop_missing_columns": true
+     }
+    },
+    {
+     "type": "table",
+     "title": "Kills by distance under the fill: how often a close went through, whipsaw (back over the kill after the recipe's days), the path after the kill",
+     "source": {
+      "duckdb": "{PACK}/call_audit/call_audit.duckdb",
+      "sql": "SELECT * FROM calib_kill",
+      "drop_missing_columns": true
+     }
+    },
+    {
+     "type": "table",
+     "title": "Targets by distance over the fill: how often a close reached them, first before the kill, and in how many days",
+     "source": {
+      "duckdb": "{PACK}/call_audit/call_audit.duckdb",
+      "sql": "SELECT * FROM calib_target",
+      "drop_missing_columns": true
+     }
+    }
+   ]
+  },
+  {
+   "label": "Discovery",
+   "blocks": [
+    {
+     "type": "callout",
+     "from": "pages.call_audit.blocks.discovery_read"
+    },
+    {
+     "type": "table",
+     "title": "What bubbled up: each list / lane tag's entries (first day of a run) with the excess that followed, its day-clustered t, and what the judgment did with the names (conversion and the converted-minus-unconverted edge)",
+     "source": {
+      "duckdb": "{PACK}/call_audit/call_audit.duckdb",
+      "sql": "SELECT source, tag, n_entries, n_names, n_days, first_day, last_day, n_7, fx_7_mean, fx_7_hit, t_7, n_14, fx_14_mean, t_14, n_28, fx_28_mean, fx_28_hit, t_28, n_now, fx_now_mean, days_now_med, conv_long_share, conv_watch_share, conv_aside_share, conv_edge_7, conv_edge_28, conv_edge_now FROM discovery ORDER BY source, n_entries DESC",
+      "drop_missing_columns": true
+     },
+     "screens": [
+      {
+       "label": "Pack lists",
+       "filters": {
+        "source": "=pack_list"
+       },
+       "group": "Source",
+       "sort": "-fx_7_mean"
+      },
+      {
+       "label": "Lane book",
+       "filters": {
+        "source": "=lane_book"
+       },
+       "group": "Source",
+       "sort": "-fx_7_mean"
+      },
+      {
+       "label": "Lane book avoid",
+       "filters": {
+        "source": "=lane_avoid"
+       },
+       "group": "Source",
+       "sort": "fx_7_mean"
+      },
+      {
+       "label": "Focus lanes",
+       "filters": {
+        "source": "=focus_lane"
+       },
+       "group": "Source",
+       "sort": "-fx_7_mean"
+      },
+      {
+       "label": "10+ entries",
+       "filters": {
+        "n_entries": ">=10"
+       }
+      }
+     ]
+    },
+    {
+     "type": "table",
+     "title": "The same split by what we did with the name (conv: long, watch, avoid / reduce / short, none)",
+     "source": {
+      "duckdb": "{PACK}/call_audit/call_audit.duckdb",
+      "sql": "SELECT source, tag, conv, n_entries, n_names, n_days, n_7, fx_7_mean, fx_7_hit, n_28, fx_28_mean, n_now, fx_now_mean, days_now_med FROM discovery_conv ORDER BY source, tag, conv",
+      "drop_missing_columns": true
+     },
+     "screens": [
+      {
+       "label": "Converted to long",
+       "filters": {
+        "conv": "=long"
+       },
+       "group": "Conv"
+      },
+      {
+       "label": "Not acted on",
+       "filters": {
+        "conv": "=none"
+       },
+       "group": "Conv"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Missed movers",
+   "blocks": [
+    {
+     "type": "callout",
+     "from": "pages.call_audit.blocks.missed_read"
+    },
+    {
+     "type": "table",
+     "title": "The store's largest movers each way ($500M+ at the start): status (held, bought late, watched, stood aside, listed only, never seen), the lists they were on, the call in force, and the pre-move profile (pr_ = percentile in the start day, 50 = median)",
+     "source": {
+      "duckdb": "{PACK}/call_audit/call_audit.duckdb",
+      "sql": "SELECT * FROM missed ORDER BY win, side, rk",
+      "drop_missing_columns": true
+     },
+     "tone_field": "status",
+     "screens": [
+      {
+       "label": "28-day window",
+       "filters": {
+        "win": "=28d"
+       },
+       "group": "Window"
+      },
+      {
+       "label": "14-day window",
+       "filters": {
+        "win": "=14d"
+       },
+       "group": "Window"
+      },
+      {
+       "label": "Since the migration",
+       "filters": {
+        "win": "=since_migration"
+       },
+       "group": "Window"
+      },
+      {
+       "label": "Up",
+       "filters": {
+        "side": "=up"
+       },
+       "group": "Side"
+      },
+      {
+       "label": "Down",
+       "filters": {
+        "side": "=down"
+       },
+       "group": "Side"
+      },
+      {
+       "label": "Never seen",
+       "filters": {
+        "status": "=UNSEEN"
+       },
+       "group": "Status"
+      },
+      {
+       "label": "Listed before, no call",
+       "filters": {
+        "status": "=LISTED_BEFORE"
+       },
+       "group": "Status"
+      },
+      {
+       "label": "Stood aside",
+       "filters": {
+        "status": "=STOOD_ASIDE"
+       },
+       "group": "Status"
+      },
+      {
+       "label": "Seen only after it ran",
+       "filters": {
+        "status": "=SEEN_LATE"
+       },
+       "group": "Status"
+      }
+     ]
+    },
+    {
+     "type": "table",
+     "title": "Movers by status: how many, their median move, the share with a print in the window, in an industry wave, newly listed; size tiers",
+     "source": {
+      "duckdb": "{PACK}/call_audit/call_audit.duckdb",
+      "sql": "SELECT * FROM missed_cats",
+      "drop_missing_columns": true
+     },
+     "tone_field": "status"
+    },
+    {
+     "type": "table",
+     "title": "Industries with two or more movers",
+     "source": {
+      "duckdb": "{PACK}/call_audit/call_audit.duckdb",
+      "sql": "SELECT * FROM missed_inds",
+      "drop_missing_columns": true
+     }
+    }
+   ]
+  },
+  {
+   "label": "Missed profile",
+   "blocks": [
+    {
+     "type": "callout",
+     "from": "pages.call_audit.blocks.profile_read"
+    },
+    {
+     "type": "table",
+     "title": "Before the move: each feature's median percentile in the start day (50 = the floor's median) for all movers and by status, and the share in the top / bottom fifth",
+     "source": {
+      "duckdb": "{PACK}/call_audit/call_audit.duckdb",
+      "sql": "SELECT * FROM missed_profile ORDER BY win, side, abs(med_all - 50) DESC",
+      "drop_missing_columns": true
+     },
+     "screens": [
+      {
+       "label": "28d up",
+       "filters": {
+        "win": "=28d",
+        "side": "=up"
+       },
+       "group": "Cut"
+      },
+      {
+       "label": "28d down",
+       "filters": {
+        "win": "=28d",
+        "side": "=down"
+       },
+       "group": "Cut"
+      },
+      {
+       "label": "14d up",
+       "filters": {
+        "win": "=14d",
+        "side": "=up"
+       },
+       "group": "Cut"
+      },
+      {
+       "label": "14d down",
+       "filters": {
+        "win": "=14d",
+        "side": "=down"
+       },
+       "group": "Cut"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Reads",
+   "blocks": [
+    {
+     "type": "callout",
+     "from": "pages.call_audit.blocks.reads_read"
+    },
+    {
+     "type": "table",
+     "title": "Covered names: each pack read's top-minus-bottom quintile excess (day spreads; t on n_indep = span / horizon)",
+     "source": {
+      "duckdb": "{PACK}/call_audit/call_audit.duckdb",
+      "sql": "SELECT * FROM lift ORDER BY era, h, abs(t) DESC NULLS LAST",
+      "drop_missing_columns": true
+     },
+     "screens": [
+      {
+       "label": "Both eras",
+       "filters": {
+        "era": "=all"
+       },
+       "group": "Era"
+      },
+      {
+       "label": "Claude era",
+       "filters": {
+        "era": "=claude"
+       },
+       "group": "Era"
+      },
+      {
+       "label": "7 days",
+       "filters": {
+        "h": "=7"
+       },
+       "group": "Horizon"
+      },
+      {
+       "label": "28 days",
+       "filters": {
+        "h": "=28"
+       },
+       "group": "Horizon"
+      }
+     ]
+    },
+    {
+     "type": "table",
+     "title": "Our own long and watch episodes in terciles of the read at the call: signed excess and outcome shares",
+     "source": {
+      "duckdb": "{PACK}/call_audit/call_audit.duckdb",
+      "sql": "SELECT * FROM call_lift ORDER BY field, t",
+      "drop_missing_columns": true
+     }
+    },
+    {
+     "type": "table",
+     "title": "Model decile (alpha 28d) on covered names against the excess that followed",
+     "source": {
+      "duckdb": "{PACK}/call_audit/call_audit.duckdb",
+      "sql": "SELECT * FROM calib_decile ORDER BY era, decile",
+      "drop_missing_columns": true
+     }
+    },
+    {
+     "type": "table",
+     "title": "Covered names by quintile of each read (the cells behind the spreads)",
+     "source": {
+      "duckdb": "{PACK}/call_audit/call_audit.duckdb",
+      "sql": "SELECT * FROM lift_q ORDER BY field, q",
+      "drop_missing_columns": true
+     }
+    }
+   ]
+  },
+  {
+   "label": "By course",
+   "blocks": [
+    {
+     "type": "table",
+     "title": "Episodes by era, family and course word",
+     "source": {
+      "duckdb": "{PACK}/call_audit/call_audit.duckdb",
+      "sql": "SELECT era, family, course_key, n, n_names, held, failed, missed, open_n, flat, held_share_closed, sfx_end_mean, sfx_end_hit, sfx_7_mean, sfx_28_mean, sfx_now_mean, fill_share, ran_away_share, kill_share, whipsaw_share FROM by_course",
+      "drop_missing_columns": true
+     }
+    },
+    {
+     "type": "table",
+     "title": "By grade",
+     "source": {
+      "duckdb": "{PACK}/call_audit/call_audit.duckdb",
+      "sql": "SELECT era, family, grade, n, held, failed, missed, open_n, flat, held_share_closed, sfx_end_mean, sfx_end_hit, sfx_7_mean, sfx_28_mean, sfx_now_mean FROM by_grade",
+      "drop_missing_columns": true
+     }
+    },
+    {
+     "type": "table",
+     "title": "Verdict counts",
+     "source": {
+      "duckdb": "{PACK}/call_audit/call_audit.duckdb",
+      "sql": "SELECT * FROM verdicts",
+      "drop_missing_columns": true
+     },
+     "tone_field": "outcome"
+    }
+   ]
+  },
+  {
+   "label": "Levers",
+   "blocks": [
+    {
+     "type": "callout",
+     "from": "pages.call_audit.blocks.levers_read"
+    },
+    {
+     "type": "table",
+     "title": "The measured levers in one table (numbers only; the reading is on the Audit tab)",
+     "source": {
+      "duckdb": "{PACK}/call_audit/call_audit.duckdb",
+      "sql": "SELECT * FROM adjust",
+      "drop_missing_columns": true
+     },
+     "screens": [
+      {
+       "label": "Outcome",
+       "filters": {
+        "area": "=outcome"
+       },
+       "group": "Area"
+      },
+      {
+       "label": "Levels",
+       "filters": {
+        "area": "=levels"
+       },
+       "group": "Area"
+      },
+      {
+       "label": "Discovery",
+       "filters": {
+        "area": "=discovery"
+       },
+       "group": "Area"
+      },
+      {
+       "label": "Reads",
+       "filters": {
+        "area": "=reads"
+       },
+       "group": "Area"
+      },
+      {
+       "label": "Missed",
+       "filters": {
+        "area": "=missed"
+       },
+       "group": "Area"
+      },
+      {
+       "label": "Model",
+       "filters": {
+        "area": "=model"
+       },
+       "group": "Area"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "guide": {
+  "intro": "The call audit is built by tv_scan_cli.py call-audit (generic_utils/call_audit.py, recipe config/generic_utils/call_audit.json) from the decision journal, the panel store and each day's pack. Read it in this order: Audit (what held, what did not, what to change), Levels (wait for the limit or take the mark, kill and target distances), Discovery (which lists and lanes paid and whether our conversions beat them), Missed movers and Missed profile (what we did not see or did not act on, and what it looked like before), Reads (which pack reads separated winners from losers), Still open (what may still pay), then Episodes for any single call.",
+  "sections": [
+   {
+    "title": "Episodes",
+    "text": "An episode is a run of journal calls on one name in the same family (long = NEW / ADD / HOLD; watch = WATCH / WAIT; avoid = PASS / STAND_ASIDE; reduce = TRIM / EXIT; short; short_watch). The level is the one first published: the capital-plan limit, else the band / kill / target written in the call, else the pack snapshot. Closes only: a limit counts as filled when a close is at or through it."
+   },
+   {
+    "title": "Excess and sign",
+    "text": "Excess = the name's move minus the median US store name ($2B+ at the start) for the same two dates. Signed by the call: positive when the call was right (a long that beat the median, a pass on a name that lagged). Watch episodes are read as if the ticket had been taken."
+   },
+   {
+    "title": "Verdicts",
+    "items": [
+     "TARGET / KILLED: the first close through the target or the kill after the fill.",
+     "WORKED / FAILED: signed excess from the fill to the episode end past +5 / -5 pp.",
+     "RAN_AWAY: no fill and the close went 5%+ over the call price.",
+     "AVOIDED_LOSS / MISSED_GAIN: a pass, trim or exit and the name then lagged / beat the median by 5 pp.",
+     "PENDING / WAITING: open and unresolved. FLAT / NO_FILL: closed inside the band."
+    ]
+   },
+   {
+    "title": "Limits",
+    "text": "Era 1 (Cursor agent, priors) carries few published levels; most level reads are the Claude era. The store holds closes only, 28-day labels end about a month before the newest file and 56-day labels two months before: the period to today is the longest view of the recent calls. One market regime (an AI unwind in November) dominates: read n, n_days and t before a mean."
+   }
+  ]
+ },
+ "ledger": {
+  "auto": true,
+  "entries": [
+   {
+    "group": "Call audit: episodes",
+    "rows": [
+     [
+      "era",
+      "Who made the call: cursor = the Cursor agent (priors, 1 Sep - 21 Oct 2026), claude = the Claude Code agent (judgments, 22 Oct on); all = both (recipe eras)."
+     ],
+     [
+      "family",
+      "The call's family (recipe families): long = NEW / ADD / BUY / HOLD; watch = WATCH / WAIT / QUEUE; avoid = PASS / AVOID / STAND_ASIDE; reduce = TRIM / DERISK / EXIT; short; short_watch; other. An episode breaks when the family changes."
+     ],
+     [
+      "course_key",
+      "The course's first word(s), brackets dropped (NEW (queue 1) -> NEW)."
+     ],
+     [
+      "d_call",
+      "Day of the episode's first call."
+     ],
+     [
+      "end_day",
+      "Day the episode ended: the next call in another family, or the coverage day the judgment stopped carrying the name (end_kind); empty = still open."
+     ],
+     [
+      "end_kind",
+      "How the episode ended: next_call = a call in another family on the name; dropped = the name had no course in the session judgments (or priors) for two coverage days in a row after the last call (recipe coverage.absent_days), or on the newest one; empty = still open (still in the newest judgment's courses)."
+     ],
+     [
+      "from_readd",
+      "true = the episode began when the name came back into the judgment's courses with an unchanged course after a drop (the journal writes no call for an unchanged course); px0 is then that day's close."
+     ],
+     [
+      "last_course",
+      "The newest course text inside the episode."
+     ],
+     [
+      "px0",
+      "Entry reference: the scan price at the first call (intraday when the scan ran in session), else the close that day, else the first close within the tolerance after it (a call before the listing)."
+     ],
+     [
+      "entry_hi",
+      "Published entry: a long buys at or under it (the capital-plan limit, else the top of the band written in the call, else the pack snapshot's bounce band top when it sits at or under the mark). Empty = at the mark."
+     ],
+     [
+      "entry_src",
+      "Where the entry came from: plan (capital-plan limit), text (the band written in the course / Reason), snap (pack snapshot band), mark (no level: the call price)."
+     ],
+     [
+      "entry_gap_pct",
+      "How far the published entry sat from the call price, % (positive = a limit under the mark for a long, over it for a short)."
+     ],
+     [
+      "kill_src",
+      "Where the kill came from: text (written in the course / Reason; for shorts the stop / cover-above level) or snap (pack snapshot bounce kill)."
+     ],
+     [
+      "target_src",
+      "Where the target came from: text (T1 / target / cover written in the call) or snap (the pack snapshot's first target or street price)."
+     ],
+     [
+      "fill_day",
+      "First close at or through the entry (the call day when the mark was already in the band or there was no entry level); empty = never filled."
+     ],
+     [
+      "days_to_fill",
+      "Calendar days from the call to the fill."
+     ],
+     [
+      "tgt_day",
+      "First close at or over the target after the fill (shorts: at or under the cover)."
+     ],
+     [
+      "kill_day",
+      "First close through the kill after the fill (longs: under it; shorts: over the stop)."
+     ],
+     [
+      "whipsaw",
+      "true = the kill closed through, then the close the recipe's whipsaw_days later (or the newest close) was whipsaw_pct or more back over the kill: the kill shook the line out of a recovery."
+     ],
+     [
+      "post_kill_ret",
+      "From the kill level to the close whipsaw_days after the kill (or the newest), %, in the call's direction: positive = the name came back after the kill."
+     ],
+     [
+      "post_kill_ret_med",
+      "Median post_kill_ret of the killed episodes in the row."
+     ],
+     [
+      "post_kill_best_med",
+      "Median of the best close within whipsaw_days after the kill, vs the kill level, %, in the call's direction."
+     ],
+     [
+      "ran_pct",
+      "With no fill: how far the best close went over the call price before a fill (shorts: under it), %. RAN_AWAY when it reached the recipe's ran_away_pct."
+     ],
+     [
+      "mfe",
+      "Most favourable close after the fill, % from the fill price, in the call's direction (for pass / trim / exit: from the call price, raw)."
+     ],
+     [
+      "mae",
+      "Most adverse close after the fill, % from the fill price, in the call's direction (pass / trim / exit: raw from the call price)."
+     ],
+     [
+      "days_end",
+      "Calendar days from the call to the last close inside the episode."
+     ],
+     [
+      "sfx_end",
+      "Signed excess to the episode end, pp: the name's move from px0 minus the median US $2B+ store name's move between the same two store days, times the call's sign (long +, pass / trim / exit / short -, watch read as the ticket in its direction). Positive = the call was right."
+     ],
+     [
+      "dfx_fill_end",
+      "Entry families only: excess from the fill to the episode end, pp, in the call's direction (the ticket the call asked for)."
+     ],
+     [
+      "sfx_7",
+      "Signed excess 7 calendar days after the call (first close at or after +7 within the tolerance), whatever the episode did; empty when that day is after the newest close."
+     ],
+     [
+      "sfx_28",
+      "Signed excess 28 days after the call (as sfx_7)."
+     ],
+     [
+      "sfx_now",
+      "Signed excess from the call to the newest close (the longest view of recent calls; days_now days)."
+     ],
+     [
+      "lim_dfx_now",
+      "The limit ticket to today, pp in the call's direction: filled = from the fill price; never filled = 0 (cash)."
+     ],
+     [
+      "close_now",
+      "Newest close (same share basis as the call: a split after the call stops the series)."
+     ],
+     [
+      "fx",
+      "Mover's excess over the median store name for the same window, pp."
+     ],
+     [
+      "ret",
+      "Mover's raw move over the window, %."
+     ],
+     [
+      "bench",
+      "The median US store name's move over the same window, %."
+     ],
+     [
+      "outcome",
+      "Verdicts grouped: HELD (TARGET, WORKED, AVOIDED_LOSS), FAILED (KILLED, FAILED, MISSED_GAIN), MISSED (RAN_AWAY), OPEN (PENDING, WAITING), FLAT (FLAT, NO_FILL), UNPRICED (NO_PRICE, NO_PATH), SUPERSEDED."
+     ]
+    ]
+   },
+   {
+    "group": "Call audit: verdicts and outcomes",
+    "rows": [
+     [
+      "TARGET",
+      "Verdict: the target closed before any kill close, after the fill."
+     ],
+     [
+      "KILLED",
+      "Verdict: a close went through the kill after the fill, before any target close."
+     ],
+     [
+      "WORKED",
+      "Verdict (entry families): no target / kill, and the excess from the fill to the episode end in the call's direction reached +win_pp (5). Open episodes: so far."
+     ],
+     [
+      "FAILED",
+      "Verdict: no target / kill and that excess fell to loss_pp (-5) or lower. As an outcome: TARGET is missing and KILLED / FAILED / MISSED_GAIN."
+     ],
+     [
+      "RAN_AWAY",
+      "Verdict: the entry never filled and the close went ran_away_pct (5%) or more past the call price: missed by waiting."
+     ],
+     [
+      "WAITING",
+      "Verdict: open, the entry not filled yet, the price has not run away."
+     ],
+     [
+      "PENDING",
+      "Verdict: open and unresolved (or younger than min_days)."
+     ],
+     [
+      "NO_FILL",
+      "Verdict: closed with the entry never filled and no run-away."
+     ],
+     [
+      "FLAT",
+      "Verdict: closed with the excess inside +/- 5 pp and no target or kill."
+     ],
+     [
+      "AVOIDED_LOSS",
+      "Verdict (pass / trim / exit): the name then lagged the median store name by 5 pp or more to the episode end: standing aside was right."
+     ],
+     [
+      "MISSED_GAIN",
+      "Verdict (pass / trim / exit): the name then beat the median by 5 pp or more: standing aside cost a gain."
+     ],
+     [
+      "SUPERSEDED",
+      "Verdict: the episode was replaced the same day (no time in force); left out of the counts."
+     ],
+     [
+      "NO_PRICE",
+      "Verdict: no close on or within the tolerance after the call (a call before the listing)."
+     ],
+     [
+      "NO_PATH",
+      "Verdict: a closed episode with no close inside it."
+     ],
+     [
+      "HELD",
+      "Outcome: TARGET, WORKED or AVOIDED_LOSS."
+     ],
+     [
+      "MISSED",
+      "Outcome: RAN_AWAY (the entry never filled and the name ran)."
+     ],
+     [
+      "OPEN",
+      "Outcome: PENDING or WAITING."
+     ],
+     [
+      "UNPRICED",
+      "Outcome: NO_PRICE or NO_PATH."
+     ]
+    ]
+   },
+   {
+    "group": "Call audit: scorecards and levels",
+    "rows": [
+     [
+      "n",
+      "Episodes in the row (SUPERSEDED left out)."
+     ],
+     [
+      "held",
+      "Episodes with outcome HELD."
+     ],
+     [
+      "failed",
+      "Episodes with outcome FAILED."
+     ],
+     [
+      "missed",
+      "Episodes with outcome MISSED (ran away)."
+     ],
+     [
+      "open_n",
+      "Episodes still open (PENDING / WAITING)."
+     ],
+     [
+      "held_share_closed",
+      "HELD / (HELD + FAILED + MISSED): the right share of the resolved episodes."
+     ],
+     [
+      "sfx_end_mean",
+      "Mean sfx_end, pp."
+     ],
+     [
+      "sfx_end_med",
+      "Median sfx_end, pp."
+     ],
+     [
+      "sfx_end_hit",
+      "Share of episodes with sfx_end > 0."
+     ],
+     [
+      "days_end_med",
+      "Median days in force (days_end)."
+     ],
+     [
+      "n_7",
+      "Episodes with a 7-day close (entries: with a 7-day label)."
+     ],
+     [
+      "n_14",
+      "Same at 14 days."
+     ],
+     [
+      "sfx_7_mean",
+      "Mean signed excess 7 days after the call, pp."
+     ],
+     [
+      "sfx_7_hit",
+      "Share with sfx_7 > 0."
+     ],
+     [
+      "sfx_14_mean",
+      "Mean signed excess 14 days after the call, pp."
+     ],
+     [
+      "sfx_28_mean",
+      "Mean signed excess 28 days after the call, pp."
+     ],
+     [
+      "sfx_28_hit",
+      "Share with sfx_28 > 0."
+     ],
+     [
+      "n_limit",
+      "Episodes whose entry was a limit away from the mark."
+     ],
+     [
+      "fill_share",
+      "Share of limit entries that filled on a close."
+     ],
+     [
+      "ran_away_share",
+      "Share of limit entries that never filled and ran (RAN_AWAY)."
+     ],
+     [
+      "ran_away_med_pct",
+      "Median ran_pct of the RAN_AWAY episodes, %."
+     ],
+     [
+      "n_target",
+      "Filled episodes with a target."
+     ],
+     [
+      "target_share",
+      "Share of filled episodes whose target closed (any time in the episode)."
+     ],
+     [
+      "target_first_share",
+      "Share whose target closed before any kill close."
+     ],
+     [
+      "n_kill",
+      "Filled episodes with a kill."
+     ],
+     [
+      "kill_share",
+      "Share of filled episodes whose kill closed through."
+     ],
+     [
+      "whipsaw_share",
+      "Share of the killed episodes that whipsawed (see whipsaw)."
+     ],
+     [
+      "mfe_med",
+      "Median mfe, %."
+     ],
+     [
+      "days_to_target_med",
+      "Median days from the call to the target close."
+     ],
+     [
+      "days_to_kill_med",
+      "Median days from the call to the kill close."
+     ],
+     [
+      "dist_med",
+      "Median distance of the target / kill from the fill, %."
+     ],
+     [
+      "failed_share",
+      "Share of the tercile's episodes with outcome FAILED."
+     ],
+     [
+      "held_share",
+      "Share with outcome HELD."
+     ],
+     [
+      "missed_share",
+      "Share with outcome MISSED."
+     ],
+     [
+      "dfx_fill_end_mean",
+      "Mean dfx_fill_end, pp."
+     ],
+     [
+      "mark_dfx_now_mean",
+      "Buying at the call price instead: mean excess to today in the call's direction, pp."
+     ],
+     [
+      "limit_dfx_now_mean",
+      "The limit ticket: mean lim_dfx_now (filled: from the fill; unfilled: 0), pp."
+     ],
+     [
+      "limit_minus_mark",
+      "limit_dfx_now_mean - mark_dfx_now_mean, pp: positive = waiting for the limit paid; negative = the mark was better."
+     ],
+     [
+      "unfilled_mark_dfx_now",
+      "Names whose limit never filled: what buying the mark would have made to today, pp (the gain the wait missed)."
+     ],
+     [
+      "filled_mark_dfx_now",
+      "Names whose limit filled: excess from the mark to today, pp (adverse selection: low = the fills came on names that kept falling)."
+     ],
+     [
+      "days_now_med",
+      "Median days from the call (or entry) to the newest close."
+     ]
+    ]
+   },
+   {
+    "group": "Call audit: discovery",
+    "rows": [
+     [
+      "n_entries",
+      "Entries: the first day of each run of a name on the tag (absent on the source's previous day)."
+     ],
+     [
+      "fx_7_mean",
+      "Mean excess 7 days after the entry (store label minus the floor median that day), pp."
+     ],
+     [
+      "fx_7_hit",
+      "Share of entries with that excess > 0."
+     ],
+     [
+      "fx_14_mean",
+      "Mean excess 14 days after the entry, pp."
+     ],
+     [
+      "fx_14_hit",
+      "Share > 0 at 14 days."
+     ],
+     [
+      "fx_28_hit",
+      "Share > 0 at 28 days."
+     ],
+     [
+      "t_7",
+      "t of the 7-day excess on day means (entries on one day share the week), n_indep = min(days, span / 7)."
+     ],
+     [
+      "t_14",
+      "Same at 14 days."
+     ],
+     [
+      "n_now",
+      "Entries with a close today on the same share basis."
+     ],
+     [
+      "conv",
+      "What the judgment did with the name: the first call within conv_days after the entry (or the call in force): long, watch, avoid, reduce, short, short_watch, other, none."
+     ],
+     [
+      "conv_long_share",
+      "Share of entries converted to a long call."
+     ],
+     [
+      "conv_watch_share",
+      "Share converted to a watch call."
+     ],
+     [
+      "conv_aside_share",
+      "Share met with a pass, trim, exit or short."
+     ],
+     [
+      "conv_edge_7",
+      "Mean 7-day excess of entries converted to long minus entries not acted on (none), pp: positive = our picks from the tag beat the tag."
+     ],
+     [
+      "conv_edge_28",
+      "Same at 28 days."
+     ],
+     [
+      "conv_edge_now",
+      "Same from the entry to today."
+     ]
+    ]
+   },
+   {
+    "group": "Call audit: movers",
+    "rows": [
+     [
+      "win",
+      "Mover window: 28d / 14d = each name's best (up) or worst (down) store label window starting on or after `since`; since_migration = the close at the first store day on or after 22 Oct to the newest close."
+     ],
+     [
+      "rk",
+      "Rank of the move in its window and side (1 = largest)."
+     ],
+     [
+      "start_day",
+      "Window start (store day)."
+     ],
+     [
+      "status",
+      "What we did before / during the move. Up: HAD_LONG (a long call in force at the start), BOUGHT_LATE (a long call during the window), STOOD_ASIDE (pass / trim / exit / short), WATCHED, LISTED_BEFORE (covered before the move, no call), SEEN_LATE (covered only after it started), UNSEEN (never covered). Down: SHORTED, HELD_LONG, BOUGHT_INTO, STOOD_ASIDE, WATCHED, LISTED_BEFORE, SEEN_LATE, UNSEEN."
+     ],
+     [
+      "HAD_LONG",
+      "Status: a long call was in force when the up move started."
+     ],
+     [
+      "BOUGHT_LATE",
+      "Status: a long call came during the up window (capture_pct = from that call's price to the window end)."
+     ],
+     [
+      "STOOD_ASIDE",
+      "Status: a pass / trim / exit / short call in force at the start or during the window."
+     ],
+     [
+      "WATCHED",
+      "Status: a watch call, no long."
+     ],
+     [
+      "LISTED_BEFORE",
+      "Status: on a pack list / in the journal snapshots in the lookback days before the move started, but no call."
+     ],
+     [
+      "SEEN_LATE",
+      "Status: first covered only after the move had started (on a leaders or earnings list during the window), no call."
+     ],
+     [
+      "UNSEEN",
+      "Status: never in the journal's covered names around the move."
+     ],
+     [
+      "SHORTED",
+      "Status (down): a short call in force or during the window."
+     ],
+     [
+      "HELD_LONG",
+      "Status (down): a long call in force when the fall started."
+     ],
+     [
+      "BOUGHT_INTO",
+      "Status (down): a long call during the fall."
+     ],
+     [
+      "fam_start",
+      "Family of the call in force at the window start."
+     ],
+     [
+      "course_start",
+      "Course text in force at the start."
+     ],
+     [
+      "long_day",
+      "Day of the first long call during the window."
+     ],
+     [
+      "capture_pct",
+      "From that long call's price to the window end, %."
+     ],
+     [
+      "capture_med",
+      "Median capture_pct."
+     ],
+     [
+      "seen_before",
+      "Journal snapshots of the name in the lookback days before the start (0 = not covered)."
+     ],
+     [
+      "seen_during",
+      "Journal snapshots during the window."
+     ],
+     [
+      "tags_before",
+      "Lists / lanes the name was on in the lookback before the start."
+     ],
+     [
+      "size_tier",
+      "Market cap at the start (recipe size_edges_b)."
+     ],
+     [
+      "new_listing",
+      "true = first store day inside new_listing_days before the start and not a batch-add day (more than 30 names first seen that day)."
+     ],
+     [
+      "print_in_window",
+      "true = days to earnings at the start (dte) inside the window."
+     ],
+     [
+      "ind_move",
+      "The name's industry median move over the same window (floor names), %."
+     ],
+     [
+      "ind_pr",
+      "That industry move's percentile among industries that window (0-1)."
+     ],
+     [
+      "wave",
+      "true = ind_pr at or over wave_quantile (0.8): the move came with its industry."
+     ],
+     [
+      "print_share",
+      "Share of the movers with a print in the window."
+     ],
+     [
+      "wave_share",
+      "Share in an industry wave."
+     ],
+     [
+      "new_listing_share",
+      "Share newly listed."
+     ],
+     [
+      "n_$0.5-2B",
+      "Movers with a $0.5-2B market cap at the start."
+     ],
+     [
+      "n_$2-10B",
+      "Movers at $2-10B."
+     ],
+     [
+      "n_$10-50B",
+      "At $10-50B."
+     ],
+     [
+      "n_$50B+",
+      "At $50B+."
+     ],
+     [
+      "n_unseen",
+      "Movers in the industry that we never covered."
+     ],
+     [
+      "of_svr_20",
+      "Outside flow: FINRA short-sale volume share of total volume, 20-day mean (newest at or before the start / today)."
+     ],
+     [
+      "of_svr_z",
+      "Outside flow: z of the short-volume share against its own history (positive = more short selling than usual)."
+     ],
+     [
+      "of_ins_net_bp_30",
+      "Outside flow: insider open-market buys minus sales (10b5-1 sales apart) over 30 days, basis points of market cap."
+     ],
+     [
+      "of_sc13d_new_90",
+      "Outside flow: new 13D filings in 90 days (an activist or control stake)."
+     ],
+     [
+      "of_f8k_30",
+      "Outside flow: 8-K filings in 30 days."
+     ],
+     [
+      "of_takedown_90",
+      "Outside flow: shelf takedowns (share sales) in 90 days."
+     ],
+     [
+      "feature",
+      "The pre-move feature (store features; pr_<feature> is its percentile)."
+     ],
+     [
+      "med_all",
+      "Median percentile of the feature among all movers in the cut (50 = the floor's median that day)."
+     ],
+     [
+      "med_unseen",
+      "Same among UNSEEN movers."
+     ],
+     [
+      "med_listed_before",
+      "Median percentile among LISTED_BEFORE movers."
+     ],
+     [
+      "med_seen_late",
+      "Median percentile among SEEN_LATE movers."
+     ],
+     [
+      "med_watched",
+      "Among WATCHED movers."
+     ],
+     [
+      "med_stood_aside",
+      "Among STOOD_ASIDE movers."
+     ],
+     [
+      "med_called",
+      "Among movers we held, bought, shorted or bought into."
+     ],
+     [
+      "top_q_share",
+      "Share of movers in the feature's top fifth that day (percentile 80+)."
+     ],
+     [
+      "bottom_q_share",
+      "Share in the bottom fifth (percentile 20 or under)."
+     ]
+    ]
+   },
+   {
+    "group": "Call audit: pre-move percentiles",
+    "rows": [
+     [
+      "pr_r_1m",
+      "Percentile (0-100) of 1-month return (r_1m) among $500M+ store names on the mover's start day (50 = median)."
+     ],
+     [
+      "pr_r_3m",
+      "Percentile (0-100) of 3-month return (r_3m) among $500M+ store names on the mover's start day (50 = median)."
+     ],
+     [
+      "pr_r_12m",
+      "Percentile (0-100) of 12-month return (r_12m) among $500M+ store names on the mover's start day (50 = median)."
+     ],
+     [
+      "pr_vs50",
+      "Percentile (0-100) of distance to the 50-day average (vs50) among $500M+ store names on the mover's start day (50 = median)."
+     ],
+     [
+      "pr_vs200",
+      "Percentile (0-100) of distance to the 200-day average (vs200) among $500M+ store names on the mover's start day (50 = median)."
+     ],
+     [
+      "pr_hi_prox",
+      "Percentile (0-100) of closeness to the 52-week high (hi_prox) among $500M+ store names on the mover's start day (50 = median)."
+     ],
+     [
+      "pr_rsi",
+      "Percentile (0-100) of RSI 14 (rsi) among $500M+ store names on the mover's start day (50 = median)."
+     ],
+     [
+      "pr_relvol",
+      "Percentile (0-100) of relative volume (relvol) among $500M+ store names on the mover's start day (50 = median)."
+     ],
+     [
+      "pr_vol_trend",
+      "Percentile (0-100) of volume trend (vol_trend) among $500M+ store names on the mover's start day (50 = median)."
+     ],
+     [
+      "pr_rvol_20",
+      "Percentile (0-100) of 20-day realised volatility (rvol_20) among $500M+ store names on the mover's start day (50 = median)."
+     ],
+     [
+      "pr_atrp",
+      "Percentile (0-100) of ATR as % of price (atrp) among $500M+ store names on the mover's start day (50 = median)."
+     ],
+     [
+      "pr_beta",
+      "Percentile (0-100) of beta (beta) among $500M+ store names on the mover's start day (50 = median)."
+     ],
+     [
+      "pr_size",
+      "Percentile (0-100) of size (market cap) (size) among $500M+ store names on the mover's start day (50 = median)."
+     ],
+     [
+      "pr_pt_up",
+      "Percentile (0-100) of street target upside (pt_up) among $500M+ store names on the mover's start day (50 = median)."
+     ],
+     [
+      "pr_pt_rev_1m",
+      "Percentile (0-100) of 1-month street target revision (pt_rev_1m) among $500M+ store names on the mover's start day (50 = median)."
+     ],
+     [
+      "pr_eps_rev_1m",
+      "Percentile (0-100) of 1-month next-FY EPS revision (eps_rev_1m) among $500M+ store names on the mover's start day (50 = median)."
+     ],
+     [
+      "pr_eps_rev_3m",
+      "Percentile (0-100) of 3-month next-FY EPS revision (eps_rev_3m) among $500M+ store names on the mover's start day (50 = median)."
+     ],
+     [
+      "pr_rev_rev_3m",
+      "Percentile (0-100) of 3-month revenue estimate revision (rev_rev_3m) among $500M+ store names on the mover's start day (50 = median)."
+     ],
+     [
+      "pr_rev_yoy",
+      "Percentile (0-100) of revenue growth y/y (rev_yoy) among $500M+ store names on the mover's start day (50 = median)."
+     ],
+     [
+      "pr_eps_yoy",
+      "Percentile (0-100) of EPS growth y/y (eps_yoy) among $500M+ store names on the mover's start day (50 = median)."
+     ],
+     [
+      "pr_rev_nfy_g",
+      "Percentile (0-100) of next-FY revenue growth (rev_nfy_g) among $500M+ store names on the mover's start day (50 = median)."
+     ],
+     [
+      "pr_ey_fwd",
+      "Percentile (0-100) of forward earnings yield (cheapness on next-year EPS) (ey_fwd) among $500M+ store names on the mover's start day (50 = median)."
+     ],
+     [
+      "pr_sales_yield",
+      "Percentile (0-100) of sales yield (cheapness on sales) (sales_yield) among $500M+ store names on the mover's start day (50 = median)."
+     ],
+     [
+      "pr_fcf_yield",
+      "Percentile (0-100) of FCF yield (fcf_yield) among $500M+ store names on the mover's start day (50 = median)."
+     ],
+     [
+      "pr_opm",
+      "Percentile (0-100) of operating margin (opm) among $500M+ store names on the mover's start day (50 = median)."
+     ],
+     [
+      "pr_gm",
+      "Percentile (0-100) of gross margin (gm) among $500M+ store names on the mover's start day (50 = median)."
+     ],
+     [
+      "pr_fcf_margin",
+      "Percentile (0-100) of FCF margin (fcf_margin) among $500M+ store names on the mover's start day (50 = median)."
+     ],
+     [
+      "pr_sloan",
+      "Percentile (0-100) of Sloan accruals ratio (sloan) among $500M+ store names on the mover's start day (50 = median)."
+     ],
+     [
+      "pr_float_pct",
+      "Percentile (0-100) of free float % (float_pct) among $500M+ store names on the mover's start day (50 = median)."
+     ],
+     [
+      "pr_rec_analyst",
+      "Percentile (0-100) of analyst recommendation score (rec_analyst) among $500M+ store names on the mover's start day (50 = median)."
+     ],
+     [
+      "pr_last_surprise",
+      "Percentile (0-100) of last EPS surprise (last_surprise) among $500M+ store names on the mover's start day (50 = median)."
+     ],
+     [
+      "pr_dte",
+      "Percentile (0-100) of days to the next print (dte) among $500M+ store names on the mover's start day (50 = median)."
+     ],
+     [
+      "pr_since_print",
+      "Percentile (0-100) of days since the last print (since_print) among $500M+ store names on the mover's start day (50 = median)."
+     ],
+     [
+      "pr_p_bo",
+      "Percentile (0-100) of move-prediction breakout score (p_bo) among $500M+ store names on the mover's start day (50 = median)."
+     ],
+     [
+      "pr_p_cont",
+      "Percentile (0-100) of move-prediction continuation score (p_cont) among $500M+ store names on the mover's start day (50 = median)."
+     ]
+    ]
+   },
+   {
+    "group": "Call audit: reads",
+    "rows": [
+     [
+      "h",
+      "Horizon in days."
+     ],
+     [
+      "n_days",
+      "Distinct days in the cell."
+     ],
+     [
+      "spread_mean",
+      "Mean over days of (top-quintile mean excess - bottom-quintile mean excess), pp."
+     ],
+     [
+      "spread_sd",
+      "Standard deviation of those day spreads."
+     ],
+     [
+      "days_up_share",
+      "Share of days on which the top quintile beat the bottom."
+     ],
+     [
+      "v_med",
+      "Median value of the read in the cell."
+     ],
+     [
+      "pred_28d_mean",
+      "Mean alpha-model 28-day forecast of the cell, %."
+     ],
+     [
+      "t",
+      "In lift: t of the day spreads on n_indep. In call_lift: the tercile of the read across our episodes (1 = lowest)."
+     ]
+    ]
+   },
+   {
+    "group": "Call audit: levers",
+    "rows": [
+     [
+      "area",
+      "Lever area: outcome, levels, discovery, reads, missed, model."
+     ],
+     [
+      "lever",
+      "What is measured."
+     ],
+     [
+      "scope",
+      "Era / family / tag / bucket the number belongs to."
+     ],
+     [
+      "value",
+      "The measured number (share 0-1, pp or rank correlation as the lever says)."
+     ],
+     [
+      "detail",
+      "The numbers beside it."
+     ]
+    ]
+   },
+   {
+    "group": "Call audit: open episodes",
+    "rows": [
+     [
+      "last_reason",
+      "Reason text of the episode's newest call (cut)."
+     ],
+     [
+      "snap_day",
+      "Day of the newest journal snapshot the reads come from."
+     ],
+     [
+      "to_entry_pct",
+      "From today's close to the episode's entry, %."
+     ],
+     [
+      "to_kill_pct",
+      "From today's close to the kill, %."
+     ],
+     [
+      "to_target_pct",
+      "From today's close to the target, %."
+     ],
+     [
+      "reason",
+      "Reason text of the episode's first call (cut)."
+     ]
+    ]
+   },
+   {
+    "group": "Deterioration letters (det)",
+    "rows": [
+     [
+      "E",
+      "det letter: next-FY EPS estimate cut by more than 1% over about 3 months."
+     ],
+     [
+      "R",
+      "det letter: next-FY revenue estimate cut by more than 1% over about 3 months."
+     ],
+     [
+      "C",
+      "det letter: negative free cash flow margin (ttm)."
+     ],
+     [
+      "S",
+      "det letter: the last reported EPS missed its estimate."
+     ]
+    ]
+   }
+  ]
+ }
+}

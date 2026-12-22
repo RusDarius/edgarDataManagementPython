@@ -24,6 +24,8 @@ Every step below is one deterministic command or one file read. Record every ext
      {PACK}/premarket_book (premarket, tape_climate): pre_repeat true = no premarket print, pre_px empty.
      python src/operator_briefing/example_entry.py compare --session --exchanges NASDAQ,NYSE,AMEX --brief
      {PACK}/intraday/highlights.log when the day file has two runs (session_path EXTENDING / FADING / REVERSING).
+     {PACK}/global_tape/highlights.log (one line: each region's move at scan time, the US on its premarket change before
+     the cash open and the session change after; tables in {PACK}/global_tape for a page tab).
    Say in one line per region what is known (Asia close, Europe so far, US futures / premarket) and what is not.
 
 1. REGIME (before any name)
@@ -43,6 +45,10 @@ Every step below is one deterministic command or one file read. Record every ext
      event, add its exposure map to config/generic_utils/catalyst_calendar.json (exposure {down|up|either: [themes]}, source in
      read; themes ai_power_build, solar_clean, memory_storage, policy_midterm_up / _down) and re-run tv_scan_cli.py event-risk --pack {PACK}.
    Yesterday's calls: python src/generic_utils/tv_scan_cli.py play-review --pack {PACK} --line
+   Our own record: {PACK}/call_audit/daily.log (about 3 KB; journal skill, Call audit): target / kill closes and limit fills
+     in the last two sessions, open calls near their kill or target, entries that ran away, limits still waiting with their
+     gap's measured record. A Book line AT RISK gets its course checked; a RAN AWAY entry gets a new level or is dropped,
+     with the reason. The deep read (call_audit/highlights.log, page call_audit) is on demand, not part of the Daily.
 
 2. BOOK PREDICAMENT (one course per line, with what staying costs)
    python src/generic_utils/tv_scan_cli.py deterioration --pack {PACK} --line     (letters E R C S, cells, dollars)

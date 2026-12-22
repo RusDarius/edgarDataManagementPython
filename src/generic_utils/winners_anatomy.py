@@ -742,7 +742,9 @@ def build_anatomy(*, store: str | Path | None = None, recipe: Mapping[str, Any] 
     return {"tables": tables, "spec": spec}
 
 
-def highlights_text(payload: Mapping[str, Any], top: int = 12) -> str:
+def highlights_text(payload: Mapping[str, Any], top: int = 6) -> str:
+    """The digest an agent reads first (``top`` stable patterns per horizon and side; every pattern is in anatomy.duckdb
+    ``pair_lift``)."""
     t, spec = payload["tables"], payload["spec"]
     lines = [f"anatomy: {spec['days']} days {spec['first']}..{spec['last']}, {spec['rows']} name-days, tail {spec['tail_pct']}%.",
              f"pair tests per horizon {spec['pair_tests']}; about {spec['pair_chance_t3']} clear t 3 on one side by chance.", ""]

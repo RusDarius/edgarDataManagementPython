@@ -816,8 +816,9 @@ td.txt{white-space:normal;min-width:24ch;max-width:60ch}.tbl.wide td.txt{max-wid
 .stk{position:sticky;left:0}td.stk{z-index:1;background:var(--panel)}thead th.stk{z-index:3}
 tbody tr.z{background:var(--zebra)}tbody tr.z td.stk{background:var(--zebra)}
 td.num{text-align:right;font-variant-numeric:tabular-nums}tbody tr:hover td,tbody tr:hover td.stk{background:var(--info-bg)}
-tr.t-good td.stk{box-shadow:inset 3px 0 var(--good)}tr.t-bad td.stk{box-shadow:inset 3px 0 var(--bad)}
-tr.t-warning td.stk{box-shadow:inset 3px 0 var(--warning)}tr.t-info td.stk{box-shadow:inset 3px 0 var(--info)}
+td.stke,th.stke{box-shadow:2px 0 0 var(--line)}th.lk::before{content:"\\1F512";font-size:9px;margin-right:3px;opacity:.75}
+tr.t-good td.stk0{box-shadow:inset 3px 0 var(--good)}tr.t-bad td.stk0{box-shadow:inset 3px 0 var(--bad)}
+tr.t-warning td.stk0{box-shadow:inset 3px 0 var(--warning)}tr.t-info td.stk0{box-shadow:inset 3px 0 var(--info)}
 tr.flt th{padding:2px 3px;cursor:default}tr.flt input{width:100%;min-width:6ch;font:inherit;font-size:11px;padding:1px 4px;border:1px solid var(--line);border-radius:3px;background:var(--bg);color:var(--fg)}
 tfoot td{position:sticky;bottom:0;background:var(--info-bg);font-weight:600;border-top:1px solid var(--line);white-space:nowrap}tfoot td.stk{z-index:2;background:var(--info-bg)}
 .bar{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:0 0 5px}
@@ -833,6 +834,10 @@ tr.hdr th .rz:hover,tr.hdr th .rz.on{background:var(--accent);opacity:.45}
 body.resizing,body.resizing *{cursor:col-resize!important;user-select:none}
 .rzhint{position:fixed;z-index:51;pointer-events:none;background:var(--bad);color:var(--panel);font-size:11px;padding:1px 7px;border-radius:4px;white-space:nowrap}
 .dropmark{position:fixed;width:3px;background:var(--accent);z-index:50;pointer-events:none;border-radius:2px}
+.cmenu{position:fixed;z-index:60;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.18);padding:4px 0;min-width:210px;font-size:12px}
+.cmenu .ch{padding:3px 12px 5px;color:var(--muted);font-weight:600;border-bottom:1px solid var(--line);margin-bottom:3px;white-space:nowrap;max-width:320px;overflow:hidden;text-overflow:ellipsis}
+.cmenu button{display:block;width:100%;text-align:left;border:0;background:none;color:var(--fg);font:inherit;padding:3px 12px;cursor:pointer;white-space:nowrap}
+.cmenu button:hover{background:var(--info-bg)}.cmenu hr{border:0;border-top:1px solid var(--line);margin:3px 0}
 :root{--c0:#2f5bd3;--c1:#b3261e;--c2:#a15c00;--c3:#1f7a4d;--c4:#7a3fb0;--c5:#5f6b73}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--c0:#8fb0ff;--c1:#ff8a80;--c2:#f3b45b;--c3:#6fcf9b;--c4:#c9a2ff;--c5:#b0bac2}}
 .chart{margin:10px 0}.chart svg{display:block;width:100%;max-width:960px;height:auto;background:var(--panel);border:1px solid var(--line);border-radius:6px}
@@ -874,7 +879,11 @@ section.cards input.cardq{margin:0 0 4px}
 # are remembered with the order), a toolbar with row search, a filter box per column
 # (>5 <=-2 1..10 =exact !not a|b, `=` empty, `!` not empty), a columns menu, Heat (shading of the visible rows),
 # Stats (a footer row: median per numeric column, top value per text column), CSV of the visible grid and Reset.
-# Alt+click a cell filters its column to that value. Nothing here ranks or scores: it only reorders and hides.
+# Alt+click a cell filters its column to that value. Right-click a header: a column menu (lock the column at the left
+# so it stays in view while scrolling sideways, unlock all, sort, filter, move to start / end, natural width, hide);
+# locks are remembered with the column order. An empty cell ("—", the renderer's placeholder) is empty for typing a
+# column, sorting, Stats and the = / ! filters, so a numeric column with gaps still gets Heat and a median.
+# Nothing here ranks or scores: it only reorders and hides.
 _JS = r"""
 const tabs=[...document.querySelectorAll('section.tab')],btns=[...document.querySelectorAll('nav button[data-tab]')];
 const PAGE=document.body.dataset.page||document.title,$$=(el,s)=>[...el.querySelectorAll(s)];
@@ -889,6 +898,7 @@ const HELP='Header: click to sort (numbers high to low first, text A-Z, dates ol
  'Screens (dashed buttons): presets of column filters and a sort. Click adds a screen to the active ones (rows must pass every active screen: the overlap); '+
  'a screen in the same group, or touching the same column, replaces the one it clashes with. Ctrl+click: overlap even with a clashing screen. '+
  'Shift+click: this screen only. Click an active screen to drop it; None clears them. The number on a button = the rows you would see after clicking it. '+
+ 'Right-click a header: lock the column at the left (it stays in view while you scroll sideways), unlock, sort, filter, move, hide. '+
  'Green / red cells marked ▲ / ▼ are measured directions, not Heat.';
 const MINW=28,RZ_TIP='Drag to resize. Drag past the column\'s left edge (into the previous column) to hide it; '+
  'the Columns menu brings it back. Double-click: natural width.';let GID=0;
@@ -896,13 +906,13 @@ const ISO=/^\d{4}-\d{2}-\d{2}/,UNIT=/^(%|x|pp|bp|[kKMBT]|d|w)?([\s–\-\/(].*)?$
 function val(s){s=(s||'').trim();if(!s)return null;if(ISO.test(s))return Date.parse(s.slice(0,10));
  const t=s.replace(/−/g,'-').replace(/[$,+▲▼]/g,''),m=t.match(/^-?\d*\.?\d+/);if(!m)return null;
  return UNIT.test(t.slice(m[0].length).trim())?parseFloat(m[0]):null;}
-const txt=c=>c?c.textContent.trim():'';
+const txt=c=>c?c.textContent.trim():'',NIL=s=>!s||s==='—'||s==='–'||s==='-';
 const hdr=t=>t.tHead.querySelector('tr.hdr'),lines=t=>$$(t,'tr.hdr,tr.flt,tbody tr,tfoot tr');
 function kind(t,th){if(th._kind)return th._kind;const i=th.cellIndex;let n=0,d=0,x=0;
- for(const r of t.tBodies[0].rows){const s=txt(r.cells[i]);if(!s)continue;if(ISO.test(s))d++;else if(val(s)!==null)n++;else x++;if(n+d+x>=120)break;}
+ for(const r of t.tBodies[0].rows){const s=txt(r.cells[i]);if(NIL(s))continue;if(ISO.test(s))d++;else if(val(s)!==null)n++;else x++;if(n+d+x>=120)break;}
  return th._kind=d&&d>=n+x?'date':(n&&n>=3*x?'num':'text');}
 function stripe(t){let k=0;for(const r of t.tBodies[0].rows){if(!r.hidden)r.classList.toggle('z',k++%2===1);}}
-function sortRows(t){const st=t._st,tb=t.tBodies[0],keys=st.sorts.map(o=>[o.th.cellIndex,o.asc]),rk=(s,v)=>v!==null?0:s?1:2;
+function sortRows(t){const st=t._st,tb=t.tBodies[0],keys=st.sorts.map(o=>[o.th.cellIndex,o.asc]),rk=(s,v)=>v!==null?0:NIL(s)?2:1;
  const rows=[...tb.rows];rows.sort((a,b)=>{for(const [i,asc] of keys){const xs=txt(a.cells[i]),ys=txt(b.cells[i]),vx=val(xs),vy=val(ys),rx=rk(xs,vx),ry=rk(ys,vy);
   if(rx!==ry)return rx-ry;const c=rx===0?vx-vy:rx===1?xs.localeCompare(ys,undefined,{numeric:true,sensitivity:'base'}):0;if(c)return asc?c:-c;}
   return a._i-b._i;});
@@ -918,7 +928,7 @@ function one(a,low,v){let m;if(a==='=')return !low;if(a==='!'||a==='!=')return !
  if((m=a.match(/^(>=|<=|>|<)(.+)$/))){const x=val(m[2]);if(x===null||v===null)return false;return m[1]==='>'?v>x:m[1]==='<'?v<x:m[1]==='>='?v>=x:v<=x;}
  if((m=a.match(/^(\d{4}-\d{2}-\d{2}|-?\d*\.?\d+)\.\.(\d{4}-\d{2}-\d{2}|-?\d*\.?\d+)$/)))return v!==null&&v>=val(m[1])&&v<=val(m[2]);
  if(a[0]==='=')return low===a.slice(1);if(a[0]==='!')return !low.includes(a.slice(1));return low.includes(a);}
-const pass=(ts,s,isNum)=>{const low=s.toLowerCase(),v=isNum?val(s):null;return ts.every(tok=>tok.split('|').some(a=>one(a,low,v)));};
+const pass=(ts,s,isNum)=>{const low=isNum&&NIL(s)?'':s.toLowerCase(),v=isNum?val(s):null;return ts.every(tok=>tok.split('|').some(a=>one(a,low,v)));};
 function apply(t){const st=t._st,q=terms(st.q),fs=[];st.f.forEach((x,th)=>{const ts=terms(x);if(ts.length)fs.push([th,ts]);});
  const tb=t.tBodies[0];let n=0;
  for(const r of tb.rows){const ok=(!q.length||pass(q,r.textContent,false))&&fs.every(([th,ts])=>pass(ts,txt(r.cells[th.cellIndex]),true));r.hidden=!ok;if(ok)n++;}
@@ -927,16 +937,25 @@ function apply(t){const st=t._st,q=terms(st.q),fs=[];st.f.forEach((x,th)=>{const
  stripe(t);if(t._st.sum)summary(t);if(t._st.heat)heat(t);preview(t);}
 function regroup(t){const h=hdr(t),grp=t.tHead.querySelector('tr.grp'),vis=[...h.cells].filter(c=>!c.hidden),g=c=>c.dataset.group||'';
  const starts=new Set(),first=vis.length?vis[0].cellIndex:-1;if(grp)vis.forEach((c,k)=>{if(k&&g(c)!==g(vis[k-1]))starts.add(c.cellIndex);});
- for(const r of lines(t))[...r.cells].forEach((c,i)=>{c.classList.toggle('gs',starts.has(i));c.classList.toggle('stk',i===first);});
+ const L=t._lock||[],lk=new Set(L.filter(c=>!c.hidden).map(c=>c.cellIndex)),sk=new Set(lk);if(first>=0)sk.add(first);const last=L.length?Math.max(...sk):-1;
+ for(const r of lines(t))[...r.cells].forEach((c,i)=>{c.classList.toggle('gs',starts.has(i));c.classList.toggle('stk',sk.has(i));c.classList.toggle('stk0',i===first);
+  c.classList.toggle('lk',lk.has(i));c.classList.toggle('stke',i===last);});
  if(!grp)return;grp.textContent='';let k=0;
  while(k<vis.length){const label=g(vis[k]);let j=k;while(j+1<vis.length&&g(vis[j+1])===label)j++;const th=document.createElement('th');th.colSpan=j-k+1;
   if(label){th.className='g'+(t._shade.get(label)%4);th.textContent=label;}if(k)th.classList.add('gs');grp.appendChild(th);k=j+1;}}
-function stick(t){let top=0;for(const r of t.tHead.rows){if(r.hidden)continue;for(const c of r.cells)c.style.top=top+'px';top+=r.offsetHeight;}}
+function stick(t){let top=0;for(const r of t.tHead.rows){if(r.hidden)continue;for(const c of r.cells)c.style.top=top+'px';top+=r.offsetHeight;}
+ const at=new Map();let x=0;for(const th of hdr(t).cells){if(th.hidden||!th.classList.contains('stk'))continue;at.set(th.cellIndex,x);x+=th.getBoundingClientRect().width;}
+ if(at.size>1||(t._lock||[]).length||t._pinned)for(const r of lines(t))at.forEach((px,i)=>{const c=r.cells[i];if(c)c.style.left=px+'px';});t._pinned=at.size>1;}
+// Locks: locked columns sit right after the first visible column (the sticky block), in the order they were locked.
+function pin(t){const hs=[...hdr(t).cells],L=(t._lock||[]).filter(th=>hs.includes(th));t._lock=L;if(!L.length)return;
+ const lead=hs.find(c=>!c.hidden),order=[];if(lead&&!L.includes(lead))order.push(lead);L.forEach(th=>order.push(th));
+ hs.forEach(th=>{if(!order.includes(th))order.push(th);});arrange(t,order);}
 function moveCol(t,f,to){if(to===f||to===f+1)return false;for(const r of lines(t)){const c=r.cells[f];if(c)r.insertBefore(c,r.cells[to]||null);}return true;}
 function setHidden(t,th,on){const i=th.cellIndex;for(const r of lines(t)){const c=r.cells[i];if(c)c.hidden=on;}}
 function arrange(t,ths){ths.forEach((th,pos)=>{const f=th.cellIndex;if(f>pos)moveCol(t,f,pos);});}
 const lkey=t=>'canvas-layout|'+PAGE+'|'+(t._title||t.id);
-function save(t){const hs=[...hdr(t).cells];store.set(lkey(t),{order:hs.map(c=>c._key),hidden:hs.filter(c=>c.hidden).map(c=>c._key),w:Object.fromEntries(t._w)});}
+function save(t){const hs=[...hdr(t).cells];store.set(lkey(t),{order:hs.map(c=>c._key),hidden:hs.filter(c=>c.hidden).map(c=>c._key),w:Object.fromEntries(t._w),
+ lock:(t._lock||[]).map(c=>c._key)});}
 // Column widths: one generated style element per grid (t._w = header key -> px), written on the cell position so every row
 // follows without touching each cell; regenerated after a move, a hide or a resize. t._kill = the column a resize
 // would hide on release (shown faded).
@@ -951,14 +970,15 @@ function restore(t){const s=store.get(lkey(t));if(!s)return;
  if(s.w&&typeof s.w==='object')for(const c of hdr(t).cells){const v=s.w[c._key];if(typeof v==='number'&&v>=MINW)t._w.set(c._key,Math.round(v));}
  if(!Array.isArray(s.order))return;const left=[...hdr(t).cells],want=[];
  s.order.forEach(k=>{const i=left.findIndex(c=>c._key===k);if(i>=0)want.push(left.splice(i,1)[0]);});arrange(t,want.concat(left));
- const hid=new Set(s.hidden||[]);[...hdr(t).cells].forEach(c=>{if(hid.has(c._key))setHidden(t,c,true);});}
-function after(t){widths(t);regroup(t);stick(t);if(t._st.sum)summary(t);save(t);}
+ const hid=new Set(s.hidden||[]);[...hdr(t).cells].forEach(c=>{if(hid.has(c._key))setHidden(t,c,true);});
+ if(Array.isArray(s.lock)){const hs=[...hdr(t).cells];t._lock=s.lock.map(k=>hs.find(c=>c._key===k)).filter(Boolean);pin(t);}}
+function after(t){pin(t);widths(t);regroup(t);stick(t);if(t._st.sum)summary(t);if(t._st.heat)heat(t);save(t);}
 const qt=(s,p)=>{const i=(s.length-1)*p,lo=Math.floor(i),hi=Math.ceil(i);return s[lo]+(s[hi]-s[lo])*(i-lo);};
 const fmt=v=>Math.abs(v)>=1000?Math.round(v).toLocaleString('en-US'):Math.abs(v)>=100?v.toFixed(1):v.toFixed(2);
 function summary(t){let f=t.tFoot;if(!t._st.sum){if(f)f.hidden=true;return;}
  if(!f){f=t.createTFoot();const r=f.insertRow();[...hdr(t).cells].forEach(th=>{r.insertCell().hidden=th.hidden;});regroup(t);}
  f.hidden=false;const rows=[...t.tBodies[0].rows].filter(r=>!r.hidden),cells=f.rows[0].cells,hs=[...hdr(t).cells];
- hs.forEach((th,i)=>{const c=cells[i],k=kind(t,th),vals=rows.map(r=>txt(r.cells[i])).filter(Boolean);c.classList.toggle('num',k==='num');c.title='';c.textContent='';
+ hs.forEach((th,i)=>{const c=cells[i],k=kind(t,th),vals=rows.map(r=>txt(r.cells[i])).filter(s=>!NIL(s));c.classList.toggle('num',k==='num');c.title='';c.textContent='';
   if(k==='num'){const s=vals.map(val).filter(v=>v!==null).sort((a,b)=>a-b);if(!s.length)return;const mean=s.reduce((a,b)=>a+b,0)/s.length;
    c.textContent=fmt(qt(s,.5));c.title=th._key+': n '+s.length+' · min '+fmt(s[0])+' · p25 '+fmt(qt(s,.25))+' · median '+fmt(qt(s,.5))+
     ' · p75 '+fmt(qt(s,.75))+' · max '+fmt(s[s.length-1])+' · mean '+fmt(mean);}
@@ -967,12 +987,12 @@ function summary(t){let f=t.tFoot;if(!t._st.sum){if(f)f.hidden=true;return;}
    c.title=th._key+' ('+vals.length+' filled, '+cnt.size+' distinct)\n'+top.slice(0,10).map(([v,n])=>v.slice(0,40)+': '+n).join('\n');}});
  const i0=hs.findIndex(h=>!h.hidden);if(i0>=0&&kind(t,hs[i0])!=='num'){cells[i0].textContent='median · '+rows.length+' rows';}}
 function heat(t){const tb=t.tBodies[0],rows=[...tb.rows];for(const r of rows)for(const c of r.cells)c.style.background='';if(!t._st.heat)return;
- const vis=rows.filter(r=>!r.hidden);[...hdr(t).cells].forEach((th,i)=>{if(th.hidden||th.classList.contains('stk')||kind(t,th)!=='num')return;
-  const vs=vis.map(r=>val(txt(r.cells[i]))),nums=vs.filter(v=>v!==null);if(nums.length<3)return;
+ const vis=rows.filter(r=>!r.hidden);[...hdr(t).cells].forEach((th,i)=>{if(th.hidden||(th.classList.contains('stk0')&&!th.classList.contains('lk'))||kind(t,th)!=='num')return;
+  const vs=vis.map(r=>val(txt(r.cells[i]))),nums=vs.filter(v=>v!==null),bg=th.classList.contains('stk')?'var(--panel)':'transparent';if(nums.length<3)return;
   if(nums.some(v=>v<0)&&nums.some(v=>v>0)){const m=qt(nums.map(Math.abs).sort((a,b)=>a-b),.95)||1;
-   vis.forEach((r,k)=>{const v=vs[k];if(!v)return;r.cells[i].style.background='color-mix(in srgb,var('+(v<0?'--bad':'--good')+') '+Math.round(Math.min(1,Math.abs(v)/m)*42)+'%,transparent)';});}
+   vis.forEach((r,k)=>{const v=vs[k];if(!v)return;r.cells[i].style.background='color-mix(in srgb,var('+(v<0?'--bad':'--good')+') '+Math.round(Math.min(1,Math.abs(v)/m)*42)+'%,'+bg+')';});}
   else{const s=[...nums].sort((a,b)=>a-b),d=s.length-1||1;vis.forEach((r,k)=>{const v=vs[k];if(v===null)return;let lo=0,hi=s.length;
-   while(lo<hi){const md=(lo+hi)>>1;if(s[md]<v)lo=md+1;else hi=md;}r.cells[i].style.background='color-mix(in srgb,var(--info) '+Math.round(lo/d*34)+'%,transparent)';});}});}
+   while(lo<hi){const md=(lo+hi)>>1;if(s[md]<v)lo=md+1;else hi=md;}r.cells[i].style.background='color-mix(in srgb,var(--info) '+Math.round(lo/d*34)+'%,'+bg+')';});}});}
 function csv(t){const hs=[...hdr(t).cells].filter(c=>!c.hidden),ix=hs.map(c=>c.cellIndex),esc=s=>/[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;
  const out=[hs.map(c=>esc(c._key)).join(',')];for(const r of t.tBodies[0].rows)if(!r.hidden)out.push(ix.map(i=>esc(txt(r.cells[i]))).join(','));
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+out.join('\r\n')],{type:'text/csv'}));
@@ -990,7 +1010,7 @@ function menu(t,m){m.textContent='';const top=document.createElement('div');top.
  [...hdr(t).cells].forEach(th=>{const l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.checked=!th.hidden;
   c.onchange=()=>{if(!c.checked&&[...hdr(t).cells].filter(x=>!x.hidden).length<=1){c.checked=true;return;}setHidden(t,th,!c.checked);after(t);};
   l.append(c,' '+th._key);if(th.dataset.group){const g=document.createElement('span');g.className='g';g.textContent=' · '+th.dataset.group;l.appendChild(g);}m.appendChild(l);});}
-function reset(t){const st=t._st;t._orig.forEach(th=>setHidden(t,th,false));arrange(t,t._orig);t._w.clear();t._kill=null;widths(t);st.sorts=[];st.q='';st.f.clear();st.heat=false;st.sum=false;
+function reset(t){const st=t._st;t._lock=[];t._orig.forEach(th=>setHidden(t,th,false));arrange(t,t._orig);t._w.clear();t._kill=null;widths(t);st.sorts=[];st.q='';st.f.clear();st.heat=false;st.sum=false;
  if(t._bar){t._bar.querySelector('input.filter').value='';$$(t._bar,'button.on').forEach(x=>x.classList.remove('on'));}
  const fr=t.tHead.querySelector('tr.flt');if(fr){fr.hidden=true;$$(fr,'input').forEach(i=>i.value='');}
  if(t._note)t._note.textContent='';t._scr=[];if(t._sv)t._sv.clear();if(t._scr0)t._scr0.hidden=true;
@@ -1002,7 +1022,7 @@ function bar(t){const sec=t.closest('section.tbl'),b=document.createElement('div
   '<button data-a="heat" title="Shade numeric columns over the visible rows: green / red around 0 when a column has both signs, blue by rank otherwise">Heat</button>'+
   '<button data-a="sum" title="Footer row over the visible rows: median per numeric column (hover: n, min, quartiles, max, mean), top value or distinct count per text column">Stats</button>'+
   '<button data-a="csv" title="Download the visible rows and columns, in the order shown, as CSV">CSV</button>'+
-  '<button data-a="reset" title="Original column order, every column, natural widths, no sort, no filters">Reset</button><span class="hint">?</span>';
+  '<button data-a="reset" title="Original column order, every column, natural widths, no locks, no sort, no filters">Reset</button><span class="hint">?</span>';
  b.querySelector('.hint').title=HELP;sec.insertBefore(b,sec.querySelector('.scroll'));t._bar=b;
  if(!t._count){const c=document.createElement('span');c.className='count';b.appendChild(c);t._count=c;}
  const q=b.querySelector('input.filter');q.oninput=()=>{t._st.q=q.value;apply(t);};
@@ -1049,7 +1069,8 @@ function preview(t){if(!t._bar||!t._scr)return;const bs=$$(t._bar,'button.scr');
   for(const r of rows){if((!q.length||pass(q,r.textContent,false))&&fs.every(([i,ts])=>pass(ts,txt(r.cells[i]),true)))n++;}
   x._n.textContent=String(n);x.classList.toggle('zero',!n&&!x.classList.contains('on'));});}
 let drag=null,dragged=false;const mark=document.createElement('div');mark.className='dropmark';mark.hidden=true;document.body.appendChild(mark);
-function dropAt(t,x){const vis=[...hdr(t).cells].filter(c=>!c.hidden);for(const c of vis){const b=c.getBoundingClientRect();if(x<b.left+b.width/2)return[c.cellIndex,b.left];}
+function dropAt(t,x){const vis=[...hdr(t).cells].filter(c=>!c.hidden);let k0=0;if((t._lock||[]).length)while(k0<vis.length-1&&vis[k0].classList.contains('stk'))k0++;
+ for(const c of vis.slice(k0)){const b=c.getBoundingClientRect();if(x<b.left+b.width/2)return[c.cellIndex,b.left];}
  const l=vis[vis.length-1];return[l.cellIndex+1,l.getBoundingClientRect().right];}
 function grid(t){const h=t.tHead&&hdr(t);if(!h)return;const sec=t.closest('section.tbl'),h3=sec&&sec.querySelector(':scope>h3');
  t._st={sorts:[],q:'',f:new Map(),heat:false,sum:false};t._orig=[...h.cells];t._shade=new Map();t._count=h3&&h3.querySelector('.count');
@@ -1064,7 +1085,9 @@ function grid(t){const h=t.tHead&&hdr(t);if(!h)return;const sec=t.closest('secti
   g.addEventListener('click',e=>e.stopPropagation());
   g.addEventListener('dblclick',e=>{e.stopPropagation();t._w.delete(th._key);after(t);});
   th.appendChild(g);});
- h.addEventListener('pointerdown',e=>{const th=e.target.closest('th');if(!th||e.button!==0)return;e.preventDefault();drag={t,th,x:e.clientX,on:false};});
+ h.addEventListener('pointerdown',e=>{const th=e.target.closest('th');if(!th||e.button!==0||(t._lock||[]).includes(th))return;e.preventDefault();drag={t,th,x:e.clientX,on:false};});
+ h.addEventListener('contextmenu',e=>{const th=e.target.closest('th');if(!th||th.parentElement!==h)return;e.preventDefault();colMenu(t,th,e.clientX,e.clientY);});
+ t._lock=[];
  [...t.tBodies[0].rows].forEach((r,i)=>{r._i=i;});if(sec&&(t.tBodies[0].rows.length>5||h.cells.length>6))bar(t);
  t.tBodies[0].addEventListener('click',e=>{if(!e.altKey||!t._bar)return;const td=e.target.closest('td');if(!td)return;e.preventDefault();e.stopPropagation();
   const th=hdr(t).cells[td.cellIndex],v=txt(td),x=/\s/.test(v)?'="'+v+'"':'='+v;showFlt(t,true);th._in.value=th._in.value===x?'':x;t._st.f.set(th,th._in.value);apply(t);},true);
@@ -1091,7 +1114,35 @@ document.addEventListener('pointermove',e=>{if(rsz){rszMove(e);return;}if(!drag)
 function endDrag(){const d=drag;drag=null;if(!d||!d.on)return;d.th.classList.remove('drag');document.body.classList.remove('dragging');mark.hidden=true;
  dragged=true;setTimeout(()=>{dragged=false;},0);if(d.to!==undefined&&moveCol(d.t,d.th.cellIndex,d.to))after(d.t);}
 document.addEventListener('pointerup',endDrag);document.addEventListener('pointercancel',endDrag);
-document.addEventListener('click',e=>{$$(document,'details.cols[open]').forEach(d=>{if(!d.contains(e.target))d.open=false;});});
+document.addEventListener('click',e=>{$$(document,'details.cols[open]').forEach(d=>{if(!d.contains(e.target))d.open=false;});if(!cm.hidden&&!cm.contains(e.target))cmClose();});
+// Column menu (right-click a header). One menu for the page, rebuilt for the header clicked.
+const cm=document.createElement('div');cm.className='cmenu';cm.hidden=true;document.body.appendChild(cm);
+function cmClose(){cm.hidden=true;cm.textContent='';}
+function cmItem(label,fn,title){const b=document.createElement('button');b.type='button';b.textContent=label;if(title)b.title=title;
+ b.onclick=e=>{e.stopPropagation();cmClose();fn();};cm.appendChild(b);}
+const cmSep=()=>cm.appendChild(document.createElement('hr'));
+function colMenu(t,th,x,y){cm.textContent='';const L=t._lock||(t._lock=[]),on=L.includes(th),k=kind(t,th),hd=document.createElement('div');
+ hd.className='ch';hd.textContent=th._key;cm.appendChild(hd);
+ cmItem(on?'Unlock column':'Lock column at the left',()=>{if(on)t._lock=L.filter(c=>c!==th);else{if(th.hidden)setHidden(t,th,false);L.push(th);}after(t);},
+  on?'Back to a normal column (it stays where it is and can be dragged again)':'Keep this column in view while scrolling sideways; it moves next to the first column and cannot be dragged');
+ if(L.length>1||(L.length&&!on))cmItem('Unlock all ('+L.length+')',()=>{t._lock=[];after(t);});
+ cmSep();const srt=asc=>{t._st.sorts=[{th,asc}];sortRows(t);};
+ cmItem(k==='num'?'Sort high to low':k==='date'?'Sort newest first':'Sort Z to A',()=>srt(false));
+ cmItem(k==='num'?'Sort low to high':k==='date'?'Sort oldest first':'Sort A to Z',()=>srt(true));
+ if(t._st.sorts.length)cmItem('Clear sort',()=>{t._st.sorts=[];sortRows(t);});
+ if(t._bar){cmSep();cmItem('Filter this column',()=>{showFlt(t,true);if(th._in)th._in.focus();});
+  if(th._in&&th._in.value)cmItem('Clear this filter',()=>{th._in.value='';t._st.f.delete(th);if(t._sv)t._sv.delete(th);apply(t);});}
+ cmSep();
+ if(!on){cmItem('Move to start',()=>{const vis=[...hdr(t).cells].filter(c=>!c.hidden);let k0=0;
+   if(L.length)while(k0<vis.length&&vis[k0].classList.contains('stk'))k0++;const to=k0<vis.length?vis[k0].cellIndex:0;
+   if(moveCol(t,th.cellIndex,to))after(t);});
+  cmItem('Move to end',()=>{if(moveCol(t,th.cellIndex,hdr(t).cells.length))after(t);});}
+ cmItem('Natural width',()=>{t._w.delete(th._key);after(t);});
+ cmItem('Hide column',()=>{if(visN(t)<=1)return;t._lock=L.filter(c=>c!==th);setHidden(t,th,true);after(t);},'The Columns menu or Reset brings it back');
+ cm.hidden=false;const w=cm.offsetWidth,hh=cm.offsetHeight;cm.style.left=Math.max(4,Math.min(x,innerWidth-w-8))+'px';cm.style.top=Math.max(4,Math.min(y,innerHeight-hh-8))+'px';}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!cm.hidden)cmClose();});
+addEventListener('scroll',()=>{if(!cm.hidden)cmClose();},true);
+addEventListener('blur',()=>{if(!cm.hidden)cmClose();});
 function show(id){tabs.forEach(t=>t.classList.toggle('on',t.id===id));btns.forEach(b=>b.classList.toggle('on',b.dataset.tab===id));history.replaceState(null,'','#'+id);
  const tab=document.getElementById(id);if(tab)$$(tab,'table.grid').forEach(stick);}
 btns.forEach(b=>b.onclick=()=>show(b.dataset.tab));
@@ -1111,10 +1162,11 @@ TABLE_HOWTO = [
     ["Sort", "Click a header: numbers high to low first, text A-Z, dates oldest first; again to flip, a third time to clear. Shift+click adds a second key."],
     ["Move / hide columns", "Drag a header left or right (remembered for this page and table). Columns menu: tick columns on or off; Show all; Reset restores the original layout."],
     ["Resize columns", "Drag the right edge of a header (the cursor turns into a resize arrow). Narrow it past the column's own left edge, into the previous column, and it turns faded with 'Release to hide': let go and the column is hidden (the Columns menu brings it back at its natural width). Double-click the edge for the natural width; Columns menu > Natural widths clears every width on the table. Widths are remembered with the column order; Reset clears them."],
+    ["Column menu / lock", "Right-click a header: Lock column at the left keeps it in view while you scroll sideways (it moves next to the first column, shows a lock and cannot be dragged; lock several and they line up in the order locked); Unlock column / Unlock all; sort high-low or low-high; filter this column; move to start / end; natural width; hide. Locks are remembered with the column order; Reset clears them."],
     ["Search rows", "The box left of the buttons: every word must appear somewhere in the row; a|b = either; !x = not."],
     ["Column filters", "A box under every header: >5  <=-2  1..10  2026-11-01..2026-11-07  =exact  !not  a|b  = (empty)  ! (not empty). Alt+click a cell filters its column to that value."],
     ["Screens", "Dashed buttons above a table: named presets of column filters and a sort, explained in the line under the toolbar and in the Screens table on this tab. Screens overlap: click a second one and the grid keeps the rows that pass both (Low bar + Tonight, Low bar + Model 8+). A screen in the same group (the small caps label before it, e.g. WHEN) or touching the same column replaces the one it clashes with; Ctrl+click overlaps anyway, Shift+click shows that screen alone, None clears them (typed column filters stay and combine). The number on each button is the rows you would see after clicking it. A screen narrows the rows; it does not rank or score them."],
-    ["Heat", "Shades numeric columns over the visible rows: green / red around 0 when a column has both signs (stronger = larger), blue by rank otherwise. It shows size, not whether high is good: the Ledger gives each column's direction."],
+    ["Heat", "Shades numeric columns over the visible rows: green / red around 0 when a column has both signs (stronger = larger), blue by rank otherwise; empty cells (—) stay blank and do not stop a column from shading. It shows size, not whether high is good: the Ledger gives each column's direction."],
     ["▲ / ▼ cells", "Green / red cells written ▲+1.2 / ▼-0.8 are measured directions (the cell's evidence cleared its rule); a bare number in the same column was measured without a clear direction. They sort and filter by the number (>0, <0)."],
     ["Stats", "A footer row over the visible rows: the median of each numeric column (hover for n, quartiles, min, max, mean), the top value of each text column."],
     ["CSV", "Downloads the visible rows and columns in the order shown."],

@@ -1,11 +1,11 @@
 {
   "name": "earnings_week",
-  "description": "Every name with a print this week (W0) and next week (W1), one row each: calendar slot, tape into the print, estimates, value to peers and to its own history, past print reactions from the day files, and the day's other suites joined by EXCHANGE:TICKER. The universe floor (markets, types, market cap) is the only filter; named ids always stay in. No composite, no course.",
+  "description": "Every name with a print this week (W0) and the next two weeks (W1, W2; recipe weeks), one row each: calendar slot, tape into the print, estimates, value to peers and to its own history, past print reactions from the day files, and the day's other suites joined by EXCHANGE:TICKER. The universe floor (markets, types, market cap) is the only filter; named ids always stay in. No composite, no course.",
   "min_market_cap_usd": 1000000000,
   "markets": ["america", "uk", "germany", "france", "switzerland", "italy", "spain", "netherlands", "sweden", "denmark",
               "norway", "finland", "belgium", "austria", "ireland", "portugal", "poland"],
   "types": ["stock", "dr"],
-  "weeks": 2,
+  "weeks": 3,
   "history_newest": 200,
   "peer": {"group_field": "ind", "min_n": 6, "fields": ["pe_nfy", "evebitda", "evrev"]},
   "slot": {"amc_from_hour_utc": 13},

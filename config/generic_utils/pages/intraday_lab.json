@@ -1,0 +1,292 @@
+{
+  "name": "intraday-lab-{DAY}",
+  "page_key": "intraday_lab",
+  "requires": "{PACK}/intraday_lab/intraday_lab.duckdb",
+  "title": "Intraday lab {DAY}",
+  "subtitle": "The session's path from every all-fields run of the day (premarket, session, after-hours) and what each intraday state did next on months of day files: to the open, to the close, overnight, the next session and 5 sessions, in excess of the floor's median name. An arrow is a measured lean (t on days, both halves and the hit rate agree), never a forecast or a size. No score, no course.",
+  "tone_map": {
+    "EXTENDING": "good",
+    "FADING": "warning",
+    "REVERSING_UP": "good",
+    "REVERSING_DOWN": "bad",
+    "FLAT": "neutral",
+    "up": "good",
+    "down": "bad"
+  },
+  "tabs": [
+    {
+      "label": "Today",
+      "blocks": [
+        {"type": "stats", "from": "pages.intraday_lab.blocks.stats"},
+        {"type": "callout", "from": "pages.intraday_lab.blocks.read"},
+        {"type": "list", "from": "pages.intraday_lab.blocks.rules"},
+        {
+          "type": "table",
+          "title": "Session path: the cap-weighted US $2B+ floor at each run (last two sessions)",
+          "source": {"duckdb": "{PACK}/intraday_lab/intraday_lab.duckdb", "sql": "SELECT at_et, phase, cap_pm, pm_breadth, cap_chg, cap_gap, cap_from_open, breadth, up_open, above_vwap, relvol_med, disp, ai_spread, cap_ah, n FROM today ORDER BY at_et", "drop_missing_columns": true}
+        },
+        {
+          "type": "table",
+          "title": "Industries from the day's first session run to the newest run (3+ names)",
+          "optional": true,
+          "source": {"duckdb": "{PACK}/intraday_lab/intraday_lab.duckdb", "sql": "SELECT ind, n, mcap_b, chg_first, chg_now, drift_med, drift_up_pct, path, first_et, now_et FROM ind_now WHERE n >= 3 ORDER BY drift_med DESC", "drop_missing_columns": true},
+          "tone_field": "path",
+          "screens": [
+            {"label": "Extending", "filters": {"path": "=EXTENDING"}, "group": "Path"},
+            {"label": "Fading", "filters": {"path": "=FADING"}, "group": "Path"},
+            {"label": "Reversing", "filters": {"path": "REVERSING"}, "group": "Path"},
+            {"label": "Large (cap $100B+)", "filters": {"mcap_b": ">=100"}}
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Names now",
+      "blocks": [
+        {"type": "callout", "from": "pages.intraday_lab.blocks.names_read"},
+        {
+          "type": "table",
+          "title": "Every floor name on the newest run, the Book and named ids first: state, measured cells per target, live patterns, the risk cell's tail",
+          "source": {"duckdb": "{PACK}/intraday_lab/intraday_lab.duckdb", "sql": "SELECT symbol, ind, mcap_b, close, chg, gap, from_open, vwap_dist, relvol_pace, chg_z, drift_today, path_today, pats, to_close_up, to_close_dn, to_close_up_list, to_close_dn_list, next_day_up, next_day_dn, d5_up, d5_dn, risk_q10_next_day, risk_q10_d5, risk_pdn_d5, risk_usd_d5, value_usd, band_state, to_band_high_pct, kill_dist_pct, dec_28d, peer_gap_pct, in_book, named, note FROM live", "drop_missing_columns": true},
+          "extra_columns": ["Course", "Reason"],
+          "extra_from": "courses",
+          "tone_field": "path_today",
+          "screens": [
+            {"label": "Book", "filters": {"in_book": "=True"}, "group": "Who"},
+            {"label": "Named", "filters": {"named": "=True"}, "group": "Who"},
+            {"label": "Pattern live", "filters": {"pats": "!"}},
+            {"label": "Under VWAP", "filters": {"vwap_dist": "<0"}, "group": "VWAP"},
+            {"label": "Over VWAP 1%+", "filters": {"vwap_dist": ">=1"}, "group": "VWAP"},
+            {"label": "Leans down to the close", "filters": {"to_close_dn": ">0"}, "group": "Close"},
+            {"label": "Leans up to the close", "filters": {"to_close_up": ">0"}, "group": "Close"},
+            {"label": "Volume pace 2x+", "filters": {"relvol_pace": ">=2"}},
+            {"label": "In the bounce band", "filters": {"band_state": "=inside"}},
+            {"label": "Large (cap $50B+)", "filters": {"mcap_b": ">=50"}}
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Evidence",
+      "blocks": [
+        {"type": "callout", "from": "pages.intraday_lab.blocks.evidence_read"},
+        {
+          "type": "table",
+          "title": "Cells with an arrow (t on days, both halves and the hit rate agree), largest lift first",
+          "source": {"duckdb": "{PACK}/intraday_lab/intraday_lab.duckdb", "sql": "SELECT grp, feature, family, q, target, read, lift, lift_t, n_days, half1_lift, half2_lift, hit_lift, mean_x, q10, q90, p_dn, base_q10, base_p_dn FROM cells WHERE dir IN ('up', 'down') ORDER BY abs(lift) DESC", "drop_missing_columns": true},
+          "screens": [
+            {"label": "Premarket", "filters": {"grp": "=pre"}, "group": "Group"},
+            {"label": "Session (pooled)", "filters": {"grp": "=session"}, "group": "Group"},
+            {"label": "First hour", "filters": {"grp": "=open1h"}, "group": "Group"},
+            {"label": "After hours", "filters": {"grp": "=post"}, "group": "Group"},
+            {"label": "To the close", "filters": {"target": "=to_close"}, "group": "Target"},
+            {"label": "Next day", "filters": {"target": "=next_day"}, "group": "Target"},
+            {"label": "5 days", "filters": {"target": "=d5"}, "group": "Target"}
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Every cell (group x feature x quintile x target)",
+          "source": {"duckdb": "{PACK}/intraday_lab/intraday_lab.duckdb", "sql": "SELECT grp, feature, family, q, target, read, lift, lift_t, n_days, half1_lift, half2_lift, hit_lift, mean_x, q10, q90, p_dn FROM cells", "drop_missing_columns": true},
+          "screens": [
+            {"label": "Session (pooled)", "filters": {"grp": "=session"}, "group": "Group"},
+            {"label": "Premarket", "filters": {"grp": "=pre"}, "group": "Group"},
+            {"label": "After hours", "filters": {"grp": "=post"}, "group": "Group"},
+            {"label": "Extreme quintiles", "filters": {"q": "1|5"}}
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Patterns",
+      "blocks": [
+        {
+          "type": "table",
+          "title": "Named intraday states: record per target (lift vs every name in the same phases, t on days) and who is in each now",
+          "source": {"duckdb": "{PACK}/intraday_lab/intraday_lab.duckdb", "sql": "SELECT pattern, family, phases, live_n, to_open_read, to_close_read, overnight_read, next_day_read, d5_read, to_open_t, to_close_t, next_day_t, d5_t, to_close_days, next_day_days, d5_days, to_close_q10, next_day_q10, d5_q10, d5_p_dn, live_names, read_note, \"where\", last_day FROM patterns", "drop_missing_columns": true},
+          "screens": [
+            {"label": "Live now", "filters": {"live_n": ">0"}},
+            {"label": "Premarket / after hours", "filters": {"phases": "pre|post"}}
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Market",
+      "blocks": [
+        {"type": "callout", "from": "pages.intraday_lab.blocks.market_read"},
+        {
+          "type": "table",
+          "title": "Market readings now against their own history (one run a day per group): rank IC with the floor's next moves, today's quintile lift",
+          "source": {"duckdb": "{PACK}/intraday_lab/intraday_lab.duckdb", "sql": "SELECT grp, indicator, family, value, pctl, q, n_days, read_to_close, read_next_day, read_d5, ic_to_close, t_to_close, ic_next_day, t_next_day, ic_d5, t_d5, label FROM market_reads WHERE value IS NOT NULL", "drop_missing_columns": true}
+        },
+        {
+          "type": "table",
+          "title": "Market patterns: days seen and what the cap-weighted floor did next",
+          "source": {"duckdb": "{PACK}/intraday_lab/intraday_lab.duckdb", "sql": "SELECT pattern, grp, live, days, last, mean_to_close, mean_next_day, lift_next_day, hit_next_day, mean_d5, lift_d5, hit_d5, n_d5, read_note FROM market_patterns", "drop_missing_columns": true},
+          "screens": [{"label": "Live today", "filters": {"live": "=True"}}]
+        }
+      ]
+    },
+    {
+      "label": "Runs",
+      "blocks": [
+        {
+          "type": "table",
+          "title": "Every cached run: phase, share of the session elapsed, stale flag, the market readings",
+          "source": {"duckdb": "{PACK}/intraday_lab/intraday_lab.duckdb", "sql": "SELECT at_et, phase, frac, stale, n, cap_pm, cap_chg, cap_from_open, breadth, above_vwap, ai_spread, cap_ah FROM runs ORDER BY at_utc DESC", "drop_missing_columns": true},
+          "screens": [{"label": "Stale", "filters": {"stale": "=True"}}]
+        }
+      ]
+    }
+  ],
+  "guide": {
+    "intro": "Built by tv_scan_cli.py intraday-lab (generic_utils/intraday_lab.py, recipe config/generic_utils/intraday_lab.json) from every all-fields run cached run by run; the refresh runs it as the optional suite intraday_lab. Read Today (the path), then the Evidence arrows, then a name's row before timing an order.",
+    "sections": [
+      {"title": "What a target is", "items": [
+        "to_open: from a premarket or after-hours mark to the open it leads into (pre / post runs only).",
+        "to_close: from the scan's mark (the price in the session, the premarket price, the after-hours price) to the close of the session it leads into.",
+        "overnight: the next open's gap after that close; next_day and d5: close to close after it.",
+        "Every target is in excess of the run's floor median, so a cell says how a state did against other names on the same day, not whether the market rose."
+      ]},
+      {"title": "How to use it", "items": [
+        "Order timing, not selection: a course still comes from the Daily, the band and the kill; this page says when inside the day a fill tends to be better.",
+        "An arrow needs t on days, both halves and the hit rate to agree; a premarket read whose first half is several times its second is weaker than its t.",
+        "Session cells are small (about 0.1 to 0.4 pp): they move a fill, not a thesis. Premarket and after-hours extremes are larger (about 0.5 to 5 pp) and fade toward the floor.",
+        "One regime and about a hundred session days: n_days says how thin a read is."
+      ]}
+    ]
+  },
+  "ledger": {
+    "auto": true,
+    "entries": [
+      {"group": "Intraday lab", "rows": [
+        ["at_et", "Scan time in US Eastern time."],
+        ["phase", "Session phase of the run: pre (before the open), open1h / morning / midday / afternoon (share of the cash session elapsed: under 16%, 16-46%, 46-77%, 77-100%), post (10+ minutes after the close)."],
+        ["grp", "Group a cell is measured in: one phase, or session = every session phase pooled."],
+        ["pre", "Premarket run (before 09:30 ET)."],
+        ["open1h", "Run in the first hour of the session (under 16% of it elapsed)."],
+        ["morning", "Run with 16-46% of the session elapsed."],
+        ["midday", "Run with 46-77% of the session elapsed."],
+        ["afternoon", "Run in the last 23% of the session."],
+        ["post", "After-hours run (10+ minutes after the close)."],
+        ["session", "Every session phase pooled."],
+        ["frac", "Share of the cash session elapsed at the scan (0-1)."],
+        ["stale", "A session run still carrying the previous run's closes (80%+ identical): used as a close, not measured."],
+        ["n", "Floor names in the run (or names in the cell, by context)."],
+        ["cap_pm", "Cap-weighted premarket change of the floor, %."],
+        ["pm_breadth", "Floor names up premarket, % of those quoted."],
+        ["cap_chg", "Cap-weighted day change of the floor at the scan, %."],
+        ["cap_gap", "Cap-weighted gap at the open, %."],
+        ["cap_from_open", "Cap-weighted move since the open, %."],
+        ["breadth", "Floor names up on the day, %."],
+        ["up_open", "Floor names up since the open, %."],
+        ["above_vwap", "Floor names over their session VWAP, %."],
+        ["relvol_med", "Median volume pace of the floor (relvol_pace)."],
+        ["disp", "Dispersion: standard deviation of the day changes, pp."],
+        ["ai_spread", "AI cluster (AI build-out industries + hyperscalers) minus the rest, cap-weighted day change, pp."],
+        ["cap_ah", "Cap-weighted after-hours change of the floor, %."],
+        ["chg_first", "Median day change of the industry at the day's first session run, %."],
+        ["chg_now", "Median day change at the newest run, %."],
+        ["drift_med", "Median price drift of the industry's names from the first session run to the newest run, %."],
+        ["drift_up_pct", "Industry names higher at the newest run than at the first session run, %."],
+        ["path", "EXTENDING (the later move adds to the early one), FADING (gives some back, same sign), REVERSING_UP / REVERSING_DOWN (the day flipped sign), FLAT (drift under 0.25 pp)."],
+        ["path_today", "The name's path from the first session run to the newest run (same labels as path)."],
+        ["EXTENDING", "The later move adds to the early move."],
+        ["FADING", "The later move gives some of the early move back, same sign."],
+        ["REVERSING_UP", "Down early, up on the day now."],
+        ["REVERSING_DOWN", "Up early, down on the day now."],
+        ["FLAT", "Drift under 0.25 pp."],
+        ["first_et", "Time of the day's first session run (ET)."],
+        ["now_et", "Time of the newest run (ET)."],
+        ["chg", "Day change at the scan, %."],
+        ["gap", "Gap at the open vs the prior close, %."],
+        ["from_open", "Move since the open, %."],
+        ["vwap_dist", "Price vs the session VWAP, %."],
+        ["relvol_pace", "Volume so far against a normal day at this time of the session (TradingView relative volume / the recipe's volume curve); 1 = normal."],
+        ["chg_z", "Day change in daily-volatility units (change / Volatility.D)."],
+        ["drift_today", "Price drift from the day's first session run to the newest run, %."],
+        ["pats", "Named intraday patterns the name is in on the newest run (Patterns tab)."],
+        ["to_close_up", "Features whose cell points up to the close for this name (count; never summed with another column)."],
+        ["to_close_dn", "Features whose cell points down to the close."],
+        ["to_close_up_list", "The features behind to_close_up."],
+        ["to_close_dn_list", "The features behind to_close_dn."],
+        ["next_day_up", "Features whose cell points up for the next session (close to close)."],
+        ["next_day_dn", "Features whose cell points down for the next session."],
+        ["d5_up", "Features whose cell points up over 5 sessions."],
+        ["d5_dn", "Features whose cell points down over 5 sessions."],
+        ["risk_q10_next_day", "10th percentile of the next session's raw return in the name's risk cell (recipe risk_feature, day change in volatility units), %."],
+        ["risk_q10_d5", "10th percentile of the 5-session raw return in the risk cell, %."],
+        ["risk_pdn_d5", "Share of the risk cell's 5-session returns at -10% or worse, %."],
+        ["risk_usd_d5", "Book dollars at risk_q10_d5 on a held line."],
+        ["in_book", "Held in the Book."],
+        ["named", "Named on the command line."],
+        ["note", "Why a Book or named row has no data (not on the floor run: under $2B or listed outside the US)."],
+        ["feature", "The intraday state measured (recipe features)."],
+        ["family", "Family of the feature or pattern: open, drive, stretch, location, participation, trend; arrows are counted per family, never summed."],
+        ["q", "Quintile of the feature inside each run (1 = lowest, 5 = highest)."],
+        ["target", "to_open, to_close, overnight, next_day or d5 (Guide)."],
+        ["read", "The cell's lift with ▲ / ▼ when measured (arrow rule in the Guide)."],
+        ["lift", "Mean over days of (cell mean - every name's mean) of the target's excess, pp."],
+        ["lift_t", "t of lift on days (days / span independent)."],
+        ["n_days", "Days the cell had names on (10+ names a day for cells)."],
+        ["half1_lift", "lift on the first half of the days."],
+        ["half2_lift", "lift on the second half of the days."],
+        ["hit_lift", "Share of the cell's names beating the run median minus the same share for every name, pp."],
+        ["mean_x", "Mean excess of the cell's names, pp."],
+        ["q10", "10th percentile of the cell's raw target, %."],
+        ["q90", "90th percentile of the cell's raw target, %."],
+        ["p_dn", "Share of the cell's raw targets at or under the drop line (3% to the close / overnight, 5% next day, 10% over 5 days), %."],
+        ["base_q10", "10th percentile of the raw target for every name of the group."],
+        ["base_p_dn", "p_dn for every name of the group."],
+        ["pattern", "Named intraday state (recipe patterns / market_patterns)."],
+        ["phases", "Phases a pattern is read in."],
+        ["live_n", "Names in the pattern on the newest run."],
+        ["live_names", "The largest of them (12)."],
+        ["to_open_read", "Pattern lift to the open with ▲ / ▼ when measured."],
+        ["to_close_read", "Pattern lift to the close."],
+        ["overnight_read", "Pattern lift on the next open's gap."],
+        ["next_day_read", "Pattern lift on the next session."],
+        ["d5_read", "Pattern lift over 5 sessions."],
+        ["to_open_t", "t of the to_open lift on days."],
+        ["to_close_t", "t of the to_close lift."],
+        ["next_day_t", "t of the next_day lift."],
+        ["d5_t", "t of the d5 lift (days / 5 independent)."],
+        ["to_close_days", "Days the pattern was seen with a to_close target."],
+        ["next_day_days", "Days seen with a next_day target."],
+        ["d5_days", "Days seen with a d5 target."],
+        ["to_close_q10", "10th percentile of the pattern's raw to_close return, %."],
+        ["next_day_q10", "10th percentile of the pattern's raw next-session return, %."],
+        ["d5_q10", "10th percentile of the pattern's raw 5-session return, %."],
+        ["d5_p_dn", "Share of the pattern's 5-session returns at -10% or worse, %."],
+        ["read_note", "What the pattern or reading is, in words."],
+        ["where", "The pattern's SQL condition."],
+        ["last_day", "Last day the pattern was seen."],
+        ["indicator", "Market reading (recipe market_indicators)."],
+        ["value", "The reading on today's newest run of that group."],
+        ["pctl", "Percentile of today's value in its history (same group)."],
+        ["read_to_close", "Today's quintile lift on the floor's move to the close, ▲ / ▼ only when |t|, both halves, today's lean and the lift agree."],
+        ["read_next_day", "Same for the floor's next session."],
+        ["read_d5", "Same for the floor's next 5 sessions."],
+        ["ic_to_close", "Rank IC of the reading with the floor's move to the close."],
+        ["t_to_close", "t of ic_to_close on days."],
+        ["ic_next_day", "Rank IC with the floor's next session."],
+        ["t_next_day", "t of ic_next_day."],
+        ["ic_d5", "Rank IC with the floor's next 5 sessions."],
+        ["t_d5", "t of ic_d5 (days / 5 independent)."],
+        ["label", "The reading in words."],
+        ["live", "The pattern matches today."],
+        ["days", "Days the pattern matched."],
+        ["last", "Last day it matched."],
+        ["mean_to_close", "Mean cap-weighted floor move to the close after a match, %."],
+        ["mean_next_day", "Mean cap-weighted floor next session after a match, %."],
+        ["lift_next_day", "mean_next_day minus the mean of every day, pp."],
+        ["hit_next_day", "Matches followed by an up next session, %."],
+        ["mean_d5", "Mean cap-weighted floor 5-session return after a match, %."],
+        ["lift_d5", "mean_d5 minus the mean of every day, pp."],
+        ["hit_d5", "Matches followed by an up 5 sessions, %."],
+        ["n_d5", "Matches with a 5-session label."]
+      ]}
+    ]
+  }
+}

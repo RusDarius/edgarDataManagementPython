@@ -306,6 +306,28 @@
       "read": "Export-control headline risk on the AI chip crowd; a tighter-rules read hits the China-exposed names first."
     },
     {
+      "date": "2026-12-03",
+      "kind": "policy",
+      "event": "NSA calls for a faster move to post-quantum cryptography (2 Dec); Amazon, Anthropic, Apple, Cloudflare, Google, Microsoft, OpenAI and Oracle back it; Anthropic papers on lattice problems found by an internal Claude model; officials: no immediate and widespread threat",
+      "status": "confirmed",
+      "source": "StockAnalysis / Reuters 3 Dec 05:28 ET; CryptoSlate 3 Dec (EBA: 8% of EU banks with an operational PQC roadmap; Bank of England timeline to 2035), read 2026-12-03",
+      "symbols": [
+        "NASDAQ:PANW",
+        "NASDAQ:CRWD",
+        "NYSE:NET",
+        "NASDAQ:ZS",
+        "NASDAQ:FTNT",
+        "NASDAQ:OKTA",
+        "NYSE:IBM",
+        "NASDAQ:MSTR",
+        "NASDAQ:COIN",
+        "NASDAQ:HOOD",
+        "NYSE:V",
+        "NYSE:MA"
+      ],
+      "read": "Cyber +7-11% and quantum names up; bitcoin -10-14% to a two-year low with crypto stocks -9 to -18%; banks, payments and exchanges -2 to -4% in the US and Europe on the same morning (the link to banks is inferred, not reported). News gap-ups of +8% faded in-session since October."
+    },
+    {
       "date": "2026-12-04",
       "kind": "macro",
       "event": "November jobs report",
@@ -332,6 +354,48 @@
       "binary": true
     },
     {
+      "date": "2026-12-04",
+      "kind": "index",
+      "event": "Rocket Companies joins the S&P 500 before the open, replacing Bio-Techne (being bought by Merck KGaA for $11.3bn)",
+      "status": "confirmed",
+      "source": "S&P DJI via Yahoo Finance live, read 2026-12-02",
+      "symbols": [
+        "NYSE:RKT",
+        "NASDAQ:TECH"
+      ],
+      "read": "Index buying lands at the 3 Dec close; the add is in the price after that."
+    },
+    {
+      "date": "2026-12-04",
+      "kind": "market",
+      "event": "WSJ: OpenAI ended November at about $50bn annualised revenue, roughly flat on two months earlier and about 20% under its internal Q4 plan; NVIDIA CEO grilled at a Senate Banking hearing on chip smuggling (3 Dec)",
+      "status": "confirmed",
+      "source": "Yahoo Finance live / TipRanks / Bloomberg 4 Dec, read 2026-12-04 10:50 UTC",
+      "symbols": [
+        "NASDAQ:NVDA",
+        "NASDAQ:AMD",
+        "NASDAQ:MU",
+        "NASDAQ:SNDK",
+        "NYSE:ORCL",
+        "NASDAQ:AVGO",
+        "NYSE:TSM",
+        "NASDAQ:MSFT",
+        "NYSE:ANET",
+        "NASDAQ:INTC",
+        "NYSE:CRWV"
+      ],
+      "read": "Nasdaq-100 futures -1.9%, S&P -0.7%; NVDA -3.9%, ORCL -5.1%, SNDK -5.1%, MU -3.7% premarket; Kospi -5.0% (SK hynix -6.3%, Samsung -6.1%), Nikkei -2.7% (SoftBank -7.0%); Europe flat (+0.1% cap-weighted at 10:48 UTC, semis -2%). AI capex demand doubt on the day after the largest chip comeback in the store."
+    },
+    {
+      "date": "2026-12-04",
+      "kind": "macro",
+      "event": "November payrolls 08:30 ET: consensus about +86-93k (prior +165k), unemployment 4.1%, hourly earnings +0.3% m/m; University of Michigan sentiment (prelim) 10:00 ET. Actual: -6k, unemployment 4.0%, Sep-Oct revised down 78k, wages +0.2% m/m; UMich 55.7 (from 51.5)",
+      "status": "confirmed",
+      "source": "Yahoo Finance / TipRanks briefings 4 Dec, read 2026-12-04",
+      "symbols": [],
+      "read": "The last labour read before the 9 Dec FOMC, where a 25 bp hike was about 92% priced (CME FedWatch via World Today News 4 Dec); 10-year 5.08%."
+    },
+    {
       "date": "2026-12-09",
       "kind": "regulatory",
       "event": "NVIDIA fiscal Q3 10-Q, extended deadline (NT 10-Q filed 4 Dec, Rule 12b-25 five days); material weaknesses (tone at the top, undisclosed relationships), FY2026 ICFR sign-offs and PwC's control opinion withdrawn, no misstatement found; export-control review of Taiwan shipments open",
@@ -348,29 +412,6 @@
         ]
       },
       "binary": true
-    },
-    {
-      "date": "2026-12-04",
-      "kind": "index",
-      "event": "Rocket Companies joins the S&P 500 before the open, replacing Bio-Techne (being bought by Merck KGaA for $11.3bn)",
-      "status": "confirmed",
-      "source": "S&P DJI via Yahoo Finance live, read 2026-12-02",
-      "symbols": [
-        "NYSE:RKT",
-        "NASDAQ:TECH"
-      ],
-      "read": "Index buying lands at the 3 Dec close; the add is in the price after that."
-    },
-    {
-      "date": "2026-12-21",
-      "kind": "index",
-      "event": "Anthropic joins the Nasdaq-100 before the open (fast entry after its IPO)",
-      "status": "confirmed",
-      "source": "Yahoo Finance live, 4 Dec 2026 (14:06 UTC update), read 2026-12-04",
-      "symbols": [
-        "NASDAQ:ANT"
-      ],
-      "read": "Index buying lands at the 18 Dec close (quad witching, same day as the S&P rebalance); Nasdaq-100 funds sell the other members pro rata to make room, a small supply on the AI mega caps."
     },
     {
       "date": "2026-12-09",
@@ -405,6 +446,57 @@
       "read": "A credit extension in the deal helps hospitals and exchange insurers; a lapse is the risk."
     },
     {
+      "date": "2026-12-14",
+      "kind": "earnings",
+      "event": "Oracle fiscal Q2 results after the close; shares about +2% premarket",
+      "status": "confirmed",
+      "source": "Company Chronicle / Reuters (Yahoo) / TipRanks premarket briefings 14 Dec, read 2026-12-14",
+      "symbols": [
+        "NYSE:ORCL"
+      ],
+      "read": "The week's AI-financing read for the whole chain; low beat bar on the store (EPS surprise >= -4.4%)."
+    },
+    {
+      "date": "2026-12-15",
+      "kind": "lockup",
+      "event": "Anthropic: up to 303 million shares become eligible for sale (about $36B); shares -3.1 to -3.5% premarket 14 Dec",
+      "status": "confirmed",
+      "source": "Company Chronicle / Reuters (Yahoo) / TipRanks premarket briefings 14 Dec, read 2026-12-14",
+      "symbols": [
+        "NASDAQ:ANT"
+      ],
+      "read": "Supply event a week before its 21 Dec Nasdaq-100 entry; a supply overhang, never a buy signal by itself."
+    },
+    {
+      "date": "2026-12-15",
+      "kind": "macro",
+      "event": "US November producer prices (PPI) 08:30 ET",
+      "status": "confirmed",
+      "source": "Company Chronicle / Reuters (Yahoo) / TipRanks premarket briefings 14 Dec, read 2026-12-14",
+      "symbols": [],
+      "read": "First inflation print after the 9 Dec hike and the 3.7% November CPI."
+    },
+    {
+      "date": "2026-12-16",
+      "kind": "macro",
+      "event": "US November retail sales",
+      "status": "reported",
+      "source": "Company Chronicle / Reuters (Yahoo) / TipRanks premarket briefings 14 Dec, read 2026-12-14",
+      "symbols": [],
+      "read": "Consumer read for the airlines / travel / discretionary leaders of the last week."
+    },
+    {
+      "date": "2026-12-17",
+      "kind": "macro",
+      "event": "Bank of England and ECB rate decisions",
+      "status": "reported",
+      "source": "Company Chronicle / Reuters (Yahoo) / TipRanks premarket briefings 14 Dec, read 2026-12-14",
+      "symbols": [
+        "XETR:VUAA"
+      ],
+      "read": "European rate read the same day as NASDAQ:MU's print."
+    },
+    {
       "date": "2026-12-18",
       "kind": "index",
       "event": "Quad witching; S&P 500 quarterly rebalance effective after the close",
@@ -413,56 +505,235 @@
       "read": "Index flows and option expiry: volume, not direction."
     },
     {
-      "date": "2026-12-03",
+      "date": "2026-12-21",
+      "kind": "index",
+      "event": "Anthropic joins the Nasdaq-100 before the open (fast entry after its IPO)",
+      "status": "confirmed",
+      "source": "Yahoo Finance live, 4 Dec 2026 (14:06 UTC update), read 2026-12-04",
+      "symbols": [
+        "NASDAQ:ANT"
+      ],
+      "read": "Index buying lands at the 18 Dec close (quad witching, same day as the S&P rebalance); Nasdaq-100 funds sell the other members pro rata to make room, a small supply on the AI mega caps."
+    },
+    {
+      "date": "2026-12-21",
+      "kind": "index",
+      "event": "Nasdaq-100 annual reconstitution before the open: adds General Motors, Hilton, Kimberly-Clark, Medline; removes Alnylam, CoreWeave, DexCom, Microchip, Old Dominion (announced 11 Dec after the close)",
+      "status": "confirmed",
+      "source": "Nasdaq release via GlobeNewswire / Morningstar and Mondo Visione 12 Dec 2026, read 2026-12-16",
+      "symbols": [
+        "NASDAQ:GM",
+        "NASDAQ:HLT",
+        "NASDAQ:KMB",
+        "NASDAQ:MDLN",
+        "NASDAQ:ALNY",
+        "NASDAQ:CRWV",
+        "NASDAQ:DXCM",
+        "NASDAQ:MCHP",
+        "NASDAQ:ODFL"
+      ],
+      "read": "Index funds trade at the 18 Dec close (quad witching): buying in the adds, selling in the deletions (NASDAQ:MCHP is a Book line). Supply on the deletions is mechanical and dated; it is not a thesis change."
+    },
+    {
+      "date": "2026-12-21",
       "kind": "policy",
-      "event": "NSA calls for a faster move to post-quantum cryptography (2 Dec); Amazon, Anthropic, Apple, Cloudflare, Google, Microsoft, OpenAI and Oracle back it; Anthropic papers on lattice problems found by an internal Claude model; officials: no immediate and widespread threat",
-      "status": "confirmed",
-      "source": "StockAnalysis / Reuters 3 Dec 05:28 ET; CryptoSlate 3 Dec (EBA: 8% of EU banks with an operational PQC roadmap; Bank of England timeline to 2035), read 2026-12-03",
+      "event": "House vote (suspension, two-thirds needed) on the Senate-passed Export Controls Modernization Act: a ban on chip-equipment sales to Chinese chipmakers and possible licences to service installed tools; a veto was signalled",
+      "status": "passed 331-0 (21 Dec); sent to the President, signature open",
+      "source": "Yahoo Finance / ABC News / The Hill / StockAnalysis, read 2026-12-22",
       "symbols": [
-        "NASDAQ:PANW",
-        "NASDAQ:CRWD",
-        "NYSE:NET",
-        "NASDAQ:ZS",
-        "NASDAQ:FTNT",
-        "NASDAQ:OKTA",
-        "NYSE:IBM",
-        "NASDAQ:MSTR",
-        "NASDAQ:COIN",
-        "NASDAQ:HOOD",
-        "NYSE:V",
-        "NYSE:MA"
+        "NASDAQ:KLAC",
+        "NASDAQ:AMAT",
+        "NASDAQ:LRCX",
+        "NASDAQ:ASML"
       ],
-      "read": "Cyber +7-11% and quantum names up; bitcoin -10-14% to a two-year low with crypto stocks -9 to -18%; banks, payments and exchanges -2 to -4% in the US and Europe on the same morning (the link to banks is inferred, not reported). News gap-ups of +8% faded in-session since October."
+      "read": "Passed 331-0, a veto-proof margin. Premarket 22 Dec: NASDAQ:LRCX -5.1%, NASDAQ:AMAT -4.5%, NASDAQ:KLAC -4.5%, NASDAQ:NVDA -4.7%. The ban needs licences for key tools to China (normally denied) and may need approval to service installed tools: the second leg lower the 21 Dec plan named. Adds wait for the BIS implementing rules and for TSMC's 2027 capex on 21 Jan."
     },
     {
-      "date": "2026-12-04",
-      "kind": "market",
-      "event": "WSJ: OpenAI ended November at about $50bn annualised revenue, roughly flat on two months earlier and about 20% under its internal Q4 plan; NVIDIA CEO grilled at a Senate Banking hearing on chip smuggling (3 Dec)",
-      "status": "confirmed",
-      "source": "Yahoo Finance live / TipRanks / Bloomberg 4 Dec, read 2026-12-04 10:50 UTC",
-      "symbols": [
-        "NASDAQ:NVDA",
-        "NASDAQ:AMD",
-        "NASDAQ:MU",
-        "NASDAQ:SNDK",
-        "NYSE:ORCL",
-        "NASDAQ:AVGO",
-        "NYSE:TSM",
-        "NASDAQ:MSFT",
-        "NYSE:ANET",
-        "NASDAQ:INTC",
-        "NYSE:CRWV"
-      ],
-      "read": "Nasdaq-100 futures -1.9%, S&P -0.7%; NVDA -3.9%, ORCL -5.1%, SNDK -5.1%, MU -3.7% premarket; Kospi -5.0% (SK hynix -6.3%, Samsung -6.1%), Nikkei -2.7% (SoftBank -7.0%); Europe flat (+0.1% cap-weighted at 10:48 UTC, semis -2%). AI capex demand doubt on the day after the largest chip comeback in the store."
-    },
-    {
-      "date": "2026-12-04",
+      "date": "2026-12-22",
       "kind": "macro",
-      "event": "November payrolls 08:30 ET: consensus about +86-93k (prior +165k), unemployment 4.1%, hourly earnings +0.3% m/m; University of Michigan sentiment (prelim) 10:00 ET. Actual: -6k, unemployment 4.0%, Sep-Oct revised down 78k, wages +0.2% m/m; UMich 55.7 (from 51.5)",
-      "status": "confirmed",
-      "source": "Yahoo Finance / TipRanks briefings 4 Dec, read 2026-12-04",
+      "event": "US Conference Board consumer confidence (December)",
+      "status": "scheduled",
+      "source": "Investrade weekly event calendar 21-25 Dec 2026 / LiteFinance week ahead 21-27 Dec 2026, read 2026-12-18 (tentative until BEA / Conference Board confirm)",
       "symbols": [],
-      "read": "The last labour read before the 9 Dec FOMC, where a 25 bp hike was about 92% priced (CME FedWatch via World Today News 4 Dec); 10-year 5.08%."
+      "read": "Consumer read for the discretionary laggards (online travel, cruise, apparel) in the holiday week."
+    },
+    {
+      "date": "2026-12-23",
+      "kind": "macro",
+      "event": "US Q3 GDP final estimate, November core PCE price index and durable goods orders (8:30 ET)",
+      "status": "scheduled",
+      "source": "Investrade weekly event calendar 21-25 Dec 2026 / LiteFinance week ahead 21-27 Dec 2026, read 2026-12-18 (tentative until BEA / Conference Board confirm)",
+      "symbols": [
+        "XETR:VUAA"
+      ],
+      "read": "The Fed is hiking (4.00-4.25% after 9 Dec, January hike odds about 85%) and October core PCE was 3.3% y/y: a hot print lifts January odds and the 10-year, which hit long-duration growth and the AI cluster hardest; a cool one is the year-end relief read."
+    },
+    {
+      "date": "2026-12-24",
+      "kind": "market",
+      "event": "US early close (stocks 13:00 ET, bonds 14:00 ET); weekly jobless claims 8:30 ET",
+      "status": "scheduled",
+      "source": "Quantumvest December 2026 economic calendar (week view) / Investrade 21-25 Dec, read 2026-12-18",
+      "symbols": [],
+      "read": "Half session on thin volume: limits in the band rather than market orders; a close-based kill reads this short session's close."
+    },
+    {
+      "date": "2026-12-25",
+      "kind": "market",
+      "event": "US markets closed (Christmas)",
+      "status": "scheduled",
+      "source": "Quantumvest December 2026 economic calendar / LiteFinance week ahead, read 2026-12-18",
+      "symbols": [],
+      "read": "No session: a print or kill rule waits for 28 Dec."
+    },
+    {
+      "date": "2026-12-30",
+      "kind": "product",
+      "event": "AST SpaceMobile BlueBird launch window (next test of the build-out cadence after a six-month delay)",
+      "status": "expected",
+      "source": "24/7 Wall St 11 and 17 Dec 2026, read 2026-12-17",
+      "symbols": [
+        "NASDAQ:ASTS"
+      ],
+      "read": "The story lane's catalyst: no entry before it flies; a successful launch and a close over the 20-day open the $2.5k ticket."
+    },
+    {
+      "date": "2027-01-01",
+      "kind": "market",
+      "event": "US markets closed (New Year's Day)",
+      "status": "scheduled",
+      "source": "NYSE / Nasdaq holiday calendar, read 2026-12-18",
+      "symbols": [],
+      "read": "Last trading day of 2026 is 31 Dec: year-end tax sales (XETR:VUAA's last Xetra day is 30 Dec) settle before it."
+    },
+    {
+      "date": "2027-01-05",
+      "kind": "lockup",
+      "event": "Anthropic: second staggered lock-up release, up to 303 million shares eligible for sale",
+      "status": "confirmed",
+      "source": "Crypto Briefing / FourWeekMBA lock-up schedule from the S-1/A (23 release dates through Nov 2027), read 2026-12-16",
+      "symbols": [
+        "NASDAQ:ANT"
+      ],
+      "read": "Supply overhang two weeks after the Nasdaq-100 entry; the 15 Dec tranche closed +4.9%, so the market absorbed the first one."
+    },
+    {
+      "date": "2027-01-05",
+      "kind": "policy",
+      "event": "Export Controls Modernization Act (S. 6088): signature or veto window (10 days, Sundays excepted, after presentment; Congress has adjourned, so a pocket veto is possible) and the start of Commerce / BIS implementing rules",
+      "status": "expected (date estimated from the presentment rule)",
+      "source": "The Hill / CBS News, 21-22 Dec 2026, read 2026-12-22",
+      "symbols": [
+        "NASDAQ:KLAC",
+        "NASDAQ:AMAT",
+        "NASDAQ:LRCX",
+        "NASDAQ:ASML",
+        "NASDAQ:NVDA",
+        "NASDAQ:AMD"
+      ],
+      "read": "Signature makes it law; the dollar hit to the toolmakers comes from the BIS licence and servicing rules, not the vote. A pocket veto would be relief for the group."
+    },
+    {
+      "date": "2027-01-08",
+      "kind": "macro",
+      "event": "US employment report for December 2026 (8:30 ET)",
+      "status": "scheduled",
+      "source": "BLS release calendar January 2027 (bls.gov/schedule/2027/01_sched.htm), read 2026-12-18",
+      "symbols": [
+        "XETR:VUAA"
+      ],
+      "read": "First hard labor read with the Fed hiking (4.00-4.25%): strong payrolls keep the January hike priced; the long-duration growth and AI cluster carry the rate risk."
+    },
+    {
+      "date": "2027-01-13",
+      "kind": "macro",
+      "event": "US CPI for December 2026 (8:30 ET)",
+      "status": "scheduled",
+      "source": "BLS release calendar January 2027, read 2026-12-18",
+      "symbols": [
+        "XETR:VUAA"
+      ],
+      "read": "The last inflation print before the 27 Jan FOMC: core above 0.3% m/m lifts hike odds; read with PPI the next day."
+    },
+    {
+      "date": "2027-01-14",
+      "kind": "macro",
+      "event": "US PPI for December 2026 (8:30 ET)",
+      "status": "scheduled",
+      "source": "BLS release calendar January 2027, read 2026-12-18",
+      "symbols": [],
+      "read": "Feeds the core PCE estimate for the FOMC; minor on its own."
+    },
+    {
+      "date": "2027-01-18",
+      "kind": "market",
+      "event": "US markets closed (Martin Luther King Jr. Day)",
+      "status": "scheduled",
+      "source": "BLS / NYSE holiday calendar, read 2026-12-18",
+      "symbols": [],
+      "read": "Four-session week before the January FOMC."
+    },
+    {
+      "date": "2027-01-19",
+      "kind": "lockup",
+      "event": "Anthropic: lock-up release, up to 353 million shares eligible for sale",
+      "status": "confirmed",
+      "source": "Crypto Briefing / FourWeekMBA lock-up schedule from the S-1/A, read 2026-12-16",
+      "symbols": [
+        "NASDAQ:ANT"
+      ],
+      "read": "Larger tranche; read the close of the release day against the 20-day before adding."
+    },
+    {
+      "date": "2027-01-21",
+      "kind": "earnings_outside",
+      "event": "TSMC Q4 2026 results and 2027 capex guide (TradingView next-release date 21 Jan before the US open; TSMC has not announced)",
+      "status": "expected",
+      "source": "TradingView day file 18 Dec 2026 (NYSE:TSM earnings_release_next_date); Capital Markets Elite Group expects 21 Jan, days.to estimates 14 Jan; Q4 2025 reported 15 Jan 2026; read 2026-12-18",
+      "symbols": [
+        "NYSE:TSM",
+        "NASDAQ:AMAT",
+        "NASDAQ:KLAC",
+        "NASDAQ:LRCX",
+        "NASDAQ:NVDA"
+      ],
+      "read": "The first 2027 capex number from the largest buyer of chip tools: it tests the >30% / >$200B 2027 wafer-fab equipment outlook (Applied, Lam, KLA) after NASDAQ:MU's modest capex cut; NASDAQ:AMAT's second half-size add waits for it."
+    },
+    {
+      "date": "2027-01-27",
+      "kind": "central_bank",
+      "event": "FOMC decision (meeting 26-27 Jan; statement 14:00 ET, press conference 14:30 ET)",
+      "status": "scheduled",
+      "source": "Federal Reserve 2027 meeting schedule (press release 12 Nov 2026), read 2026-12-18",
+      "symbols": [
+        "XETR:VUAA"
+      ],
+      "read": "Hike odds about 85% (OUTSIDE 15 Dec): a hike is priced; a hold or a softer dot path is the upside surprise for long-duration growth and the AI cluster."
+    },
+    {
+      "date": "2027-01-29",
+      "kind": "policy",
+      "event": "CMS CY2028 Medicare Advantage advance notice (expected late January / early February; at OIRA review since 4 Dec 2026); final rate notice by 5 Apr 2027",
+      "status": "expected",
+      "source": "Holland & Knight 24 Nov 2026; reginfo.gov EO 12866 review list; CMS 2027 cycle (advance 26 Jan 2026, final 6 Apr 2026), read 2026-12-21",
+      "symbols": [
+        "NYSE:UNH",
+        "NYSE:HUM",
+        "NYSE:ELV",
+        "NYSE:CI"
+      ],
+      "read": "Two-sided for MA-heavy insurers (last cycle: near-flat advance notice sold the group off, the April final rallied it ~11%). NYSE:CI has little MA exposure: the least affected name."
+    },
+    {
+      "date": "2027-02-02",
+      "kind": "lockup",
+      "event": "Anthropic: lock-up release, up to 353 million shares eligible for sale",
+      "status": "confirmed",
+      "source": "Crypto Briefing / FourWeekMBA lock-up schedule from the S-1/A, read 2026-12-16",
+      "symbols": [
+        "NASDAQ:ANT"
+      ],
+      "read": "Last large January-February tranche before the first public print; co-founder and largest holders stay locked up to 365 days."
     }
   ]
 }

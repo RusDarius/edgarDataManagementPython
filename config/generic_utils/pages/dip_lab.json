@@ -1,0 +1,1230 @@
+{
+ "name": "dip-lab-{DAY}",
+ "page_key": "dip_lab",
+ "requires": "{PACK}/dip_lab/dip_lab.duckdb",
+ "title": "Dip lab {DAY}",
+ "subtitle": "What buying (and selling) on the way down paid on the panel store, by depth under the 60-file high, cluster (AI vs the rest) and estimate direction; ladder vs one buy, the knife vs the confirmed bounce; sell-and-rebuy plans vs holding; each Book line's rungs, trigger and rebuy prices; and the operator's own fills scored. Each column is one read; nothing is summed.",
+ "sources_extra": [
+  "dip lab {PACK}/dip_lab (tv_scan_cli.py dip-lab --pack {PACK}; generic_utils/dip_lab.py; config/generic_utils/dip_lab.json)",
+  "execution ledger {PACK}/execution_ledger (tv_scan_cli.py execution-ledger; generic_utils/execution_ledger.py; config/generic_utils/execution_ledger.json): Book file history (holdings-scoring runs), the decision journal's calls, the panel store"
+ ],
+ "tone_map": {
+  "on_plan": "good",
+  "above_band": "warning",
+  "off_plan": "warning",
+  "against": "bad",
+  "no_call": "neutral"
+ },
+ "tabs": [
+  {
+   "label": "Book",
+   "blocks": [
+    {
+     "type": "callout",
+     "from": "update.banner"
+    },
+    {
+     "type": "stats",
+     "from": "pages.dip_lab.blocks.stats"
+    },
+    {
+     "type": "callout",
+     "from": "pages.dip_lab.blocks.read"
+    },
+    {
+     "type": "table",
+     "from": "pages.dip_lab.blocks.plan"
+    },
+    {
+     "type": "list",
+     "from": "pages.dip_lab.blocks.rules"
+    },
+    {
+     "type": "table",
+     "title": "Book and named lines: depth under the 60-file high, what that cell paid, the rung prices with their cell's record, the trigger state today and the rebuy prices with that plan's record",
+     "source": {
+      "duckdb": "{PACK}/dip_lab/dip_lab.duckdb",
+      "sql": "SELECT symbol, cluster, close, hi60, dd60, depth, est_dir, cell_fx_28, cell_hit_28, cell_p_dn_28, cell_m_pos_28, cell_m_n_28, cell_fx_56, rung_20_px, rung_20_fx_28, rung_30_px, rung_30_fx_28, rung_40_px, rung_40_fx_28, rung_50_px, rung_50_fx_28, trigger, rebuy_10_px, rb_10, rb_fill_10, rb_miss_10, rebuy_15_px, rb_15, rb_fill_15, rb_miss_15, rb_hold, rb_n, book_usd, avg_px, wt_nav, bounce_low, bounce_high, bounce_kill FROM names WHERE in_book OR named ORDER BY in_book DESC, book_usd DESC NULLS LAST",
+      "drop_missing_columns": true
+     },
+     "extra_columns": [
+      "Course",
+      "Reason"
+     ],
+     "extra_from": "courses",
+     "column_groups": [
+      [
+       "Now",
+       [
+        "cluster",
+        "close",
+        "hi60",
+        "dd60",
+        "depth",
+        "est_dir"
+       ]
+      ],
+      [
+       "This cell's record (28 / 56 days)",
+       [
+        "cell_fx_28",
+        "cell_hit_28",
+        "cell_p_dn_28",
+        "cell_m_pos_28",
+        "cell_m_n_28",
+        "cell_fx_56"
+       ]
+      ],
+      [
+       "Rungs (60-file high x (1 - d%)) and their cell's 28-day excess",
+       [
+        "rung_20_px",
+        "rung_20_fx_28",
+        "rung_30_px",
+        "rung_30_fx_28",
+        "rung_40_px",
+        "rung_40_fx_28",
+        "rung_50_px",
+        "rung_50_fx_28"
+       ]
+      ],
+      [
+       "Sell and rebuy (28-day record of today's trigger)",
+       [
+        "trigger",
+        "rebuy_10_px",
+        "rb_10",
+        "rb_fill_10",
+        "rb_miss_10",
+        "rebuy_15_px",
+        "rb_15",
+        "rb_fill_15",
+        "rb_miss_15",
+        "rb_hold",
+        "rb_n"
+       ]
+      ],
+      [
+       "Book and bands",
+       [
+        "book_usd",
+        "avg_px",
+        "wt_nav",
+        "bounce_low",
+        "bounce_high",
+        "bounce_kill"
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Day state",
+   "blocks": [
+    {
+     "type": "callout",
+     "from": "pages.dip_lab.blocks.day_read"
+    },
+    {
+     "type": "table",
+     "title": "Book and named lines today: the day's class, the line's move bin in its cluster (1 = fell most) and volume bin (1 = lightest), and what that cell paid next (excess over the floor median)",
+     "source": {
+      "duckdb": "{PACK}/dip_lab/dip_lab.duckdb",
+      "sql": "SELECT symbol, cluster, close, dd60, day_class, day_move_bin, day_vol_bin, day_fx_7, day_t_7, day_fx_28, day_t_28, day_n_days, day_cell FROM names WHERE (in_book OR named) AND day_class IS NOT NULL ORDER BY in_book DESC, day_fx_7 DESC",
+      "drop_missing_columns": true
+     },
+     "extra_from": "courses",
+     "extra_columns": [
+      "Course"
+     ],
+     "column_groups": [
+      [
+       "Now",
+       [
+        "cluster",
+        "close",
+        "dd60"
+       ]
+      ],
+      [
+       "Today's day state",
+       [
+        "day_class",
+        "day_move_bin",
+        "day_vol_bin"
+       ]
+      ],
+      [
+       "That cell's record",
+       [
+        "day_fx_7",
+        "day_t_7",
+        "day_fx_28",
+        "day_t_28",
+        "day_n_days",
+        "day_cell"
+       ]
+      ]
+     ]
+    },
+    {
+     "type": "table",
+     "title": "Day cells: class of store day x cluster x move bin x volume bin, what followed at 7 and 28 days (mean over days of the day's mean excess over the floor median; t over non-overlapping blocks; % of days positive)",
+     "source": {
+      "duckdb": "{PACK}/dip_lab/dip_lab.duckdb",
+      "sql": "SELECT day_class, cluster, move_bin, vol_bin, n_days, n_rows, fx_7, t_7, days_pos_7, fx_28, t_28, days_pos_28, n_blk_28 FROM day_cells",
+      "drop_missing_columns": true
+     },
+     "screens": [
+      {
+       "label": "AI-only sell-off days",
+       "filters": {
+        "day_class": "=ai_rotation"
+       },
+       "group": "Class"
+      },
+      {
+       "label": "Market sharp down",
+       "filters": {
+        "day_class": "=mkt_sharp_down"
+       },
+       "group": "Class"
+      },
+      {
+       "label": "Market down",
+       "filters": {
+        "day_class": "=mkt_down"
+       },
+       "group": "Class"
+      },
+      {
+       "label": "Market up",
+       "filters": {
+        "day_class": "=mkt_up"
+       },
+       "group": "Class"
+      },
+      {
+       "label": "AI cluster",
+       "filters": {
+        "cluster": "=ai"
+       },
+       "group": "Cluster"
+      },
+      {
+       "label": "Outside AI",
+       "filters": {
+        "cluster": "=other"
+       },
+       "group": "Cluster"
+      },
+      {
+       "label": "All volumes",
+       "filters": {
+        "vol_bin": "=all"
+       },
+       "group": "Volume"
+      }
+     ]
+    },
+    {
+     "type": "table",
+     "title": "Store days by class (median move of the floor, the AI cluster and the rest, %); every other day left out",
+     "source": {
+      "duckdb": "{PACK}/dip_lab/dip_lab.duckdb",
+      "sql": "SELECT as_of, day_class, m_all, m_ai, m_other, n FROM day_states WHERE day_class <> 'other_day' ORDER BY as_of DESC"
+     }
+    }
+   ]
+  },
+  {
+   "label": "Depth",
+   "blocks": [
+    {
+     "type": "callout",
+     "from": "pages.dip_lab.blocks.depth_read"
+    },
+    {
+     "type": "table",
+     "title": "What a close at each depth under the 60-file high paid next, by cluster and estimate direction (excess over the day's floor median; every name-day, overlapping)",
+     "source": {
+      "duckdb": "{PACK}/dip_lab/dip_lab.duckdb",
+      "sql": "SELECT cluster, est, depth, n_rows, n_days, n_names, fx_7, fwd_28, med_28, fx_28, hit_28, q10_28, q90_28, p_up_28, p_dn_28, t_28, n_blk_28, m_pos_28, m_n_28, fx_28_h1, fx_28_h2, fwd_56, fx_56, hit_56, p_up_56, p_dn_56, m_pos_56, m_n_56 FROM cells",
+      "drop_missing_columns": true
+     },
+     "screens": [
+      {
+       "label": "AI cluster",
+       "filters": {
+        "cluster": "=ai"
+       },
+       "group": "Cluster"
+      },
+      {
+       "label": "Outside AI",
+       "filters": {
+        "cluster": "=other"
+       },
+       "group": "Cluster"
+      },
+      {
+       "label": "All names",
+       "filters": {
+        "cluster": "=all"
+       },
+       "group": "Cluster"
+      },
+      {
+       "label": "Estimates rising",
+       "filters": {
+        "est": "=up"
+       },
+       "group": "Estimates"
+      },
+      {
+       "label": "Estimates flat / cut",
+       "filters": {
+        "est": "=down"
+       },
+       "group": "Estimates"
+      },
+      {
+       "label": "Either",
+       "filters": {
+        "est": "=all"
+       },
+       "group": "Estimates"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Entry plans",
+   "blocks": [
+    {
+     "type": "callout",
+     "from": "pages.dip_lab.blocks.plans_read"
+    },
+    {
+     "type": "table",
+     "title": "Entry plans on drawdown episodes: one buy at the first close 20% under the high, a ladder of equal-dollar rungs, the knife at -40% and the confirmed bounce (raw return to the horizon)",
+     "source": {
+      "duckdb": "{PACK}/dip_lab/dip_lab.duckdb",
+      "sql": "SELECT plan, cluster, est, h, n, names, days, mean, med, hit, q10, q90, p_up, p_dn, m_pos, m_n, rungs_mean, all_rungs_pct, off_low_med FROM plans",
+      "drop_missing_columns": true
+     },
+     "screens": [
+      {
+       "label": "AI cluster",
+       "filters": {
+        "cluster": "=ai"
+       },
+       "group": "Cluster"
+      },
+      {
+       "label": "Outside AI",
+       "filters": {
+        "cluster": "=other"
+       },
+       "group": "Cluster"
+      },
+      {
+       "label": "28 days",
+       "filters": {
+        "h": "=28"
+       },
+       "group": "Horizon"
+      },
+      {
+       "label": "56 days",
+       "filters": {
+        "h": "=56"
+       },
+       "group": "Horizon"
+      },
+      {
+       "label": "Either estimates",
+       "filters": {
+        "est": "=all"
+       },
+       "group": "Estimates"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Sell and rebuy",
+   "blocks": [
+    {
+     "type": "callout",
+     "from": "pages.dip_lab.blocks.rebuy_read"
+    },
+    {
+     "type": "table",
+     "title": "Sell and rebuy vs holding: each plan minus holding, in % of the line (positive = the plan beat holding); fill = the share whose rebuy filled, miss = the mean when it did not",
+     "source": {
+      "duckdb": "{PACK}/dip_lab/dip_lab.duckdb",
+      "sql": "SELECT trigger, level, cluster, est, h, n, names, days, hold, hold_med, low_med, out, out_win, fill_5, rebuy_5, win_5, miss_5, fill_10, rebuy_10, win_10, miss_10, fill_15, rebuy_15, win_15, miss_15, reclaim FROM rebuy",
+      "drop_missing_columns": true
+     },
+     "screens": [
+      {
+       "label": "Bounce in a downtrend (trim zone)",
+       "filters": {
+        "trigger": "=bounce"
+       },
+       "group": "Trigger"
+      },
+      {
+       "label": "Loser (X% under the 20-file high)",
+       "filters": {
+        "trigger": "=loser"
+       },
+       "group": "Trigger"
+      },
+      {
+       "label": "AI cluster",
+       "filters": {
+        "cluster": "=ai"
+       },
+       "group": "Cluster"
+      },
+      {
+       "label": "Outside AI",
+       "filters": {
+        "cluster": "=other"
+       },
+       "group": "Cluster"
+      },
+      {
+       "label": "28 days",
+       "filters": {
+        "h": "=28"
+       },
+       "group": "Horizon"
+      },
+      {
+       "label": "56 days",
+       "filters": {
+        "h": "=56"
+       },
+       "group": "Horizon"
+      }
+     ]
+    },
+    {
+     "type": "table",
+     "title": "The same by month of the trigger (one month can carry a plan: April 2026 was the V-shaped month where rebuys did not fill)",
+     "source": {
+      "duckdb": "{PACK}/dip_lab/dip_lab.duckdb",
+      "sql": "SELECT trigger, level, cluster, h, month, n, hold, out, fill_10, rebuy_10, fill_15, rebuy_15, miss_15 FROM rebuy_months",
+      "drop_missing_columns": true
+     },
+     "screens": [
+      {
+       "label": "Bounce 12, AI, 28 days",
+       "filters": {
+        "trigger": "=bounce",
+        "level": "=12",
+        "cluster": "=ai",
+        "h": "=28"
+       }
+      },
+      {
+       "label": "Loser 12, outside AI, 28 days",
+       "filters": {
+        "trigger": "=loser",
+        "level": "=12",
+        "cluster": "=other",
+        "h": "=28"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Names in a dip",
+   "blocks": [
+    {
+     "type": "callout",
+     "from": "pages.dip_lab.blocks.names_read"
+    },
+    {
+     "type": "table",
+     "title": "Floor names 15%+ under their 60-file high today: depth, estimates, the cell's record, rungs and the trigger state",
+     "source": {
+      "duckdb": "{PACK}/dip_lab/dip_lab.duckdb",
+      "sql": "SELECT symbol, company, ind, cluster, mcap_b, close, hi60, dd60, up_lo20, est, est_dir, cell_fx_28, cell_hit_28, cell_p_up_28, cell_p_dn_28, cell_fx_56, rung_40_px, rung_40_gap_pct, rung_40_fx_28, rung_50_px, rung_50_fx_28, trigger, rebuy_10_px, rb_10, rb_fill_10, earn_date, dec_28d, warn_level, street_left, bounce_low, bounce_high, bounce_kill FROM names WHERE dd60 <= -15 ORDER BY dd60",
+      "drop_missing_columns": true
+     },
+     "screens": [
+      {
+       "label": "AI deep rung (40%+ under, estimates rising)",
+       "filters": {
+        "cluster": "=ai",
+        "est_dir": "=up",
+        "dd60": "<=-40"
+       },
+       "explain": "The cells where AI adds paid on the store: +2.0 pp at 40-50% under and +14.9 at 50%+ under, at 28 days (22 Dec 2026), with a wide 56-day spread."
+      },
+      {
+       "label": "Outside AI, 15-35% under, estimates rising",
+       "filters": {
+        "cluster": "=other",
+        "est_dir": "=up",
+        "dd60": "-35..-15"
+       },
+       "explain": "The outside-AI dip that paid: +2.1 / +3.1 pp at 28 days (15-25 / 25-35% under), 6 of 6 months (22 Dec 2026)."
+      },
+      {
+       "label": "AI bounce trigger on (trim zone)",
+       "filters": {
+        "cluster": "=ai",
+        "trigger": "bounce"
+       },
+       "explain": "AI names 20%+ under the high that bounced 8-12%+ off the 20-file low: the sell-and-rebuy record beat holding outside V-shaped months."
+      },
+      {
+       "label": "AI mid-dip (15-40% under)",
+       "filters": {
+        "cluster": "=ai",
+        "dd60": "-40..-15"
+       },
+       "explain": "The zone where AI adds lost (-4 pp at 28 days): planned rungs and patience."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Execution",
+   "requires": "{PACK}/execution_ledger/execution_ledger.duckdb",
+   "blocks": [
+    {
+     "type": "callout",
+     "from": "pages.dip_lab.blocks.execution_read"
+    },
+    {
+     "type": "table",
+     "title": "Scorecard: buys and sales in the last 7 / 28 days and the whole window (dollars, on-plan and deep shares, edge signed by side)",
+     "source": {
+      "duckdb": "{PACK}/execution_ledger/execution_ledger.duckdb",
+      "sql": "SELECT \"window\", side, n, usd, on_plan_usd_pct, deep_usd_pct, n_7, edge_7, n_28, edge_28, n_now, edge_now FROM scorecard",
+      "drop_missing_columns": true
+     }
+    },
+    {
+     "type": "table",
+     "title": "Buys by depth under the 60-file high on the fill day",
+     "source": {
+      "duckdb": "{PACK}/execution_ledger/execution_ledger.duckdb",
+      "sql": "SELECT depth, n, usd, names, n_7, edge_7, hit_7, n_28, edge_28, edge_28_med, hit_28, fx_28, usd_edge_28, n_now, edge_now, hit_now, usd_edge_now FROM by_depth ORDER BY depth",
+      "drop_missing_columns": true
+     }
+    },
+    {
+     "type": "table",
+     "title": "Fills by the call in force (on plan / above band / off plan / against / no call)",
+     "source": {
+      "duckdb": "{PACK}/execution_ledger/execution_ledger.duckdb",
+      "sql": "SELECT side, plan, n, usd, names, n_7, edge_7, n_28, edge_28, hit_28, n_now, edge_now, hit_now, usd_edge_now FROM by_plan",
+      "drop_missing_columns": true
+     },
+     "tone_field": "plan"
+    },
+    {
+     "type": "table",
+     "title": "Every fill since the window start, newest first: price, size, depth, the call in force, what followed",
+     "source": {
+      "duckdb": "{PACK}/execution_ledger/execution_ledger.duckdb",
+      "sql": "SELECT day, symbol, side, d_shares, px, usd, cluster, dd60, depth, plan, call_course, call_band_lo, call_band_hi, call_plan_px, call_kill, ret_7, edge_7, ret_28, edge_28, fx_28, ret_now, edge_now FROM fills ORDER BY ts DESC",
+      "drop_missing_columns": true
+     },
+     "tone_field": "plan",
+     "screens": [
+      {
+       "label": "Buys",
+       "filters": {
+        "side": "BUY|OPEN"
+       },
+       "group": "Side"
+      },
+      {
+       "label": "Sales",
+       "filters": {
+        "side": "SELL|CLOSE"
+       },
+       "group": "Side"
+      },
+      {
+       "label": "Against the call",
+       "filters": {
+        "plan": "=against"
+       },
+       "group": "Plan"
+      },
+      {
+       "label": "On plan",
+       "filters": {
+        "plan": "=on_plan"
+       },
+       "group": "Plan"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "guide": {
+  "intro": "The dip lab answers 'should I add, wait, or trim here?' with what the same state paid on the store (29 Mar 2026 on, US $2B+), split by cluster because the AI cluster behaved unlike everything else in 2026. Read Book first (each line's depth, its rungs and the trigger), then Depth (what each zone paid), Entry plans (ladder vs one buy, knife vs bounce), Sell and rebuy (trimming into a bounce with a resting buy lower), Names in a dip (the floor names in the zones that paid), and Execution (the operator's own fills against the call and the depth).",
+  "sections": [
+   {
+    "title": "Depth and cells",
+    "text": "Depth = the close against the highest close of the last 60 store files (about 12 weeks) inside one split_seq, so a split restarts the window. A cell is cluster x estimates x depth; its fx is the mean excess over that day's median floor name. Name-days overlap: read n_days, t and the months columns before a mean."
+   },
+   {
+    "title": "Day state",
+    "text": "Each store day gets a class from its median moves (the whole floor, the AI cluster, the rest). The cells say what the names that fell most / least that day did over the next 7 and 28 days, by volume. An in-session scan classes today on the move so far: re-read after the close."
+   },
+   {
+    "title": "Rungs",
+    "text": "rung_<d>_px = the 60-file high x (1 - d%). rung_<d>_fx_28 is the record of the depth bucket that price lands in for the name's cluster and estimates: a rung in a losing bucket is a reason to move the order deeper, not to skip the plan."
+   },
+   {
+    "title": "Sell and rebuy",
+    "text": "The record compares selling at the trigger close and resting a buy b% lower (filled at the limit when a close reached it, else cash at the recipe rate) against holding. fill and miss say how often the rebuy filled and what not filling cost. In V-shaped months the rebuy does not fill and the miss is large: the read is a partial trim with a resting order, not an exit."
+   },
+   {
+    "title": "Execution",
+    "text": "Fills are rebuilt from the Book file history; the run time stands in for the fill time and a sale's price is that run's close. plan = the journal call in force at the fill: on_plan (bought at or under the band or planned limit, sold on a TRIM / EXIT), above_band, off_plan (bought on a WATCH / HOLD, sold a held line), against (bought on a PASS / EXIT / NO_ADD course, sold on an ADD) or no_call."
+   }
+  ]
+ },
+ "ledger": {
+  "auto": true,
+  "entries": [
+   {
+    "group": "Dip lab: Book read",
+    "rows": [
+     [
+      "Depth now",
+      "The close against the 60-file high (%, and the high) with the estimate direction today."
+     ],
+     [
+      "Cell record (28 d)",
+      "Today's cell (cluster x estimates x depth): mean excess over the median floor name 28 days later, points, and its hit rate."
+     ],
+     [
+      "Rungs (28-d record)",
+      "Prices at 30 / 40 / 50% under the 60-file high, each with the 28-day excess of the depth bucket it lands in (same cluster and estimates)."
+     ],
+     [
+      "Rebuy prices (record vs hold)",
+      "Today's close x 0.90 and x 0.85, each with that sell-and-rebuy plan's record for today's trigger: points vs holding at 28 days and the share filled; hold = holding's own mean return, n = events."
+     ]
+    ]
+   },
+   {
+    "group": "Dip lab: depth and cells",
+    "rows": [
+     [
+      "cluster",
+      "ai = the recipe cluster (AI build-out industries, hyperscalers, the chips_semicap theme: chip-equipment makers TradingView files under Industrial Machinery); other = every other floor name; all = both (cells and plans)."
+     ],
+     [
+      "hi60",
+      "Highest close of the last 60 store files (about 12 weeks) inside one split_seq."
+     ],
+     [
+      "dd60",
+      "Close against hi60, %: -40 = 40% under the 60-file high. Empty when the split_seq has under the recipe's min_files files."
+     ],
+     [
+      "depth",
+      "Bucket of dd60 (recipe depth_edges): 0-5, 5-15, 15-25, 25-35, 35-40, 40-50, 50+ (% under the 60-file high); an edge belongs to the shallower bucket."
+     ],
+     [
+      "est",
+      "On cells: the estimate split (up = 3-month next-year EPS revision above 0, down = at or under 0, all = both). On names: the revision itself, %."
+     ],
+     [
+      "est_dir",
+      "up = 3-month next-year EPS revision above 0, down = at or under 0, empty = unknown."
+     ],
+     [
+      "up_lo20",
+      "Close against the lowest close of the last 20 files, %."
+     ],
+     [
+      "n_rows",
+      "Name-days in the cell."
+     ],
+     [
+      "fwd_28",
+      "Mean raw return 28 days later, % (clipped)."
+     ],
+     [
+      "med_28",
+      "Median raw return 28 days later, %."
+     ],
+     [
+      "fx_7",
+      "Mean excess over the day's floor median 7 days later, points."
+     ],
+     [
+      "fx_28",
+      "Mean excess over the day's floor median 28 days later, points."
+     ],
+     [
+      "fx_56",
+      "Mean excess over the day's floor median 56 days later, points."
+     ],
+     [
+      "fwd_56",
+      "Mean raw return 56 days later, %."
+     ],
+     [
+      "hit_28",
+      "Share of rows beating the floor median at 28 days, %."
+     ],
+     [
+      "hit_56",
+      "Share of rows beating the floor median at 56 days, %."
+     ],
+     [
+      "q10_28",
+      "10th percentile of the raw 28-day return, %."
+     ],
+     [
+      "q90_28",
+      "90th percentile of the raw 28-day return, %."
+     ],
+     [
+      "p_up_28",
+      "Share of rows with a raw +20% (recipe tail_pct) or more at 28 days, %."
+     ],
+     [
+      "p_dn_28",
+      "Share of rows with a raw -20% or worse at 28 days, %."
+     ],
+     [
+      "p_up_56",
+      "Share of rows with a raw +20% or more at 56 days, %."
+     ],
+     [
+      "p_dn_56",
+      "Share of rows with a raw -20% or worse at 56 days, %."
+     ],
+     [
+      "t_28",
+      "t of the 28-day excess over non-overlapping 28-day calendar blocks (n_blk_28 of them); empty under 3 blocks."
+     ],
+     [
+      "n_blk_28",
+      "Independent 28-day blocks behind t_28."
+     ],
+     [
+      "m_pos_28",
+      "Months whose mean 28-day excess was above 0."
+     ],
+     [
+      "m_n_28",
+      "Months with rows (m_pos_28 of m_n_28)."
+     ],
+     [
+      "m_pos_56",
+      "Months whose mean 56-day excess was above 0."
+     ],
+     [
+      "m_n_56",
+      "Months with rows at 56 days."
+     ],
+     [
+      "fx_28_h1",
+      "Mean 28-day excess in the store's first half of labelled days."
+     ],
+     [
+      "fx_28_h2",
+      "Mean 28-day excess in the second half."
+     ],
+     [
+      "cell_fx_28",
+      "The record of today's cell (cluster x estimates x depth): mean 28-day excess, points."
+     ],
+     [
+      "cell_hit_28",
+      "Today's cell: share beating the floor median at 28 days, %."
+     ],
+     [
+      "cell_p_up_28",
+      "Today's cell: share with a raw +20% at 28 days, %."
+     ],
+     [
+      "cell_p_dn_28",
+      "Today's cell: share with a raw -20% at 28 days, %."
+     ],
+     [
+      "cell_m_pos_28",
+      "Today's cell: months with a positive mean 28-day excess."
+     ],
+     [
+      "cell_m_n_28",
+      "Today's cell: months with rows."
+     ],
+     [
+      "cell_fx_56",
+      "Today's cell: mean 56-day excess, points."
+     ],
+     [
+      "rung_20_px",
+      "Price 20% under the 60-file high."
+     ],
+     [
+      "rung_30_px",
+      "Price 30% under the 60-file high."
+     ],
+     [
+      "rung_40_px",
+      "Price 40% under the 60-file high."
+     ],
+     [
+      "rung_50_px",
+      "Price 50% under the 60-file high."
+     ],
+     [
+      "rung_40_gap_pct",
+      "The 40% rung against today's close, % (negative = under the close)."
+     ],
+     [
+      "rung_20_fx_28",
+      "Mean 28-day excess of the depth bucket the 20% rung lands in (same cluster and estimates)."
+     ],
+     [
+      "rung_30_fx_28",
+      "The same for the 30% rung."
+     ],
+     [
+      "rung_40_fx_28",
+      "The same for the 40% rung."
+     ],
+     [
+      "rung_50_fx_28",
+      "The same for the 50% rung."
+     ]
+    ]
+   },
+   {
+    "group": "Dip lab: plans",
+    "rows": [
+     [
+      "plan",
+      "single = one buy at the first close 20% under the 60-file high; ladder_deployed = equal-dollar rungs at 20 / 30 / 40% under the high at the trigger, return on the dollars that filled; ladder_committed = the same on all rungs (unfilled ones earn cash); knife = the first close 40% under; bounce = the first close over the prior 10 closes while still 25% under. On the Execution tab: on_plan / above_band / off_plan / against / no_call (see the Guide)."
+     ],
+     [
+      "h",
+      "Horizon, calendar days to the first file at least that far."
+     ],
+     [
+      "names",
+      "Distinct names behind the row."
+     ],
+     [
+      "days",
+      "Distinct start days behind the row."
+     ],
+     [
+      "mean",
+      "Mean raw return of the plan to the horizon, %."
+     ],
+     [
+      "med",
+      "Median raw return, %."
+     ],
+     [
+      "hit",
+      "Share of episodes with a positive return, %."
+     ],
+     [
+      "q10",
+      "10th percentile of the return, %."
+     ],
+     [
+      "q90",
+      "90th percentile of the return, %."
+     ],
+     [
+      "p_up",
+      "Share with +20% or more, %."
+     ],
+     [
+      "p_dn",
+      "Share with -20% or worse, %."
+     ],
+     [
+      "m_pos",
+      "Months whose mean return was above 0."
+     ],
+     [
+      "m_n",
+      "Months with episodes."
+     ],
+     [
+      "rungs_mean",
+      "Mean number of ladder rungs filled."
+     ],
+     [
+      "all_rungs_pct",
+      "Share of ladders that filled every rung (the fall reached the deepest rung), %."
+     ],
+     [
+      "off_low_med",
+      "Bounce plan: how far over the fall's low the confirmed entry bought, median %."
+     ]
+    ]
+   },
+   {
+    "group": "Dip lab: sell and rebuy",
+    "rows": [
+     [
+      "trigger",
+      "bounce = 20%+ under the 60-file high and the first close Y% over the 20-file low (level = Y); loser = the first close X% under the 20-file high (level = X). On names: today's state, the largest level met (a state can be days old; the record is of first crossings)."
+     ],
+     [
+      "level",
+      "The trigger's percent (Y for bounce, X for loser)."
+     ],
+     [
+      "hold",
+      "Mean raw return of holding through the horizon, %."
+     ],
+     [
+      "hold_med",
+      "Median raw return of holding, %."
+     ],
+     [
+      "low_med",
+      "Median lowest close inside the horizon against the trigger close, %."
+     ],
+     [
+      "out",
+      "Sell and keep cash, minus holding, points of the line (positive = selling beat holding)."
+     ],
+     [
+      "out_win",
+      "Share of events where selling beat holding, %."
+     ],
+     [
+      "fill_5",
+      "Share whose resting rebuy 5% under the sale filled, %."
+     ],
+     [
+      "fill_10",
+      "Share whose rebuy 10% under filled, %."
+     ],
+     [
+      "fill_15",
+      "Share whose rebuy 15% under filled, %."
+     ],
+     [
+      "rebuy_5",
+      "Sell and rest a buy 5% lower (filled at the limit, else cash), minus holding, points."
+     ],
+     [
+      "rebuy_10",
+      "The same with the rebuy 10% lower."
+     ],
+     [
+      "rebuy_15",
+      "The same with the rebuy 15% lower."
+     ],
+     [
+      "win_5",
+      "Share where the 5% rebuy plan beat holding, %."
+     ],
+     [
+      "win_10",
+      "Share where the 10% rebuy plan beat holding, %."
+     ],
+     [
+      "win_15",
+      "Share where the 15% rebuy plan beat holding, %."
+     ],
+     [
+      "miss_5",
+      "Mean of the 5% plan minus holding when the rebuy did not fill (the rally given up), points."
+     ],
+     [
+      "miss_10",
+      "The same for the 10% plan."
+     ],
+     [
+      "miss_15",
+      "The same for the 15% plan."
+     ],
+     [
+      "reclaim",
+      "Sell and buy back on the first close at or over the sale price, minus holding, points."
+     ],
+     [
+      "rebuy_10_px",
+      "Today's close x 0.90: the resting rebuy price of the 10% plan."
+     ],
+     [
+      "rebuy_15_px",
+      "Today's close x 0.85."
+     ],
+     [
+      "rb_10",
+      "rebuy_10 for today's trigger, cluster and estimates at 28 days (rb_h)."
+     ],
+     [
+      "rb_15",
+      "rebuy_15 for today's trigger at 28 days."
+     ],
+     [
+      "rb_fill_10",
+      "fill_10 for today's trigger, %."
+     ],
+     [
+      "rb_fill_15",
+      "fill_15 for today's trigger, %."
+     ],
+     [
+      "rb_miss_10",
+      "miss_10 for today's trigger, points."
+     ],
+     [
+      "rb_miss_15",
+      "miss_15 for today's trigger, points."
+     ],
+     [
+      "rb_hold",
+      "hold for today's trigger at 28 days, %."
+     ],
+     [
+      "rb_n",
+      "Events behind today's trigger record."
+     ]
+    ]
+   },
+   {
+    "group": "Execution ledger",
+    "rows": [
+     [
+      "side",
+      "BUY = shares added to a held line; OPEN = a new line; SELL = shares removed; CLOSE = a line that left the Book (sides in the scorecard: buys = BUY + OPEN, sells = SELL + CLOSE)."
+     ],
+     [
+      "BUY",
+      "Shares added to a held line (price = added cost / added shares)."
+     ],
+     [
+      "OPEN",
+      "A new Book line (price = its average)."
+     ],
+     [
+      "SELL",
+      "Shares removed from a line (price = that run's close: the Book keeps the average on a sale)."
+     ],
+     [
+      "CLOSE",
+      "A line that left the Book (price = its last close)."
+     ],
+     [
+      "window",
+      "Scorecard window: the last 7 / 28 days before the newest store day, or the whole ledger window."
+     ],
+     [
+      "d_shares",
+      "Shares added (+) or removed (-)."
+     ],
+     [
+      "usd",
+      "Dollars of the fill (shares x price x the line's USD rate); on summaries the sum."
+     ],
+     [
+      "on_plan_usd_pct",
+      "Share of the window's dollars filled on plan, %."
+     ],
+     [
+      "deep_usd_pct",
+      "Share of the window's dollars filled 35%+ under the 60-file high, %."
+     ],
+     [
+      "n_7",
+      "Fills with a 7-day read."
+     ],
+     [
+      "n_28",
+      "Fills with a 28-day read."
+     ],
+     [
+      "n_now",
+      "Fills with a read to the newest close."
+     ],
+     [
+      "ret_7",
+      "Raw return from the fill price to the first store file at least 7 days later, %."
+     ],
+     [
+      "ret_28",
+      "The same at 28 days."
+     ],
+     [
+      "ret_now",
+      "The same to the newest store close."
+     ],
+     [
+      "edge_7",
+      "ret_7 signed by side (+ buy, - sale: a sale scores the move it avoided; negative = a gain missed); on summaries the mean."
+     ],
+     [
+      "edge_28",
+      "The same at 28 days."
+     ],
+     [
+      "edge_now",
+      "The same to the newest close."
+     ],
+     [
+      "edge_28_med",
+      "Median edge_28."
+     ],
+     [
+      "hit_7",
+      "Share of fills with edge_7 above 0, %."
+     ],
+     [
+      "hit_28",
+      "Share with edge_28 above 0, %."
+     ],
+     [
+      "hit_now",
+      "Share with edge_now above 0, %."
+     ],
+     [
+      "fx_28",
+      "Excess of the fill over the median floor name for the same files, signed by side, points (mean on summaries)."
+     ],
+     [
+      "usd_edge_28",
+      "Dollars of edge at the fills' sizes at 28 days."
+     ],
+     [
+      "usd_edge_now",
+      "Dollars of edge at the fills' sizes to now."
+     ],
+     [
+      "call_course",
+      "The journal course in force at the fill (newest call at or before the run time)."
+     ],
+     [
+      "call_band_lo",
+      "That call's band low."
+     ],
+     [
+      "call_band_hi",
+      "That call's band top."
+     ],
+     [
+      "call_plan_px",
+      "That call's planned limit price."
+     ],
+     [
+      "call_kill",
+      "That call's kill."
+     ],
+     [
+      "on_plan",
+      "A buy on a NEW / ADD course at or under the band top or planned limit (1% tolerance), a HOLD with a planned add at or under its limit, or a sale on a TRIM / EXIT course."
+     ],
+     [
+      "above_band",
+      "A buy on a NEW / ADD course over its band and limit."
+     ],
+     [
+      "off_plan",
+      "A buy on a WATCH / WAIT / HOLD course without a planned add, or a sale of a held / watched line."
+     ],
+     [
+      "against",
+      "A buy on a PASS / EXIT / TRIM / SHORT course or one saying no add (HOLD_NO_ADD), or a sale on a NEW / ADD course."
+     ],
+     [
+      "no_call",
+      "No journal call on the name before the fill."
+     ]
+    ]
+   },
+   {
+    "group": "Dip lab: day state",
+    "rows": [
+     [
+      "day_class",
+      "The store day's class: the first recipe class (config/generic_utils/dip_lab.json day_state.classes) whose bounds the day's median moves meet. Values: mkt_sharp_down, mkt_down, ai_rotation, ai_down, mkt_up, other_day."
+     ],
+     [
+      "mkt_sharp_down",
+      "Day class: the median US floor name ($2B+) moved -1.5% or less that day."
+     ],
+     [
+      "mkt_down",
+      "Day class: the median floor name moved -1.0% to -1.5%."
+     ],
+     [
+      "ai_rotation",
+      "Day class: the AI cluster's median name moved -2.0% or less while the median name outside it held at -0.6% or better (an AI-only sell-off; not a market down day)."
+     ],
+     [
+      "ai_down",
+      "Day class: the AI cluster's median name moved -2.0% or less with the rest down more than 0.6%, the market median above -1.0%."
+     ],
+     [
+      "mkt_up",
+      "Day class: the median floor name moved +1.0% or more."
+     ],
+     [
+      "other_day",
+      "Day class: every day that met no other class."
+     ],
+     [
+      "day_move_bin / move_bin",
+      "The name's move that day ranked among its own cluster (AI or the rest) that day, in thirds: 1/3 = fell most, 3/3 = rose most (or fell least). Empty off the floor."
+     ],
+     [
+      "day_vol_bin / vol_bin",
+      "The name's relative volume (relvol, the session's volume pace against its average) ranked among all floor names that day, in thirds: 1/3 = lightest, 3/3 = heaviest; all = every volume."
+     ],
+     [
+      "day_fx_7 / day_fx_28 / fx_7 / fx_28",
+      "The cell's record: the mean over its days of each day's mean excess return (points over the day's median floor name) 7 / 28 days later."
+     ],
+     [
+      "day_t_7 / day_t_28 / t_7 / t_28",
+      "t of that mean over non-overlapping calendar blocks of 7 / 28 days (n_blk_*): days that cluster in one week count once."
+     ],
+     [
+      "days_pos_7 / days_pos_28",
+      "Share of the cell's days whose mean excess was positive, %."
+     ],
+     [
+      "day_n_days / n_days",
+      "Store days in the cell; cells under the recipe's min_days are left out."
+     ],
+     [
+      "day_cell",
+      "The cell the line sits in today: class | cluster | move bin | volume bin (the volume cell when it has enough days, else all volumes)."
+     ],
+     [
+      "m_all / m_ai / m_other",
+      "Median one-day move that day (%): every floor name, the AI cluster's names, the rest."
+     ]
+    ]
+   }
+  ]
+ }
+}

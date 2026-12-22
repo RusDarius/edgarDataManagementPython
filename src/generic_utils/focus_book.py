@@ -713,6 +713,15 @@ def make_tickets(fset: Sequence[Mapping[str, Any]], wide: Any, levels: Mapping[s
         if sup:
             lvl = max(sup)
             leg(s, "swing +10% at support", "swing", "long", size, m, lvl * (1 + up), lvl * (1 - dn), seg, round(lvl, 4))
+        # Right-tail legs (recipe tickets.tail_legs): the odds of a large move before a wider stop, at the mark or resting at support.
+        for tl in t.get("tail_legs") or []:
+            tgt, stp = float(tl.get("target_pct", 20)) / 100, float(tl.get("stop_pct", 12)) / 100
+            if str(tl.get("at") or "mark") == "support":
+                if sup:
+                    lvl = max(sup)
+                    leg(s, str(tl["label"]), "tail", "long", size, m, lvl * (1 + tgt), lvl * (1 - stp), seg, round(lvl, 4))
+            else:
+                leg(s, str(tl["label"]), "tail", "long", size, m, m * (1 + tgt), m * (1 - stp), seg)
     return out
 
 
@@ -761,12 +770,15 @@ SELECT x.* EXCLUDE (is_short),
   round(ss.ev28_post) AS ss_ev28_post, round(ss.missed_usd_28) AS ss_missed_28,
   round(t1.ev28) AS t1_ev28, round(t1.ev28_pre) AS t1_ev28_pre, round(t1.ev28_post) AS t1_ev28_post,
   CASE WHEN t1.ev28_pre > 0 AND t1.ev28_post < 0 THEN round(100.0 * -t1.ev28_post / (t1.ev28_pre - t1.ev28_post)) END AS t1_p_need,
-  round(st.ev56) AS st_ev56, round(st.ev56_post) AS st_ev56_post
+  round(st.ev56) AS st_ev56, round(st.ev56_post) AS st_ev56_post,
+  round(tl.target, 2) AS tail_tgt, round(tl.kill, 2) AS tail_stop, tl.p_win_28 AS tail_p_win_28, tl.p_loss_28 AS tail_p_loss_28,
+  round(tl.ev28) AS tail_ev28, round(tl.ev56) AS tail_ev56
 FROM x
 LEFT JOIN tk sm ON sm.symbol = x.symbol AND sm.label = CASE WHEN x.is_short THEN 'short swing at the mark' ELSE 'swing +10% at the mark' END
 LEFT JOIN tk ss ON ss.symbol = x.symbol AND ss.label = CASE WHEN x.is_short THEN 'short at the 4-week high' ELSE 'swing +10% at support' END
 LEFT JOIN tk t1 ON t1.symbol = x.symbol AND t1.label = CASE WHEN x.is_short THEN 'short to the 50-day (+10% stop)' ELSE 'mark to T1' END
-LEFT JOIN tk st ON st.symbol = x.symbol AND st.label = 'mark to street'"""
+LEFT JOIN tk st ON st.symbol = x.symbol AND st.label = 'mark to street'
+LEFT JOIN tk tl ON tl.symbol = x.symbol AND tl.label = {TAIL} AND NOT x.is_short"""
 
 PLAN_SQL = """WITH op AS ({PIVOT})
 SELECT p.ord AS "#", p.symbol, p.course AS "Course", p.entry AS "Entry", round(t.mark, 2) AS mark, round(t.fill_px, 2) AS fill_px,
@@ -802,7 +814,9 @@ def build_view(fset: Any, wide: Any, swing: Any, levels: Any, tickets: Any, odds
     try:
         for name, df in (("fs", fset), ("wide", wide), ("sw", swing), ("lv", levels), ("tickets", tickets), ("odds", odds)):
             con.register(name, df)
-        return con.execute(VIEW_SQL.replace("{PIVOT}", _odds_pivot(recipe.get("odds_frames") or {}))).fetchdf()
+        tails = [str(t.get("label")) for t in (recipe.get("tickets") or {}).get("tail_legs") or [] if t.get("label")]
+        sql = VIEW_SQL.replace("{PIVOT}", _odds_pivot(recipe.get("odds_frames") or {})).replace("{TAIL}", _q(tails[0]) if tails else "NULL")
+        return con.execute(sql).fetchdf()
     finally:
         con.close()
 

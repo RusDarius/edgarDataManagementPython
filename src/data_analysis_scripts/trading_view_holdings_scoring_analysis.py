@@ -2185,6 +2185,43 @@ def _book_direction_to_signal(direction: Any) -> str:
     return mapping.get(text, text or "neutral_watch")
 
 
+def _listing_match_sql(alias: str) -> tuple[str, str]:
+    """Join condition and match rank of a source table's ``symbol`` against a held line (``target.symbol``,
+    ``target.bare``): 0 = the exact EXCHANGE:TICKER, 1 = a row carrying the bare ticker, 2 = another exchange's
+    listing of the same ticker, allowed only when the held line names no exchange. A listed line never takes a
+    sibling listing's close (XETR:VUAA is not LSE:VUAA or EURONEXT:VUAA: another quote currency, another close).
+    Callers keep the best rank per line and drop a rank-2 match that is not unique (ambiguous: reported, not
+    guessed)."""
+    col = f"{alias}.symbol"
+    cond = (
+        f"({col} = target.symbol OR {col} = target.bare "
+        f"OR (strpos(target.symbol, ':') = 0 AND {col} LIKE ('%:' || target.bare)))"
+    )
+    rank = f"CASE WHEN {col} = target.symbol THEN 0 WHEN {col} = target.bare THEN 1 ELSE 2 END"
+    return cond, rank
+
+
+def _best_listing_sql(select_sql: str, table_name: str, alias: str, order_column: str) -> str:
+    """SELECT over ``target`` LEFT JOIN ``table_name`` keeping one row per lookup_key: the best listing rank
+    (``_listing_match_sql``), ties broken by ``order_column``; a non-unique cross-exchange match is dropped."""
+    cond, rank = _listing_match_sql(alias)
+    return f"""
+        , matched AS (
+            SELECT target.lookup_key, {select_sql},
+                {rank} AS _listing_rank,
+                count(*) OVER (PARTITION BY target.lookup_key, {rank}) AS _listing_n
+            FROM target
+            LEFT JOIN {table_name} {alias}
+                ON {alias}.run_id = ?
+                AND {cond}
+        )
+        SELECT * EXCLUDE (_listing_rank, _listing_n)
+        FROM matched
+        WHERE NOT (_listing_rank = 2 AND _listing_n > 1)
+        QUALIFY row_number() OVER (PARTITION BY lookup_key ORDER BY _listing_rank, {order_column}) = 1
+        """
+
+
 def _fetch_etf_book_rows(
     source: MovePredictionSource,
     matched: Sequence[MatchedHolding],
@@ -2217,15 +2254,7 @@ def _fetch_etf_book_rows(
         WITH target(symbol, bare, lookup_key) AS (
             VALUES {values_sql}
         )
-        SELECT target.lookup_key, {quoted}
-        FROM target
-        LEFT JOIN {table_name} b
-            ON b.run_id = ?
-            AND (
-                b.symbol = target.symbol
-                OR b.symbol = target.bare
-                OR b.symbol LIKE ('%:' || target.bare)
-            )
+        {_best_listing_sql(quoted, table_name, "b", "symbol")}
         """,
         parameters=[*flat_params, source.run_id],
     )
@@ -2281,15 +2310,7 @@ def _fetch_etf_raw_close_rows(
         WITH target(symbol, bare, lookup_key) AS (
             VALUES {values_sql}
         )
-        SELECT target.lookup_key, {", ".join(select_parts)}
-        FROM target
-        LEFT JOIN raw_scan_rows r
-            ON r.run_id = ?
-            AND (
-                r.symbol = target.symbol
-                OR r.symbol = target.bare
-                OR r.symbol LIKE ('%:' || target.bare)
-            )
+        {_best_listing_sql(", ".join(select_parts), "raw_scan_rows", "r", "raw_symbol")}
         """,
         parameters=[*flat_params, source.run_id],
     )

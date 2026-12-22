@@ -139,5 +139,32 @@ class ColumnGroupRenderTests(unittest.TestCase):
         self.assertIn("function moveCol", doc)
 
 
+class WeekSummaryTests(unittest.TestCase):
+    def test_weeks_sessions_prints_and_read(self):
+        from datetime import date
+
+        from generic_utils.catalyst_outlook import week_summaries
+
+        ev = [
+            {"date": "2026-12-18", "week": "W0", "kind": "earnings", "symbol": "NYSE:DRI", "slot": "BMO", "mcap_b": 22.0, "in_book": False},
+            {"date": "2026-12-21", "week": "W1", "kind": "index", "symbol": "NASDAQ:ANT", "detail": "Nasdaq-100 reconstitution", "in_book": False},
+            {"date": "2026-12-21", "week": "W1", "kind": "index", "symbol": "NASDAQ:MCHP", "detail": "Nasdaq-100 reconstitution", "in_book": True},
+            {"date": "2026-12-22", "week": "W1", "kind": "earnings", "symbol": "NASDAQ:PAYX", "slot": "BMO", "mcap_b": 38.0, "in_book": False},
+            {"date": "2026-12-22", "week": "W1", "kind": "earnings", "symbol": "NYSE:TINY", "slot": "AMC", "mcap_b": 1.2, "in_book": True},
+            {"date": "2026-12-24", "week": "W1", "kind": "market", "detail": "US early close (stocks 13:00 ET)"},
+            {"date": "2026-12-25", "week": "W1", "kind": "market", "detail": "US markets closed (Christmas)"},
+        ]
+        w = week_summaries(ev, date(2026, 12, 18), {"weeks": 3, "print_floor_b": 3})
+        self.assertEqual([r["week"] for r in w], ["W0", "W1", "W2"])
+        self.assertEqual((w[0]["open_sessions"], w[0]["prints_week"], w[0]["largest_prints"]), (1, 1, "NYSE:DRI 18 Dec BMO"))
+        self.assertEqual((w[1]["open_sessions"], w[1]["closed_days"], w[1]["early_close"]), (4, "25 Dec", "24 Dec"))
+        self.assertEqual((w[1]["prints_week"], w[1]["n_prints_large"], w[1]["largest_prints"]), (2, 1, "NASDAQ:PAYX 22 Dec BMO"))
+        self.assertEqual(w[1]["book_prints"], "NYSE:TINY 22 Dec AMC")  # a held print is named whatever its size
+        self.assertIn("21 Dec Nasdaq-100 reconstitution (NASDAQ:ANT, NASDAQ:MCHP)", w[1]["dated_events"])
+        self.assertNotIn("closed", w[1]["dated_events"])  # a closed day is a session count, not an event
+        self.assertTrue(w[1]["week_read"].startswith("W1 21 Dec-25 Dec: 4 sessions (25 Dec closed, 24 Dec early close)"))
+        self.assertEqual((w[2]["open_sessions"], w[2]["prints_week"], w[2]["book_prints"]), (5, 0, None))
+
+
 if __name__ == "__main__":
     unittest.main()

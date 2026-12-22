@@ -126,6 +126,21 @@ class TestCanvasPage(unittest.TestCase):
                        "w:Object.fromEntries(t._w)", "tr.hdr th .rz{"):
             self.assertIn(marker, doc)
 
+    def test_grid_script_reads_placeholders_as_empty_and_locks_columns(self):
+        from generic_utils.canvas_page import TABLE_HOWTO, build_page, render_html
+
+        doc = render_html(build_page(self._spec(), base_dir=Path(".")))
+        # "—" (the empty-cell placeholder) must not count as text when a column is typed, sorted, summarised or
+        # filtered: a numeric column with gaps keeps Heat and Stats (16 Dec 2026: val_vs_ind with 9 of 22 empty)
+        for marker in ("NIL=s=>!s||s==='—'", "if(NIL(s))continue;", "rk=(s,v)=>v!==null?0:NIL(s)?2:1",
+                       ".filter(s=>!NIL(s))"):
+            self.assertIn(marker, doc)
+        # right-click column menu with locks kept in the saved layout, a locked header never drags
+        for marker in ("addEventListener('contextmenu'", "function colMenu(t,th,x,y)", "function pin(t)",
+                       "lock:(t._lock||[]).map(c=>c._key)", "(t._lock||[]).includes(th))return;", ".cmenu{", "th.lk::before"):
+            self.assertIn(marker, doc)
+        self.assertIn("Column menu / lock", [row[0] for row in TABLE_HOWTO])
+
     def test_upgrade_page_assets_swaps_only_style_and_script(self):
         import os
 

@@ -79,5 +79,41 @@ class DownsideBuildTests(unittest.TestCase):
         self.assertEqual((cap1["n_windows"], cap1["worst_pct"], cap1["worst_start"], cap1["p_le_10"]), (4, -10.0, days[1], 0.25))
 
 
+
+class TestBasketReads(unittest.TestCase):
+    def test_ols_two_recovers_both_slopes(self):
+        from generic_utils.downside_risk import ols_two
+
+        x1 = [1.0, -2.0, 0.5, 3.0, -1.0, 2.0, -0.5, 1.5]
+        x2 = [0.2, 0.1, -0.4, 0.3, 0.6, -0.2, 0.5, -0.1]
+        ys = [0.8 * a + 1.5 * b + 0.1 for a, b in zip(x1, x2)]
+        b1, b2 = ols_two(ys, x1, x2)
+        self.assertAlmostEqual(b1, 0.8, places=9)
+        self.assertAlmostEqual(b2, 1.5, places=9)
+        self.assertEqual(ols_two([1.0, 2.0], [1.0, 2.0], [1.0, 2.0]), (None, None))
+
+    def test_basket_reads_beta_and_worst_windows(self):
+        from datetime import date, timedelta
+
+        from generic_utils.downside_risk import basket_reads
+
+        days = [date(2026, 1, 1) + timedelta(days=i) for i in range(60)]
+        cap = [0.5 if i % 2 else -0.5 for i in range(60)]
+        bask = [(-6.0 if i in (10, 11, 12, 13, 14) else (1.0 if i % 3 else -1.0)) for i in range(60)]
+        mkt = [{"as_of": d, "cap": c} for d, c in zip(days, cap)]
+        own = {f"NASDAQ:B{k}": {d: b for d, b in zip(days, bask)} for k in range(3)}
+        own["NASDAQ:L"] = {d: 0.5 * b + 1.0 * c for d, b, c in zip(days, bask, cap)}
+        lines = [{"symbol": "NASDAQ:L", "value_usd": 10000.0}]
+        out = basket_reads(lines, own, mkt, {"key": "k", "min_members": 3, "worst_share": 0.1, "window_files": 5},
+                           ["NASDAQ:B0", "NASDAQ:B1", "NASDAQ:B2"], min_steps=20)
+        rec = lines[0]["_bk"]["k"]
+        self.assertAlmostEqual(rec["beta"], 0.5, places=6)  # the cap step held
+        self.assertAlmostEqual(rec["beta_cap"], 1.0, places=6)
+        self.assertEqual(out["members_in_store"], 3)
+        self.assertLess(out["worst5_med_pct"], -20.0)  # the five -6% steps compound
+        self.assertLess(rec["worst5_usd"], -1000.0)
+        self.assertLess(out["book_worst5_usd"], -1000.0)
+
+
 if __name__ == "__main__":
     unittest.main()

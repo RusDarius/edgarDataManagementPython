@@ -20,6 +20,10 @@ From the panel store (US floor, close to close between consecutive day files, sp
 - ``scenarios``: per market move: the Book's dollars and % of NAV at store beta, down-step beta and TradingView beta.
 - ``plans``: each row of the pack's capital plans (recipe ``plans``, PACK/<plan>/plan.csv): the dollars it moves and the beta
   dollars with them (``beta_delta_usd``); ``spec.plans_after`` gives the Book's beta and cluster as % of NAV once a plan fills.
+- ``baskets`` (recipe ``baskets``, e.g. the neocloud / AI-credit crowd): an equal-weight basket of a theme's names; each line
+  gets ``bk_<key>_beta`` (its slope on the basket with the cap step held), ``bk_<key>_corr`` and its median move on the
+  basket's worst steps and worst non-overlapping windows (``bk_<key>_worst5_usd`` in today's dollars); the table holds the
+  basket's own cuts and the Book's median dollars on those windows. A crowd the Book does not hold can still reach it.
 
 No ranking, no cutoff, no course: floor, horizons, moves and marks are recipe knobs (config/generic_utils/downside_risk.json).
 Store windows overlap and the store is months, not cycles: ``n_indep`` says how many independent windows stand behind a tail.
@@ -83,6 +87,89 @@ def correlation(ys: Sequence[float], xs: Sequence[float]) -> float | None:
         return None
     mx, my = mean(xs), mean(ys)
     return sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / (len(xs) * sx * sy)
+
+
+def ols_two(ys: Sequence[float], x1: Sequence[float], x2: Sequence[float]) -> tuple[float | None, float | None]:
+    """Slopes of y on two regressors with an intercept (normal equations on demeaned series); (None, None) when singular."""
+    n = len(ys)
+    if n < 3 or len(x1) != n or len(x2) != n:
+        return None, None
+    my, m1, m2 = sum(ys) / n, sum(x1) / n, sum(x2) / n
+    s11 = sum((a - m1) ** 2 for a in x1)
+    s22 = sum((b - m2) ** 2 for b in x2)
+    s12 = sum((a - m1) * (b - m2) for a, b in zip(x1, x2))
+    s1y = sum((a - m1) * (y - my) for a, y in zip(x1, ys))
+    s2y = sum((b - m2) * (y - my) for b, y in zip(x2, ys))
+    det = s11 * s22 - s12 * s12
+    if abs(det) < 1e-12:
+        return None, None
+    return (s1y * s22 - s2y * s12) / det, (s2y * s11 - s1y * s12) / det
+
+
+def compound(steps: Sequence[float]) -> float:
+    """Percent steps -> one percent move."""
+    level = 1.0
+    for x in steps:
+        level *= 1.0 + x / 100.0
+    return (level - 1.0) * 100.0
+
+
+def basket_reads(lines: Sequence[dict[str, Any]], own: Mapping[str, Mapping[date, float]], mkt: Sequence[Mapping[str, Any]],
+                 basket: Mapping[str, Any], members: Sequence[str], *, min_steps: int) -> dict[str, Any]:
+    """Per-line beta / correlation to an equal-weight basket with the cap step held, and the line's median move on the basket's
+    worst steps and worst non-overlapping windows; mutates ``lines`` (``_bk``) and returns the basket's own summary."""
+    key = str(basket["key"])
+    min_m = int(basket.get("min_members") or 3)
+    worst_q = float(basket.get("worst_share") or 0.1)
+    w = max(int(basket.get("window_files") or 5), 1)
+    found = [m for m in members if own.get(m)]
+    b_step: dict[date, float] = {}
+    for m in mkt:
+        vals = [own[s][m["as_of"]] for s in found if m["as_of"] in own[s]]
+        if len(vals) >= min_m:
+            b_step[m["as_of"]] = sum(vals) / len(vals)
+    days = [m["as_of"] for m in mkt if m["as_of"] in b_step]
+    cap = {m["as_of"]: float(m["cap"]) for m in mkt}
+
+    def worst_k(n: int) -> int:
+        return max(1, int(round(n * worst_q))) if n else 0
+
+    # The basket's worst share by rank (ties at a quantile cut would pull in more than the share).
+    worst1 = sorted(days, key=lambda d: b_step[d])[:worst_k(len(days))]
+    cut1 = max((b_step[d] for d in worst1), default=None)
+    wins = [days[k:k + w] for k in range(0, len(days) - w + 1, w)]
+    b5 = [compound([b_step[d] for d in win]) for win in wins]
+    order5 = sorted(range(len(wins)), key=lambda i: b5[i])[:worst_k(len(wins))]
+    worst5 = [wins[i] for i in order5]
+    cut5 = max((b5[i] for i in order5), default=None)
+    book_usd = []
+    for win in worst5:
+        tot = 0.0
+        for ln in lines:
+            mine = own.get(ln["symbol"]) or {}
+            if all(d in mine for d in win):
+                tot += ln["value_usd"] * compound([mine[d] for d in win]) / 100.0
+        book_usd.append(tot)
+    for ln in lines:
+        mine = own.get(ln["symbol"]) or {}
+        pairs = [(mine[d], b_step[d], cap[d]) for d in days if d in mine]
+        rec: dict[str, Any] = {"n": len(pairs)}
+        if len(pairs) >= min_steps:
+            ys, bs, cs = [p[0] for p in pairs], [p[1] for p in pairs], [p[2] for p in pairs]
+            rec["beta"], rec["beta_cap"] = ols_two(ys, bs, cs)
+            rec["corr"] = correlation(ys, bs)
+            on1 = [mine[d] for d in worst1 if d in mine]
+            rec["worst1_pct"] = quantile(on1, 0.5) if on1 else None
+            on5 = [compound([mine[d] for d in win]) for win in worst5 if all(d in mine for d in win)]
+            rec["worst5_pct"] = quantile(on5, 0.5) if on5 else None
+            rec["worst5_usd"] = ln["value_usd"] * rec["worst5_pct"] / 100.0 if rec["worst5_pct"] is not None else None
+        ln.setdefault("_bk", {})[key] = rec
+    return {"basket": key, "label": basket.get("label"), "members": len(members), "members_in_store": len(found),
+            "steps": len(days), "window_files": w, "worst_share": worst_q,
+            "worst1_cut_pct": _r(cut1), "worst1_med_pct": _r(quantile([b_step[d] for d in worst1], 0.5)) if worst1 else None,
+            "worst5_cut_pct": _r(cut5), "worst5_med_pct": _r(quantile([b5[i] for i in order5], 0.5)) if worst5 else None,
+            "n_worst5": len(worst5), "book_worst5_usd": _r(quantile(book_usd, 0.5), 0) if book_usd else None,
+            "book_worst5_min_usd": _r(min(book_usd), 0) if book_usd else None}
 
 
 def levels_from_steps(steps: Sequence[float]) -> list[float]:
@@ -150,6 +237,16 @@ def cluster_members(recipe: Mapping[str, Any]) -> tuple[list[str], list[str]]:
 
 
 # --- store reads -------------------------------------------------------------------------------------------
+
+
+def basket_members(basket: Mapping[str, Any]) -> list[str]:
+    """EXCHANGE:TICKER members of a recipe basket: its theme's ids (config/generic_utils/themes.json) plus its own ``ids``."""
+    themes = json.loads(THEMES.read_text(encoding="utf-8")) if THEMES.exists() else {}
+    out: list[str] = []
+    for name in [basket.get("theme")] if basket.get("theme") else []:
+        out += [str(i) for i in (themes.get(name) or {}).get("ids") or []]
+    out += [str(i) for i in basket.get("ids") or []]
+    return [i for k, i in enumerate(out) if ":" in i and i not in out[:k]]
 
 
 def _step_cte(recipe: Mapping[str, Any]) -> str:
@@ -239,10 +336,13 @@ def build_downside_risk(pack_dir: str | Path, *, recipe: Mapping[str, Any] | Non
             plan_rows.append({"plan": str(name), **r})
     book_syms = {ln["symbol"] for ln in lines}
     extra = sorted({str(r.get("symbol")) for r in plan_rows if r.get("symbol") and str(r.get("symbol")) not in book_syms})
+    baskets = [b for b in recipe.get("baskets") or [] if isinstance(b, Mapping) and b.get("key")]
+    members = {str(b["key"]): basket_members(b) for b in baskets}
+    member_syms = sorted({m for ms in members.values() for m in ms} - book_syms - set(extra))
     con = duckdb.connect(str(path), read_only=True)
     try:
         mkt = market_steps(con, recipe, ind_list, id_list)
-        own = symbol_steps(con, recipe, sorted(book_syms) + extra)
+        own = symbol_steps(con, recipe, sorted(book_syms) + extra + member_syms)
     finally:
         con.close()
     mkt = [m for m in mkt if m["nxt"] is not None and m["cap"] is not None]
@@ -275,6 +375,10 @@ def build_downside_risk(pack_dir: str | Path, *, recipe: Mapping[str, Any] | Non
         ln["_path"] = [mine.get(m["as_of"], ln["beta_used"] * float(m["cap"])) for m in mkt]
         ln["_proxied"] = [m["as_of"] not in mine for m in mkt]
         ln["_lvl"] = levels_from_steps(ln["_path"])
+
+    basket_rows = [basket_reads(lines, own, mkt, b, members[str(b["key"])], min_steps=min_steps) for b in baskets]
+    for b in basket_rows:
+        b["book_worst5_nav_pct"] = _r(b["book_worst5_usd"] / nav * 100.0) if b.get("book_worst5_usd") is not None and nav else None
 
     book_steps, proxy_usd = [], []
     for k in range(len(mkt)):
@@ -392,6 +496,14 @@ def build_downside_risk(pack_dir: str | Path, *, recipe: Mapping[str, Any] | Non
                 acc["value_usd"] += ln["value_usd"]
         for f in recipe.get("state_fields") or []:
             row[f] = s.get(f)
+        for b in baskets:
+            k = str(b["key"])
+            got = (ln.get("_bk") or {}).get(k) or {}
+            row[f"bk_{k}_beta"] = _r(got.get("beta"))
+            row[f"bk_{k}_corr"] = _r(got.get("corr"))
+            row[f"bk_{k}_worst1_pct"] = _r(got.get("worst1_pct"))
+            row[f"bk_{k}_worst5_pct"] = _r(got.get("worst5_pct"))
+            row[f"bk_{k}_worst5_usd"] = _r(got.get("worst5_usd"), 0)
         for mv in moves:
             row[f"mkt{abs(mv):g}_usd"] = _r(ln["value_usd"] * ln["beta_used"] * mv / 100.0, 0)
         out_lines.append(row)
@@ -442,8 +554,10 @@ def build_downside_risk(pack_dir: str | Path, *, recipe: Mapping[str, Any] | Non
             "proxied_lines": [ln["symbol"] for ln in lines if ln["steps_n"] == 0], "plans_after": plan_after,
             "to_levels": {f: {"usd": _r(a["usd"], 0), "nav_pct": _r(a["usd"] / nav * 100.0 if nav else None), "n_lines": a["n"],
                               "value_usd": _r(a["value_usd"], 0)} for f, a in to_levels.items()}}
+    spec["baskets"] = {b["basket"]: {k: b.get(k) for k in ("members_in_store", "worst5_med_pct", "book_worst5_usd", "book_worst5_nav_pct")}
+                       for b in basket_rows}
     return {"spec": spec, "steps": steps_rows, "windows": windows, "dist": dist, "episodes": episodes, "replay": replay,
-            "lines": out_lines, "scenarios": scenarios, "plans": plans}
+            "lines": out_lines, "scenarios": scenarios, "plans": plans, "baskets": basket_rows}
 
 
 def write_downside_risk(payload: Mapping[str, Any], out_dir: str | Path) -> dict[str, Any]:
@@ -462,9 +576,15 @@ def write_downside_risk(payload: Mapping[str, Any], out_dir: str | Path) -> dict
         "scenarios: a cap-weighted market move and the Book's dollars at store, down-step and TradingView beta. Linear in beta: large moves and cluster shocks run past it (read the episodes).",
         "to_levels: per level, the dollars if every line still above it fell to it (n_lines of them, value_usd at the mark); lines already under it are left out.",
         f"plans: each capital-plan row (value now -> after) with beta_delta_usd = (after - now) x beta_used; plans_after = the Book's beta and cluster as % of NAV once that plan fills: {spec['plans_after']}.",
+        "baskets (recipe baskets, e.g. the neocloud theme): an equal-weight basket of the members' steps (a step needs min_members of them); per line "
+        "bk_<key>_beta = the slope on the basket with the cap step held (two-regressor OLS), bk_<key>_corr = correlation with the basket, "
+        "bk_<key>_worst1_pct = the line's median step on the basket's worst share of single steps (by rank: max(1, round(n x worst_share))), "
+        "bk_<key>_worst5_pct / _usd = its median move on the basket's worst share of non-overlapping window_files windows and the dollars at today's "
+        "value. Table baskets: the basket's own cuts (the best of the worst picked) and "
+        f"medians and book_worst5_usd = the median Book dollars on those windows ({spec.get('baskets')}).",
         "Scenarios, not advice: no ranking, no cutoff, no course.",
     ]
-    tables = {k: payload.get(k) or [] for k in ("steps", "windows", "dist", "episodes", "replay", "lines", "scenarios", "plans")}
+    tables = {k: payload.get(k) or [] for k in ("steps", "windows", "dist", "episodes", "replay", "lines", "scenarios", "plans", "baskets")}
     return write_run_export(out_dir, tool="generic_utils.downside_risk", tables=tables,
                             sources={"pack": spec["pack"], "store": spec["store"]}, notes=notes, extra={"spec": spec},
                             duckdb_name="downside_risk.duckdb")

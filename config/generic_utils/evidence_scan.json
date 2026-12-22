@@ -1,0 +1,437 @@
+{
+  "name": "evidence_scan",
+  "description": "Evidence scan (generic_utils/evidence_scan.py; tv_scan_cli.py evidence-scan): every US floor name with one direction per read from every source the project measures, each read carrying its own measured record, counted per horizon class and family. Store reads come from the signal lab's measured features (verdict, IC, Newey-West t, industry-neutral IC, halves, regime ICs); pack reads come from the lane book, basket lab, call audit (our lists and model deciles), alpha model state, print night, beat bar, deterioration cells; context reads (event risk, value, street, outside flow) are shown but never counted as backed. Counts and labels only: no score, no cutoff on the universe beyond the floor, no course.",
+  "floor_mcap": 1000000000,
+  "exchanges": [
+    "NASDAQ",
+    "NYSE",
+    "AMEX"
+  ],
+  "horizons": {
+    "short": "7d",
+    "mid": "28d",
+    "long": "56d"
+  },
+  "t_min": 2.0,
+  "store_reads": {
+    "_note": "A store read fires when the name sits in the top or bottom tail_q of the newest store day (floor universe) on a feature the signal lab measured at that horizon. Direction = the measured IC direction (higher: top = up; lower: top = down). BACKED = verdict in backed_verdicts and, with require_ind_sign, the industry-neutral IC has the same sign. REGIME features (the sign flips with the market's trailing month) are signed by the IC of the current regime side and counted apart. WEAK features are not read. same_concept: a ttm and an fy version of one measure count once.",
+    "tail_q": 0.2,
+    "backed_verdicts": [
+      "STRONG",
+      "CONSISTENT"
+    ],
+    "regime_verdicts": [
+      "REGIME"
+    ],
+    "require_ind_sign": true,
+    "family_map": {
+      "growth_vs_ind": "growth",
+      "momentum_vs_ind": "momentum",
+      "revision_vs_ind": "revision",
+      "street_vs_ind": "street",
+      "value_vs_ind": "value"
+    },
+    "same_concept": {
+      "sloan_fy": "sloan",
+      "fcf_g_fy": "fcf_g"
+    }
+  },
+  "lanes": {
+    "_note": "Each live lane (lane book names.lanes / avoid) is one read; its record is the lane's own excess at the horizon (xs_<d>), block t (t_<d>) and halves. A long lane whose record is negative reads CONTRA (the lane has not paid); BACKED needs |t| >= t_min and both halves on the read's side.",
+    "days": {
+      "short": 7,
+      "mid": 28,
+      "long": 28
+    }
+  },
+  "baskets": {
+    "_note": "basket-lab named baskets live today (the newest run under root, read only if younger than max_age_days). BACKED = the basket lab's own holdout verdict (backed_status: CONFIRMED / REPLICATED, after Benjamini-Hochberg and the purged holdout); NOISE / UNCONFIRMED baskets read WEAK whatever their t. Mined baskets failed the walk-forward on 13 Dec and are not read.",
+    "root": "logs/tradingview_analysis/basket_lab",
+    "kinds": [
+      "named"
+    ],
+    "horizons": {
+      "short": "28d",
+      "mid": "28d",
+      "long": "56d"
+    },
+    "max_age_days": 10,
+    "backed_status": [
+      "CONFIRMED",
+      "REPLICATED"
+    ]
+  },
+  "lists": {
+    "_note": "The pack lists a name carries today (board pack_lists), scored on the call audit's record of that list (discovery: our own record of what the list's names did next). A course word maps to the journal tag 'pack <WORD>'. The direction is the record's sign.",
+    "split": "[;,]",
+    "course_words": [
+      "NEW",
+      "ADD",
+      "WAIT",
+      "PASS",
+      "HOLD",
+      "HOLD_NO_ADD",
+      "SHORT_WAIT",
+      "STAND_ASIDE",
+      "EXIT",
+      "TRIM",
+      "DERISK_INTO_PRINT",
+      "WATCH"
+    ],
+    "prefix": "pack ",
+    "days": {
+      "short": 7,
+      "mid": 28,
+      "long": 28
+    }
+  },
+  "model": {
+    "_note": "The alpha model's decile at each horizon: up at up_dec and over, down at down_dec and under. Trusted only in a state the model earned out of sample (trusted_states); the call audit's decile calibration on covered names is shown beside it and a decile whose own record has the opposite sign reads CONTRA.",
+    "dec_fields": {
+      "short": "dec_7d",
+      "mid": "dec_28d",
+      "long": "dec_56d"
+    },
+    "state_horizons": {
+      "short": "7d",
+      "mid": "28d",
+      "long": "56d"
+    },
+    "trusted_states": [
+      "OK",
+      "WEAK"
+    ],
+    "up_dec": 9,
+    "down_dec": 2
+  },
+  "cells": [
+    {
+      "family": "print",
+      "horizon": "mid",
+      "item": "print set-up cell (28d hold)",
+      "source": "print_night",
+      "field": "setup_mean",
+      "t_field": "setup_t",
+      "up": ">0",
+      "down": "<0",
+      "code": "print_cell"
+    },
+    {
+      "family": "print",
+      "horizon": "short",
+      "item": "print pointers 7d (up minus down)",
+      "source": "print_night",
+      "field": "h7_net",
+      "up": ">=2",
+      "down": "<=-2",
+      "measured": true,
+      "code": "pointers7"
+    },
+    {
+      "family": "print",
+      "horizon": "mid",
+      "item": "print pointers 28d (up minus down)",
+      "source": "print_night",
+      "field": "h28_net",
+      "up": ">=2",
+      "down": "<=-2",
+      "measured": true,
+      "code": "pointers28"
+    },
+    {
+      "family": "print",
+      "horizon": "short",
+      "item": "beat bar: expected reaction in its cell",
+      "source": "beat_bar",
+      "field": "ev_rx",
+      "n_field": "c_n",
+      "n_min": 40,
+      "up": ">1",
+      "down": "<-1",
+      "code": "beat_bar"
+    },
+    {
+      "family": "state",
+      "horizon": "mid",
+      "item": "deterioration cell 28d excess",
+      "source": "deterioration",
+      "field": "cnt_fx_28d_mean",
+      "t_field": "cnt_fx_28d_t",
+      "up": ">0",
+      "down": "<0",
+      "code": "det_cell"
+    }
+  ],
+  "context": [
+    {
+      "family": "risk",
+      "horizon": "short",
+      "item": "event-risk level",
+      "field": "warn_level",
+      "down": "in WARN_STRONG|WARN",
+      "code": "warn"
+    },
+    {
+      "family": "risk",
+      "horizon": "mid",
+      "item": "deterioration letters beyond price",
+      "field": "n_det",
+      "down": ">=2",
+      "code": "letters"
+    },
+    {
+      "family": "value",
+      "horizon": "long",
+      "item": "forward value upside %",
+      "field": "fv_upside_pct",
+      "up": ">15",
+      "down": "<-15",
+      "code": "fv_up"
+    },
+    {
+      "family": "value",
+      "horizon": "long",
+      "item": "peer gap % (cheaper than fitted)",
+      "field": "peer_gap_pct",
+      "up": ">15",
+      "down": "<-15",
+      "code": "peer_gap"
+    },
+    {
+      "family": "street",
+      "horizon": "long",
+      "item": "street target upside %",
+      "field": "street_left",
+      "up": ">25",
+      "down": "<0",
+      "code": "street"
+    },
+    {
+      "family": "flow",
+      "horizon": "mid",
+      "item": "insider net buying 30d, bp of cap",
+      "field": "of_ins_net_bp_30",
+      "up": ">1",
+      "down": "<-5",
+      "code": "insider"
+    },
+    {
+      "family": "flow",
+      "horizon": "short",
+      "item": "short-volume share z",
+      "field": "of_svr_z",
+      "up": "<-1.5",
+      "down": ">1.5",
+      "code": "short_vol"
+    },
+    {
+      "family": "flow",
+      "horizon": "mid",
+      "item": "new 13D in 90 days",
+      "field": "of_sc13d_new_90",
+      "up": ">=1",
+      "code": "13D"
+    },
+    {
+      "family": "flow",
+      "horizon": "mid",
+      "item": "late filing in 90 days",
+      "field": "of_late_90",
+      "down": ">=1",
+      "code": "late_filer"
+    }
+  ],
+  "outside_flow": {
+    "path": "logs/tradingview_analysis/outside_flow/outside_flow.duckdb",
+    "fields": [
+      "ins_net_bp_30",
+      "svr_z",
+      "sc13d_new_90",
+      "late_90"
+    ]
+  },
+  "classes": {
+    "_note": "Per horizon: backed reads counted once per concept; BACKED_UP when backed up concepts >= min_backed, lead the backed down by margin and come from min_families independent evidence groups (recipe groups); BACKED_DOWN the mirror; CONFLICT when both sides have min_backed; THIN under min_backed in total; else MIXED. Labels from counts, not a score.",
+    "min_backed": 2,
+    "margin": 2,
+    "min_families": 2
+  },
+  "quality": {
+    "_note": "Per-name data checks (flags, not filters) and run-level checks in the quality table. The store keeps dollar volume as a natural log (dollar_vol_log).",
+    "min_analysts": 3,
+    "min_dollar_vol": 5000000,
+    "max_feature_gap": 0.4,
+    "value_outlier_pct": 150,
+    "split_days": 10,
+    "print_soon_days": 3,
+    "scan_age_hours": 20,
+    "dollar_vol_log": true
+  },
+  "profile": {
+    "_note": "Segment labels from the operator's profile (focus_book.json profile): oil-linked industries are flagged, never removed.",
+    "from": "config/generic_utils/focus_book.json"
+  },
+  "board_fields": [
+    "company",
+    "ind",
+    "mcap_b",
+    "close",
+    "day",
+    "m1",
+    "m3",
+    "vs50",
+    "rsi",
+    "tape_state",
+    "updown_vol",
+    "relvol",
+    "in_book",
+    "book_usd",
+    "named",
+    "pack_lists",
+    "earn_date",
+    "earn_days",
+    "next_kind",
+    "next_date",
+    "first_target",
+    "street_px",
+    "street_left",
+    "kill_px",
+    "bounce_low",
+    "bounce_high",
+    "bounce_kill",
+    "band_state",
+    "beta",
+    "rvol_20",
+    "warn_level",
+    "er_letters",
+    "det",
+    "n_det",
+    "peer_gap_pct",
+    "fv_upside_pct",
+    "pt_up",
+    "analysts",
+    "dec_7d",
+    "dec_28d",
+    "dec_56d",
+    "pred_28d",
+    "pe_nfy",
+    "lenses",
+    "to_sma50_pct"
+  ],
+  "screens": [
+    {
+      "name": "long_mid",
+      "label": "Backed up at 28 days (most backed reads first) (oil-linked names left out: profile)",
+      "where": "(class_mid = 'BACKED_UP') AND NOT oil",
+      "order": "backed_up_mid DESC, fam_up_mid DESC, mcap_b DESC",
+      "top": 6
+    },
+    {
+      "name": "long_short",
+      "label": "Backed up at 7 days (oil-linked names left out: profile)",
+      "where": "(class_short = 'BACKED_UP') AND NOT oil",
+      "order": "backed_up_short DESC, fam_up_short DESC",
+      "top": 6
+    },
+    {
+      "name": "long_long",
+      "label": "Backed up at 56 days (cash-flow quality) (oil-linked names left out: profile)",
+      "where": "(class_long = 'BACKED_UP') AND NOT oil",
+      "order": "backed_up_long DESC, fam_up_long DESC",
+      "top": 6
+    },
+    {
+      "name": "catalyst",
+      "label": "Backed up (7 or 28 days) with a print in 0-21 days (oil-linked names left out: profile)",
+      "where": "((class_short = 'BACKED_UP' OR class_mid = 'BACKED_UP') AND earn_days BETWEEN 0 AND 21) AND NOT oil",
+      "order": "earn_days ASC, backed_up_mid DESC",
+      "top": 6
+    },
+    {
+      "name": "defensive",
+      "label": "Backed up at 28 days with beta under 0.8 (oil-linked names left out: profile)",
+      "where": "(class_mid = 'BACKED_UP' AND beta < 0.8) AND NOT oil",
+      "order": "backed_up_mid DESC",
+      "top": 6
+    },
+    {
+      "name": "short_mid",
+      "label": "Backed down at 28 days ($2B+)",
+      "where": "class_mid = 'BACKED_DOWN' AND mcap_b >= 2",
+      "order": "backed_dn_mid DESC, fam_dn_mid DESC",
+      "top": 6
+    },
+    {
+      "name": "short_quality",
+      "label": "Cash-quality shorts: 3+ backed down concepts, none up, one evidence group ($2B+, not a class: a single factor)",
+      "where": "backed_dn_mid >= 3 AND backed_up_mid = 0 AND mcap_b >= 2",
+      "order": "backed_dn_mid DESC, mcap_b DESC",
+      "top": 6
+    },
+    {
+      "name": "conflict",
+      "label": "Backed reads on both sides at 28 days",
+      "where": "class_mid = 'CONFLICT'",
+      "order": "backed_up_mid + backed_dn_mid DESC",
+      "top": 6
+    },
+    {
+      "name": "book",
+      "label": "Book lines",
+      "where": "in_book",
+      "order": "book_usd DESC",
+      "top": 6
+    },
+    {
+      "name": "contra",
+      "label": "Names carried by reads whose own record says the opposite (lists, lanes, deciles)",
+      "where": "contra_n >= 2",
+      "order": "contra_n DESC",
+      "top": 6
+    }
+  ],
+  "highlights": {
+    "top": 6
+  },
+  "groups": {
+    "_note": "Independent evidence groups: a class needs backed reads from min_families groups, so one factor seen through a store feature, a lane and a basket (cash-flow quality: low accruals, gross margin, FCF growth, debt growth, the quality_cash lane, the accrual baskets) counts as one group.",
+    "family": {
+      "quality": "cash_quality",
+      "growth": "cash_quality",
+      "print": "event",
+      "state": "state",
+      "flow": "flow",
+      "momentum": "tape",
+      "trend": "tape",
+      "risk": "risk",
+      "volume": "tape",
+      "value": "value",
+      "street": "street",
+      "revision": "revision",
+      "screener": "screener",
+      "size": "size",
+      "model": "model",
+      "lists": "lists"
+    },
+    "lanes": {
+      "quality_cash": "cash_quality",
+      "quality_cash_punish": "cash_quality",
+      "accrual_trap": "cash_quality",
+      "low_bar_pre_print": "event",
+      "build_up_pre_print": "event",
+      "beat_both_gap": "event",
+      "beat_sold": "event"
+    },
+    "baskets": {
+      "accrual_quality": "cash_quality",
+      "high_accruals": "cash_quality",
+      "qarp_cash": "cash_quality",
+      "post_print_drift": "event",
+      "insider_cluster": "flow",
+      "insider_dump": "flow",
+      "activist": "flow",
+      "late_filer": "flow",
+      "short_crowding": "flow"
+    }
+  }
+}

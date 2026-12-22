@@ -68,6 +68,33 @@ def carry_courses(prev: Mapping[str, Any], *, prev_day: str) -> dict[str, dict[s
     return out
 
 
+def _scan_outputs(scan: Mapping[str, Any]) -> list[str]:
+    """Stems a recorded scan writes: its name and the last component of every --out-dir / --out value (no extension)."""
+    argv = [str(a) for a in scan.get("argv") or []]
+    outs = [argv[i + 1] for i, a in enumerate(argv[:-1]) if a in ("--out-dir", "--out")]
+    stems = [str(scan.get("name") or "")] + [Path(o.replace("\\", "/").rstrip("/")).stem for o in outs]
+    return [x for x in stems if x]
+
+
+def carry_scans(scans: Sequence[Mapping[str, Any]], templates: Sequence[Mapping[str, Any]], *,
+                carry_all: bool = False) -> tuple[list[dict[str, Any]], list[str]]:
+    """(kept, dropped names). A recorded scan is carried to the next day only when one of the day's templates reads its
+    output (``analysis_scans/<stem>`` or ``/<stem>/`` / ``/<stem>.`` in the template text) or it is marked
+    ``keep``: a one-off scan stays recorded in its own day's judgment instead of being replayed on every UPDATE."""
+    if carry_all:
+        return [dict(s) for s in scans], []
+    text = json.dumps(list(templates), ensure_ascii=False)
+    kept: list[dict[str, Any]] = []
+    dropped: list[str] = []
+    for scan in scans:
+        stems = _scan_outputs(scan)
+        if scan.get("keep") or any(f"/{s}/" in text or f"/{s}." in text or f"/{s}\"" in text for s in stems):
+            kept.append(dict(scan))
+        else:
+            dropped.append(str(scan.get("name") or (stems[0] if stems else "?")))
+    return kept, dropped
+
+
 def build_skeleton(
     day: str,
     *,
@@ -75,8 +102,10 @@ def build_skeleton(
     templates: Sequence[Mapping[str, Any]],
     prev: Mapping[str, Any] | None = None,
     prev_day: str | None = None,
+    carry_all_scans: bool = False,
 ) -> dict[str, Any]:
-    """Judgment skeleton: carried courses and scans, empty blocks, and `_shapes` per page (ignored by the renderer)."""
+    """Judgment skeleton: carried courses, the scans today's templates read (``carry_scans``), empty blocks, and
+    `_shapes` per page (ignored by the renderer)."""
     pages: dict[str, Any] = {}
     for template in templates:
         for key, shapes in template_shapes(template).items():
@@ -87,7 +116,7 @@ def build_skeleton(
         "courses": carry_courses(prev, prev_day=prev_day) if prev and prev_day else {},
         "pages": pages,
         "capital_plan": {"capital_plan": [], "capital_plan_queue": []},
-        "scans": list((prev or {}).get("scans") or []),
+        "scans": carry_scans((prev or {}).get("scans") or [], templates, carry_all=carry_all_scans)[0],
     }
 
 

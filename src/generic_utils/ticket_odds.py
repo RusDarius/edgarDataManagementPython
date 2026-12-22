@@ -85,13 +85,15 @@ def build_paths(sym: Any, day: Any, close: Any, seg: Any, sig: Any, start: Any, 
         ok &= gap <= h_max
         lr[:, k - 1] = np.where(ok, lc[jj] - lc[idx], np.nan)
         dd[:, k - 1] = np.where(ok, gap, 32767)
-    # last day of each (symbol, segment) run
-    last = day.copy()
-    for i in range(n - 2, -1, -1):
-        if sym[i] == sym[i + 1] and seg[i] == seg[i + 1]:
-            last[i] = last[i + 1]
+    # last day of each (symbol, segment) run (rows are sorted, so a run is contiguous)
+    brk = np.ones(n, dtype=bool)
+    if n > 1:
+        brk[:-1] = (sym[1:] != sym[:-1]) | (seg[1:] != seg[:-1])
+    ends = np.nonzero(brk)[0]
+    last = day[ends][np.searchsorted(ends, np.arange(n))] if n else day.copy()
+    _, day_code = np.unique(day[idx], return_inverse=True)
     return {"lr": lr, "dd": dd, "seen": (last - day)[idx], "idx": idx, "day": day[idx], "sym": sym[idx],
-            "sig": np.asarray(sig, dtype=np.float64)[idx]}
+            "sig": np.asarray(sig, dtype=np.float64)[idx], "day_code": day_code.astype(np.int64)}
 
 
 def _first(mask: Any, big: int) -> Any:
@@ -100,10 +102,85 @@ def _first(mask: Any, big: int) -> Any:
     return np.where(mask.any(1), mask.argmax(1), big)
 
 
+def _side_cache(paths: Any, sign: int) -> dict[str, Any]:
+    """Ticket-independent arrays for one side, built once per ``paths``: z (log path over the start's volatility,
+    signed), its running max / min along the row (NaN off the path), cached in ``paths['_cache']``."""
+    import numpy as np
+
+    cache = paths.setdefault("_cache", {}) if isinstance(paths, dict) else {}
+    key = ("side", int(sign))
+    if key not in cache:
+        with np.errstate(invalid="ignore", divide="ignore"):
+            z = sign * paths["lr"] / paths["sig"][:, None]
+        cache[key] = {"z": z, "runmax": np.fmax.accumulate(z, axis=1), "runmin": np.fmin.accumulate(z, axis=1)}
+    return cache[key]
+
+
+def _window_cache(paths: Any, h: int) -> dict[str, Any] | None:
+    """Per horizon: the length of each start's window (``dd <= h`` and on the path). None when a window is not a
+    prefix of its row (the fast first-hit read needs one); callers then use the mask read."""
+    import numpy as np
+
+    cache = paths.setdefault("_cache", {}) if isinstance(paths, dict) else {}
+    key = ("window", int(h))
+    if key not in cache:
+        inside = (paths["dd"] <= h) & ~np.isnan(paths["lr"])
+        prefix = bool(np.all(inside[:, 1:] <= inside[:, :-1])) if inside.shape[1] > 1 else True
+        cache[key] = {"length": inside.sum(1)} if prefix else None
+    return cache[key]
+
+
+def _first_cross(run: Any, level: float, length: Any, big: int, *, up: bool) -> Any:
+    """First column whose running max reaches ``level`` (``up``) or whose running min reaches it, inside the window;
+    ``big`` when it does not happen. The running extreme is monotone, so the first hit is the count of columns
+    before it."""
+    import numpy as np
+
+    with np.errstate(invalid="ignore"):
+        before = (run < level).sum(1) if up else (run > level).sum(1)
+    return np.where(before < length, before, big)
+
+
 def evaluate(paths: Mapping[str, Any], *, x_fill: float, x_target: float, x_kill: float, sig_t: float, sign: int,
              h: int, tol: int, clip: Sequence[float] = (-100.0, 400.0)) -> dict[str, Any]:
     """Per start: state code (index into STATES, -1 = window incomplete), profit % from the fill (from the mark for
-    NOFILL_RUN), days to the event. Levels ``x_*`` are sign-adjusted log distances from the mark over ``sig_t``."""
+    NOFILL_RUN), days to the event. Levels ``x_*`` are sign-adjusted log distances from the mark over ``sig_t``.
+
+    Fast read: z, its running extremes and each window's length are built once per ``paths`` (``_side_cache``,
+    ``_window_cache``) and every first hit is read off them. A kill sits behind the fill and a target beyond it, so
+    the first target / kill after the fill is the first one overall unless the target printed before the fill
+    (NOFILL_RUN). The mask read (``_evaluate_masks``) gives the same states and is used when a window is not a
+    prefix of its row."""
+    import numpy as np
+
+    win = _window_cache(paths, h) if x_target > max(x_fill, 0.0) and x_kill < min(x_fill, 0.0) else None
+    if win is None:
+        return _evaluate_masks(paths, x_fill=x_fill, x_target=x_target, x_kill=x_kill, sig_t=sig_t, sign=sign, h=h,
+                               tol=tol, clip=clip)
+    side = _side_cache(paths, sign)
+    z, length = side["z"], win["length"]
+    n, k = z.shape
+    big = k + 1
+    mark_order = x_fill >= 0
+    if mark_order:
+        kf = np.full(n, -1)
+        filled = np.ones(n, dtype=bool)
+    else:
+        kf = _first_cross(side["runmin"], x_fill, length, big, up=False)
+        filled = kf < big
+    kt_any = _first_cross(side["runmax"], x_target, length, big, up=True)
+    kk_any = _first_cross(side["runmin"], x_kill, length, big, up=False)
+    run = (kt_any < kf) if not mark_order else np.zeros(n, dtype=bool)
+    kt = np.where(filled, kt_any, big)
+    kk = np.where(filled, kk_any, big)
+    last_in = np.where(length > 0, length - 1, 0)
+    return _states(paths, z, kf, kt_any, kt, kk, run, filled, last_in, x_fill=x_fill, sig_t=sig_t, sign=sign, h=h,
+                   tol=tol, clip=clip, mark_order=mark_order)
+
+
+def _evaluate_masks(paths: Mapping[str, Any], *, x_fill: float, x_target: float, x_kill: float, sig_t: float, sign: int,
+                    h: int, tol: int, clip: Sequence[float] = (-100.0, 400.0)) -> dict[str, Any]:
+    """The mask read of ``evaluate`` (one n x k mask per level): the reference the fast read is tested against."""
     import numpy as np
 
     lr, dd = paths["lr"], paths["dd"]
@@ -125,6 +202,18 @@ def evaluate(paths: Mapping[str, Any], *, x_fill: float, x_target: float, x_kill
     kt = _first(inside & after & (z >= x_target), big)
     kk = _first(inside & after & (z <= x_kill), big)
     run = (kt_any < kf) if not mark_order else np.zeros(n, dtype=bool)
+    last_in = np.where(inside.any(1), k - 1 - inside[:, ::-1].argmax(1), 0)
+    return _states(paths, z, kf, kt_any, kt, kk, run, filled, last_in, x_fill=x_fill, sig_t=sig_t, sign=sign, h=h,
+                   tol=tol, clip=clip, mark_order=mark_order)
+
+
+def _states(paths: Mapping[str, Any], z: Any, kf: Any, kt_any: Any, kt: Any, kk: Any, run: Any, filled: Any, last_in: Any, *,
+            x_fill: float, sig_t: float, sign: int, h: int, tol: int, clip: Sequence[float], mark_order: bool) -> dict[str, Any]:
+    import numpy as np
+
+    dd = paths["dd"]
+    n, k = z.shape
+    big = k + 1
     state = np.full(n, 0)
     state[run] = 1
     live = filled & ~run
@@ -132,7 +221,6 @@ def evaluate(paths: Mapping[str, Any], *, x_fill: float, x_target: float, x_kill
     state[live & (kk < kt)] = 3
     state[live & (kt == big) & (kk == big)] = 4
     state[paths["seen"] < h - tol] = -1
-    last_in = np.where(inside.any(1), k - 1 - inside[:, ::-1].argmax(1), 0)
     event = np.select([state == 1, state == 2, state == 3, state == 4], [kt_any, kt, kk, last_in], default=0)
     event = np.clip(event, 0, k - 1)
     rows = np.arange(n)
@@ -147,6 +235,18 @@ def evaluate(paths: Mapping[str, Any], *, x_fill: float, x_target: float, x_kill
     return {"state": state, "profit": profit, "days": days}
 
 
+def _n_distinct(codes: Any) -> int:
+    """Distinct non-negative integer codes (a bincount instead of a sort)."""
+    import numpy as np
+
+    codes = np.asarray(codes)
+    if not len(codes):
+        return 0
+    if codes.dtype.kind not in "iu" or int(codes.min()) < 0:
+        return int(len(np.unique(codes)))
+    return int(np.count_nonzero(np.bincount(codes)))
+
+
 def summarize(out: Mapping[str, Any], mask: Any, paths: Mapping[str, Any], *, size: float, cash_pct: float,
               mark_order: bool) -> dict[str, Any]:
     """One cell's read: counts, state odds, mean outcome per state, EV against cash, dollars on ``size``."""
@@ -155,8 +255,9 @@ def summarize(out: Mapping[str, Any], mask: Any, paths: Mapping[str, Any], *, si
     st, pf, dy = out["state"], out["profit"], out["days"]
     use = np.asarray(mask, dtype=bool) & (st >= 0)
     n = int(use.sum())
-    rec: dict[str, Any] = {"n": n, "n_names": int(len(np.unique(paths["sym"][use]))) if n else 0,
-                           "n_days": int(len(np.unique(paths["day"][use]))) if n else 0}
+    rec: dict[str, Any] = {"n": n, "n_names": _n_distinct(paths["sym"][use]) if n else 0,
+                           "n_days": _n_distinct(paths["day_code"][use]) if n and "day_code" in paths else
+                           int(len(np.unique(paths["day"][use]))) if n else 0}
     if n:
         d0 = int(paths["day"][use].min())
         d1 = int(paths["day"][use].max())
@@ -169,8 +270,8 @@ def summarize(out: Mapping[str, Any], mask: Any, paths: Mapping[str, Any], *, si
         hit = s == code
         rec[f"p_{name}"] = round(float(hit.mean()) * 100.0, 1)
         rec[f"{name}_pct"] = _r(float(np.nanmean(p[hit]))) if hit.any() else None
-    rec["p_fill"] = round(float(np.isin(s, (2, 3, 4)).mean()) * 100.0, 1)
-    filled = np.isin(s, (2, 3, 4))
+    filled = (s >= 2) & (s <= 4)
+    rec["p_fill"] = round(float(filled.mean()) * 100.0, 1)
     rec["q10_pct"] = _r(float(np.nanquantile(p[filled], 0.10))) if filled.any() else None
     ev = np.where(filled, np.nan_to_num(p), cash_pct)
     rec["ev_pct"] = _r(float(ev.mean()))

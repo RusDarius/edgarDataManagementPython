@@ -28,7 +28,9 @@ Which runs stay in a day (in this order, until ``keep`` is reached; protected ru
    open-hours run of that kind when it has one (US cash session 09:30-16:00 New York, ``session_marks.us_phase`` =
    cash, from the run's start stamp; market holidays are not in the clock);
 3. with ``prefer_open``: the remaining open-hours runs, newest first;
-4. the newest remaining runs. ``prefer_open=False`` (CLI ``--no-prefer-open``) skips the open-hours order.
+4. the newest remaining runs;
+5. with ``keep_ends`` (default, operator rule of 18 Dec 2026): the day's first and last run (``first_of_day`` /
+   ``last_of_day``) on top of the picks above, so a day keeps ``keep`` to ``keep + 2`` runs. ``prefer_open=False`` (CLI ``--no-prefer-open``) skips the open-hours order.
 
 ``days`` limits a plan or a prune to those scan days (the month-by-month runner ``src/run_storage_prune.py``).
 
@@ -322,10 +324,12 @@ def _protected(flow: str, root: Path, runs: list[FlowRun], pack_sources: list[st
 # ---------------------------------------------------------------- plan
 
 
-def choose_runs(runs: list[FlowRun], keep: int, protected: dict[str, str], prefer_open: bool = True) -> dict[str, str]:
+def choose_runs(runs: list[FlowRun], keep: int, protected: dict[str, str], prefer_open: bool = True,
+                keep_ends: bool = True) -> dict[str, str]:
     """run_id -> why, for one day's runs (see the module docstring for the order)."""
     newest_first = sorted(runs, key=lambda r: (r.created, r.run_id), reverse=True)
-    order = [r for r in newest_first if r.phase == OPEN_PHASE] + [r for r in newest_first if r.phase != OPEN_PHASE]         if prefer_open else newest_first
+    order = [r for r in newest_first if r.phase == OPEN_PHASE] + [r for r in newest_first if r.phase != OPEN_PHASE] \
+        if prefer_open else newest_first
     chosen: dict[str, str] = {r.run_id: protected[r.run_id] for r in newest_first if r.run_id in protected}
     for r in order:
         if len(chosen) >= keep:
@@ -336,13 +340,16 @@ def choose_runs(runs: list[FlowRun], keep: int, protected: dict[str, str], prefe
         if len(chosen) >= keep:
             break
         chosen.setdefault(r.run_id, "open_hours" if prefer_open and r.phase == OPEN_PHASE else "newest")
+    if keep_ends and newest_first:  # operator rule (18 Dec 2026): first and last run of the day, on top of the picks
+        chosen.setdefault(newest_first[0].run_id, "last_of_day")
+        chosen.setdefault(newest_first[-1].run_id, "first_of_day")
     return chosen
 
 
 def plan_flow(flow: str, root: Path, keep: int = DEFAULT_KEEP, *, today: date | None = None,
               pack_sources: list[str] | None = None, now: float | None = None,
               sizes: bool = True, recent_seconds: int = RECENT_SECONDS, prefer_open: bool = True,
-              days: Collection[date] | None = None) -> tuple[list[DayGroup], list[Path], dict[str, str]]:
+              days: Collection[date] | None = None, keep_ends: bool = True) -> tuple[list[DayGroup], list[Path], dict[str, str]]:
     runs, unreadable = discover_runs(flow, root, sizes=sizes)
     today = today or datetime.now(timezone.utc).date()
     now = now if now is not None else datetime.now(timezone.utc).timestamp()
@@ -362,7 +369,7 @@ def plan_flow(flow: str, root: Path, keep: int = DEFAULT_KEEP, *, today: date | 
         elif any(now - r.mtime < recent_seconds for r in g.runs):
             g.skipped = "a run was written in the last hour"
         else:
-            g.keep = choose_runs(g.runs, keep, protected, prefer_open)
+            g.keep = choose_runs(g.runs, keep, protected, prefer_open, keep_ends)
             g.drop = sorted((r for r in g.runs if r.run_id not in g.keep), key=lambda r: r.created)
         groups.append(g)
     return groups, unreadable, protected
@@ -485,7 +492,9 @@ def prune_flow_runs(keep: int = DEFAULT_KEEP, apply: bool = False, *, flows: Seq
             "root": str(root),
             "dropped": [r.path.relative_to(root).as_posix() for r in drops],
             "kept": [r.path.relative_to(root).as_posix() for g in groups for r in g.runs if r.path not in drop_paths],
-            "picks": reader_picks(flow, root, all_runs),
+            # every run on disk, as validate_flow reads them: with ``days`` (the month-by-month runner) ``all_runs`` holds
+            # only the planned days, so "latest" would name the month's newest run and fail the check after removal
+            "picks": reader_picks(flow, root, discover_runs(flow, root, sizes=False)[0]),
             "files": snapshot_files(root, drop_paths),
         }
         (manifest_dir / f"{flow}.before.json").write_text(json.dumps(before), encoding="utf-8")

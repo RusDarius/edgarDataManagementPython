@@ -380,6 +380,7 @@
         "--out-dir",
         "{PACK}/signal_lab",
         "--no-update",
+        "--reuse-day",
         "--quiet"
       ]
     },
@@ -741,7 +742,9 @@
         "beat_bar",
         "deterioration",
         "peer_value",
-        "event_risk"
+        "event_risk",
+        "dip_lab",
+        "cycle"
       ],
       "optional": true,
       "argv": [
@@ -752,6 +755,26 @@
         "{PACK}",
         "--out-dir",
         "{PACK}/board",
+        "--quiet"
+      ]
+    },
+    {
+      "name": "global_tape",
+      "_note": "Global tape (generic_utils/global_tape.py, about 1 s): the newest all-fields run by region (US on the premarket change before the cash open, the session change after: --us-field auto; Europe live, Asia closed), region x industry cells, non-US movers, US premarket names with the board's bands. Read the one summary line (refresh log); the tables are for pages and the judgment's extra tabs.",
+      "after": [
+        "board"
+      ],
+      "optional": true,
+      "argv": [
+        "python",
+        "src/generic_utils/tv_scan_cli.py",
+        "global-tape",
+        "--pack",
+        "{PACK}",
+        "--us-field",
+        "auto",
+        "--out-dir",
+        "{PACK}/global_tape",
         "--quiet"
       ]
     },
@@ -840,6 +863,24 @@
       ]
     },
     {
+      "name": "intraday_lab",
+      "_note": "Intraday lab (generic_utils/intraday_lab.py, about 40 s with the run cache): every all-fields run (premarket, session, after-hours) cached run by run, the session's path, and what each intraday state did next (to the open, the close, overnight, next day, 5 days) in excess of the floor; page intraday_lab (templates_all).",
+      "after": [
+        "board"
+      ],
+      "optional": true,
+      "argv": [
+        "python",
+        "src/generic_utils/tv_scan_cli.py",
+        "intraday-lab",
+        "--pack",
+        "{PACK}",
+        "--out-dir",
+        "{PACK}/intraday_lab",
+        "--quiet"
+      ]
+    },
+    {
       "name": "journal",
       "after": [
         "board",
@@ -860,6 +901,116 @@
         "--out-dir",
         "{PACK}/journal",
         "--quiet"
+      ]
+    },
+    {
+      "name": "call_audit",
+      "_note": "Call audit (generic_utils/call_audit.py): every journal call as an episode (fill at the published level, target / kill first, whipsaw, ran away, signed excess), what bubbled up and what we converted, the largest movers and whether we saw them, reads that separated winners from losers, level and decile calibration, open episodes, ended when the judgment stops carrying the name (about 7 s, read-only on the journal, the session judgments and the store). The Daily reads PACK/call_audit/daily.log (about 3 KB: target / kill closes and limit fills in the last two sessions, open calls near their kill or target, entries that ran away, limits still waiting with their gap record); highlights.log and page-all --templates call_audit are the on-demand deep read.",
+      "after": [
+        "journal"
+      ],
+      "optional": true,
+      "argv": [
+        "python",
+        "src/generic_utils/tv_scan_cli.py",
+        "call-audit",
+        "--pack",
+        "{PACK}",
+        "--out-dir",
+        "{PACK}/call_audit",
+        "--quiet"
+      ]
+    },
+    {
+      "name": "evidence_scan",
+      "_note": "Evidence scan (generic_utils/evidence_scan.py, about 2 s): every US $1B+ name read by every measured source with its own record (signal-lab features by verdict and industry-neutral IC, lanes, baskets, our list and decile records, model state, print / beat / deterioration cells; context apart), counted per horizon into a class. On demand for the agent (skill opportunity-scan): the Daily does not read it; page --template evidence_scan renders it.",
+      "after": [
+        "call_audit",
+        "signal_lab",
+        "alpha_model",
+        "deterioration",
+        "beat_bar",
+        "print_night"
+      ],
+      "optional": true,
+      "argv": [
+        "python",
+        "src/generic_utils/tv_scan_cli.py",
+        "evidence-scan",
+        "--pack",
+        "{PACK}",
+        "--out-dir",
+        "{PACK}/evidence_scan",
+        "--quiet"
+      ]
+    },
+    {
+      "name": "dip_lab",
+      "_note": "Dip lab (generic_utils/dip_lab.py, about 25 s, store only): depth under the 60-file high x cluster (AI vs the rest) x estimates with what each cell paid, ladder vs one buy, the knife vs the confirmed bounce, sell-and-rebuy plans vs holding; per Book / named line its depth, rung prices with their record, the trigger state and rebuy prices. Runs after the outlook (its join) and before the board (which joins it back). Read PACK/dip_lab/highlights.log (Book lines at the bottom) before an add or a trim on a line in a drawdown; page-all --templates dip_lab renders it.",
+      "after": [
+        "outlook"
+      ],
+      "optional": true,
+      "argv": [
+        "python",
+        "src/generic_utils/tv_scan_cli.py",
+        "dip-lab",
+        "--pack",
+        "{PACK}",
+        "--out-dir",
+        "{PACK}/dip_lab",
+        "--quiet"
+      ]
+    },
+    {
+      "name": "execution_ledger",
+      "_note": "Execution ledger (generic_utils/execution_ledger.py, about 5 s): the operator's fills rebuilt from the holdings-scoring runs, each with its depth, the journal call in force (on plan / above band / off plan / against) and what followed; scorecard of the last 7 / 28 days in PACK/execution_ledger/highlights.log.",
+      "after": [
+        "journal"
+      ],
+      "optional": true,
+      "argv": [
+        "python",
+        "src/generic_utils/tv_scan_cli.py",
+        "execution-ledger",
+        "--pack",
+        "{PACK}",
+        "--out-dir",
+        "{PACK}/execution_ledger",
+        "--quiet"
+      ]
+    },
+    {
+      "name": "digest",
+      "_note": "Pack digest (generic_utils/pack_digest.py, under 1 s): one compact read of every suite's highlights.log (the head, every line naming a Book id, recipe patterns) in PACK/digest/digest.md, with lines left out and each file's age against the pack. The agent's first read; the full files stay in each suite folder.",
+      "after": [
+        "alpha_model",
+        "anatomy",
+        "call_audit",
+        "dip_lab",
+        "event_risk",
+        "evidence_scan",
+        "execution_ledger",
+        "focus_book",
+        "global_tape",
+        "gmv",
+        "hedge",
+        "intraday_lab",
+        "lane_book",
+        "rotation_pairs",
+        "sentiment",
+        "signal_lab",
+        "swing_hedge"
+      ],
+      "optional": true,
+      "argv": [
+        "python",
+        "src/generic_utils/tv_scan_cli.py",
+        "digest",
+        "--pack",
+        "{PACK}",
+        "--out-dir",
+        "{PACK}/digest"
       ]
     }
   ],
@@ -998,7 +1149,11 @@
     "peer_value",
     "focus_book",
     "lane_book",
-    "journal"
+    "journal",
+    "call_audit",
+    "evidence_scan",
+    "intraday_lab",
+    "dip_lab"
   ],
   "review_courses": [
     "NEW",

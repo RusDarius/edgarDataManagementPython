@@ -61,5 +61,9 @@
     "label": "Data-center business outside the chips: servers, storage, networking and optics, connectors, power and cooling gear, data-center builders, the generators that sell to data centers, neoclouds / AI hosting and data-center REITs. Segment DC_INFRA on the focus book; hyperscalers are their own segment.",
     "industries": ["Electronic Components"],
     "ids": ["NYSE:ANET", "NASDAQ:STX", "NASDAQ:WDC", "NASDAQ:SNDK", "NASDAQ:NTAP", "NYSE:PSTG", "NYSE:DELL", "NYSE:HPE", "NASDAQ:SMCI", "NASDAQ:CSCO", "NYSE:CIEN", "NYSE:NOK", "NASDAQ:LITE", "NYSE:COHR", "NYSE:CLS", "NYSE:JBL", "NASDAQ:FLEX", "NASDAQ:SANM", "NASDAQ:PLXS", "NASDAQ:AEIS", "NYSE:VRT", "NYSE:GEV", "NYSE:ETN", "NYSE:NVT", "NYSE:HUBB", "NYSE:MOD", "NASDAQ:AAON", "NASDAQ:POWL", "NYSE:TT", "NASDAQ:STRL", "NYSE:FIX", "NYSE:PWR", "NYSE:EME", "NYSE:MTZ", "NYSE:ECG", "NASDAQ:IESC", "NYSE:AGX", "NYSE:PRIM", "NYSE:DY", "NYSE:VST", "NASDAQ:CEG", "NASDAQ:TLN", "NYSE:NRG", "NYSE:BE", "NYSE:OKLO", "NASDAQ:CRWV", "NASDAQ:NBIS", "NASDAQ:IREN", "NASDAQ:WULF", "NASDAQ:APLD", "NASDAQ:CIFR", "NASDAQ:HUT", "NASDAQ:RIOT", "NYSE:DLR", "NASDAQ:EQIX"]
+  },
+  "neocloud": {
+    "label": "Neoclouds and AI data-center operators (the AI-credit crowd: GPU clouds, ex-miners hosting AI, the largest AI-capex borrower)",
+    "ids": ["NASDAQ:CRWV", "NASDAQ:NBIS", "NASDAQ:APLD", "NASDAQ:IREN", "NASDAQ:CIFR", "NASDAQ:WULF", "NASDAQ:CORZ", "NASDAQ:GLXY", "NYSE:ORCL"]
   }
 }

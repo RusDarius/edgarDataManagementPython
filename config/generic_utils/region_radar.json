@@ -1,0 +1,101 @@
+{
+ "name": "region_radar",
+ "description": "Region radar recipe (generic_utils/region_radar.py; tv_scan_cli.py region-radar). Every listed stock in the all-fields day files read by region and market: returns over the day / week / month / quarter / half / year-to-date / year (TradingView's Perf fields, local currency), breadth (over the 50- and 200-day, near the 52-week high), valuation and street medians, region x industry and region x sector cells beside the same US industry, the cells' path over the stored day files (checkpoints every few files), the measured record of region x industry leadership (did a cell that led its region keep leading), every name at the floor with the entry book's band and kill and its US listing when one exists, and a coverage table of which project layer sees which region. Floors are reading frames, not a ranking: market cap for the names, names per cell. No score, no order beyond one field per list.",
+ "_note": "Markets map exchanges (TradingView's exchange code) to a market and a region. A region is the reading unit for cells; Europe is one region (a STOXX 600-like frame at the floor) with its markets beside it. Exchanges in exclude are counted in the coverage table and left out of every read (US venues that carry a second line of a foreign company, and markets the operator cannot trade). An exchange in neither list is read under region 'other' and named in the coverage table, so nothing drops silently.",
+ "floor_mcap_usd": 2000000000,
+ "names_mcap_usd": 2000000000,
+ "types": ["stock"],
+ "cell_min_names": 4,
+ "highlight_min_names": 8,
+ "names_include_us": false,
+ "largest_n": 3,
+ "us_region": "us",
+ "markets": [
+  {"key": "us", "label": "US", "region": "us", "exchanges": ["NASDAQ", "NYSE", "AMEX"]},
+  {"key": "uk", "label": "UK", "region": "europe", "exchanges": ["LSE"]},
+  {"key": "germany", "label": "Germany", "region": "europe", "exchanges": ["XETR", "FWB", "GETTEX"]},
+  {"key": "euronext", "label": "Euronext (France, Netherlands, Belgium, Portugal, Ireland)", "region": "europe", "exchanges": ["EURONEXT"]},
+  {"key": "switzerland", "label": "Switzerland", "region": "europe", "exchanges": ["SIX"]},
+  {"key": "nordics", "label": "Nordics", "region": "europe", "exchanges": ["OMXSTO", "OMXCOP", "OMXHEX", "OSL", "OMXICE"]},
+  {"key": "south_europe", "label": "Italy, Spain, Greece", "region": "europe", "exchanges": ["MIL", "BME", "ATHEX"]},
+  {"key": "central_europe", "label": "Austria, Poland, Czechia, Hungary, Romania, Baltics, Luxembourg, Cyprus", "region": "europe",
+   "exchanges": ["VIE", "GPW", "PSECZ", "BET", "BVB", "OMXVSE", "OMXTSE", "OMXRSE", "LUXSE", "CSECY"]},
+  {"key": "japan", "label": "Japan", "region": "japan", "exchanges": ["TSE", "NAG", "FSE", "SAPSE"]},
+  {"key": "china_a", "label": "China A-shares", "region": "china_hk", "exchanges": ["SSE", "SZSE"]},
+  {"key": "hong_kong", "label": "Hong Kong", "region": "china_hk", "exchanges": ["HKEX"]},
+  {"key": "korea", "label": "South Korea", "region": "korea", "exchanges": ["KRX"]},
+  {"key": "taiwan", "label": "Taiwan", "region": "taiwan", "exchanges": ["TWSE", "TPEX"]},
+  {"key": "india", "label": "India", "region": "india", "exchanges": ["NSE", "BSE"]},
+  {"key": "asean", "label": "Singapore, Indonesia, Thailand, Malaysia, Vietnam, Philippines", "region": "asean",
+   "exchanges": ["SGX", "IDX", "SET", "MYX", "HOSE", "HNX", "UPCOM", "PSE"]},
+  {"key": "south_asia", "label": "Pakistan, Bangladesh, Sri Lanka", "region": "asean", "exchanges": ["PSX", "DSEBD", "CSELK"]},
+  {"key": "australia_nz", "label": "Australia, New Zealand", "region": "australia_nz", "exchanges": ["ASX", "NZX"]},
+  {"key": "canada", "label": "Canada", "region": "canada", "exchanges": ["TSX", "TSXV", "NEO"]},
+  {"key": "latam", "label": "Brazil, Mexico, Chile, Colombia, Peru, Argentina", "region": "latam",
+   "exchanges": ["BMFBOVESPA", "BMV", "BIVA", "BCS", "BVC", "BVL", "BCBA"]},
+  {"key": "gulf", "label": "Saudi Arabia, UAE, Qatar, Kuwait, Bahrain, Oman", "region": "middle_east",
+   "exchanges": ["TADAWUL", "ADX", "DFM", "QSE", "KSE", "BAHRAIN", "MSM"]},
+  {"key": "israel_turkey", "label": "Israel, Turkey", "region": "middle_east", "exchanges": ["TASE", "BIST"]},
+  {"key": "africa", "label": "South Africa, Nigeria, Morocco, Egypt, Kenya, Tunisia", "region": "africa",
+   "exchanges": ["JSE", "NSENG", "CSEMA", "EGX", "NSEKE", "BVMT"]}
+ ],
+ "regions": [
+  {"key": "us", "label": "US"},
+  {"key": "europe", "label": "Europe"},
+  {"key": "japan", "label": "Japan"},
+  {"key": "china_hk", "label": "China & Hong Kong"},
+  {"key": "korea", "label": "Korea"},
+  {"key": "taiwan", "label": "Taiwan"},
+  {"key": "india", "label": "India"},
+  {"key": "asean", "label": "ASEAN & South Asia"},
+  {"key": "australia_nz", "label": "Australia & NZ"},
+  {"key": "canada", "label": "Canada"},
+  {"key": "latam", "label": "Latin America"},
+  {"key": "middle_east", "label": "Middle East, Israel & Turkey"},
+  {"key": "africa", "label": "Africa"},
+  {"key": "other", "label": "Other (exchange not mapped)"}
+ ],
+ "exclude": [
+  {"exchanges": ["OTC", "CBOE", "SWB"], "reason": "US venues carrying a second line of a company listed elsewhere (read on its home listing; a NYSE / NASDAQ ADR is the us_line column)"},
+  {"exchanges": ["RUS", "MOEX"], "reason": "not tradeable from the operator's brokers (sanctions)"}
+ ],
+ "names_fields": {
+  "_note": "Output column -> all-fields field (numbers cast with TRY_CAST; a field missing from the run reads empty). pe_fwd reads price_earnings_forward_fy through config/generic_utils/field_substitutes.json.",
+  "chg": "change", "w1": "Perf.W", "m1": "Perf.1M", "m3": "Perf.3M", "m6": "Perf.6M", "ytd": "Perf.YTD", "y1": "Perf.Y",
+  "rsi": "RSI", "atrp": "ATRP", "relvol": "relative_volume_10d_calc", "beta": "beta_1_year", "vol_m": "Volatility.M",
+  "pe_ttm": "price_earnings_ttm", "pb": "price_book_fq", "ev_ebitda": "enterprise_value_ebitda_ttm", "div_y": "dividends_yield_current",
+  "rec": "recommendation_mark", "analysts": "recommendation_total",
+  "rev_g": "total_revenue_yoy_growth_ttm", "eps_g": "earnings_per_share_diluted_yoy_growth_ttm",
+  "opm": "operating_margin_ttm", "fcf_m": "free_cash_flow_margin_ttm", "roe": "return_on_equity", "roic": "return_on_invested_capital",
+  "nd_ebitda": "net_debt_to_ebitda_fq", "eps_surp": "eps_surprise_percent_fq", "rev_surp": "revenue_surprise_percent_fq"
+ },
+ "near_high_pct": 5,
+ "history": {
+  "_note": "Checkpoints: the newest day file and every step_files-th file before it (newest run of each file). Labels: the cap-weighted local-currency return of a cell's names from a checkpoint to the checkpoint horizon_files later, minus the region's; a name whose close ratio and USD market-cap ratio differ by more than split_guard_pp is dropped from that label (a split or a stale close), and a name's return is clipped at +-clip_pct. prev_files is the look-back for the _prev columns.",
+  "step_files": 5,
+  "horizons_files": [5, 20],
+  "prev_files": 20,
+  "path_points": 6,
+  "split_guard_pp": 30,
+  "clip_pct": 60
+ },
+ "record": {
+  "_note": "At each checkpoint the cells of a group (every non-US region pooled, each region alone, and the US as the check) are cut into quantiles of one signal; the label is the cell's return over the next horizon minus its region's. t uses the date means of non-overlapping checkpoints (spaced at least the horizon apart). Direction, not proof: the store starts 29 Mar 2026.",
+  "signals": ["xs_m1", "xs_m3", "pct50"],
+  "quantiles": 5,
+  "min_cells_per_date": 10
+ },
+ "coverage": {
+  "_note": "Per region, the names at the floor each project layer holds today (pack folders and sources; an empty cell = the layer was not found).",
+  "layers": [
+   {"key": "all_fields", "label": "All-fields scan (raw, every market)"},
+   {"key": "prediction", "label": "Move-prediction scores"},
+   {"key": "edge", "label": "Edge / upside scan"},
+   {"key": "store", "label": "Panel store (signal lab, lane book, alpha model, rotation, sentiment, deterioration)"},
+   {"key": "pack_tape", "label": "Briefing pack tape (board, movers, Build-50)"},
+   {"key": "focus_book", "label": "Focus book wide table"},
+   {"key": "earnings_week", "label": "Earnings week calendar (3 weeks)"},
+   {"key": "global_tape", "label": "Global tape (day change)"}
+  ]
+ }
+}

@@ -1,0 +1,785 @@
+{
+ "name": "evidence-scan-{DAY}",
+ "page_key": "evidence_scan",
+ "requires": "{PACK}/evidence_scan/evidence_scan.duckdb",
+ "title": "Evidence scan {DAY}",
+ "subtitle": "Every US $1B+ name read by every source the project measures, each read with its own record: signal-lab features by verdict and industry-neutral IC, lane-book lanes, basket-lab baskets, our own record of each pack list and model decile, the alpha model's state, print cells and pointers, the beat bar, deterioration cells; event risk, value, street and outside flow as context. Counted per horizon (7 / 28 / 56 days) once per concept and by independent evidence group into a class. Counts and labels only: nothing is summed into a score.",
+ "tone_map": {
+  "BACKED_UP": "good",
+  "BACKED_DOWN": "bad",
+  "CONFLICT": "warning",
+  "MIXED": "neutral",
+  "THIN": "neutral",
+  "BACKED": "good",
+  "CELL": "good",
+  "MEASURED": "good",
+  "CONTRA": "bad",
+  "UNTRUSTED": "warning",
+  "IND_DRIVEN": "warning",
+  "REGIME": "info",
+  "WEAK": "neutral",
+  "CONTEXT": "neutral"
+ },
+ "tabs": [
+  {
+   "label": "Long 28d",
+   "blocks": [
+    {
+     "type": "callout",
+     "from": "pages.evidence_scan.blocks.read"
+    },
+    {
+     "type": "table",
+     "title": "Backed up at 28 days (oil-linked names out, profile): most backed concepts first",
+     "source": {
+      "duckdb": "{PACK}/evidence_scan/evidence_scan.duckdb",
+      "sql": "SELECT symbol, ind, mcap_b, class_short, class_mid, class_long, backed_up_short, backed_dn_short, backed_up_mid, backed_dn_mid, groups_up_mid, groups_dn_mid, why_up_mid, why_dn_mid, backed_up_long, backed_dn_long, why_up_long, contra, regime_up_mid, regime_dn_mid, ctx_up_mid, ctx_dn_mid, untrusted_n, close, up_t1_pct, t1_src, risk_kill_pct, t1_per_kill, up_street_pct, beta, rvol_20, tape_state, vs50, next_kind, next_date, earn_days, in_book, ai, quality FROM names WHERE class_mid = 'BACKED_UP' AND NOT oil ORDER BY backed_up_mid DESC, fam_up_mid DESC, mcap_b DESC",
+      "drop_missing_columns": true
+     },
+     "tone_field": "class_mid",
+     "screens": [
+      {
+       "label": "Defensive (beta < 0.8)",
+       "filters": {
+        "beta": "<0.8"
+       },
+       "group": "Risk",
+       "sort": "-backed_up_mid"
+      },
+      {
+       "label": "High beta (>= 1.5)",
+       "filters": {
+        "beta": ">=1.5"
+       },
+       "group": "Risk"
+      },
+      {
+       "label": "Print in 0-21 days",
+       "filters": {
+        "earn_days": "0..21"
+       },
+       "sort": "earn_days"
+      },
+      {
+       "label": "AI cluster",
+       "filters": {
+        "ai": "=True"
+       },
+       "group": "Segment"
+      },
+      {
+       "label": "Outside AI",
+       "filters": {
+        "ai": "=False"
+       },
+       "group": "Segment"
+      },
+      {
+       "label": "Two groups or more",
+       "filters": {
+        "groups_up_mid": ","
+       },
+       "explain": "groups_up_mid holds a comma: the up side comes from two or more independent evidence groups"
+      },
+      {
+       "label": "No contra read",
+       "filters": {
+        "contra": "="
+       }
+      },
+      {
+       "label": "Clean data",
+       "filters": {
+        "quality": "="
+       }
+      },
+      {
+       "label": "Levels known (T1 and kill)",
+       "filters": {
+        "risk_kill_pct": "!",
+        "up_t1_pct": ">0"
+       },
+       "sort": "-t1_per_kill"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Short 7d",
+   "blocks": [
+    {
+     "type": "table",
+     "title": "Backed up at 7 days (oil out)",
+     "source": {
+      "duckdb": "{PACK}/evidence_scan/evidence_scan.duckdb",
+      "sql": "SELECT symbol, ind, mcap_b, class_short, class_mid, class_long, backed_up_short, backed_dn_short, backed_up_mid, backed_dn_mid, groups_up_mid, groups_dn_mid, why_up_mid, why_dn_mid, backed_up_long, backed_dn_long, why_up_long, contra, regime_up_mid, regime_dn_mid, ctx_up_mid, ctx_dn_mid, untrusted_n, close, up_t1_pct, t1_src, risk_kill_pct, t1_per_kill, up_street_pct, beta, rvol_20, tape_state, vs50, next_kind, next_date, earn_days, in_book, ai, quality FROM names WHERE class_short = 'BACKED_UP' AND NOT oil ORDER BY backed_up_short DESC, fam_up_short DESC",
+      "drop_missing_columns": true
+     },
+     "tone_field": "class_mid",
+     "screens": [
+      {
+       "label": "Defensive (beta < 0.8)",
+       "filters": {
+        "beta": "<0.8"
+       },
+       "group": "Risk",
+       "sort": "-backed_up_mid"
+      },
+      {
+       "label": "High beta (>= 1.5)",
+       "filters": {
+        "beta": ">=1.5"
+       },
+       "group": "Risk"
+      },
+      {
+       "label": "Print in 0-21 days",
+       "filters": {
+        "earn_days": "0..21"
+       },
+       "sort": "earn_days"
+      },
+      {
+       "label": "AI cluster",
+       "filters": {
+        "ai": "=True"
+       },
+       "group": "Segment"
+      },
+      {
+       "label": "Outside AI",
+       "filters": {
+        "ai": "=False"
+       },
+       "group": "Segment"
+      },
+      {
+       "label": "Two groups or more",
+       "filters": {
+        "groups_up_mid": ","
+       },
+       "explain": "groups_up_mid holds a comma: the up side comes from two or more independent evidence groups"
+      },
+      {
+       "label": "No contra read",
+       "filters": {
+        "contra": "="
+       }
+      },
+      {
+       "label": "Clean data",
+       "filters": {
+        "quality": "="
+       }
+      },
+      {
+       "label": "Levels known (T1 and kill)",
+       "filters": {
+        "risk_kill_pct": "!",
+        "up_t1_pct": ">0"
+       },
+       "sort": "-t1_per_kill"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Long 56d",
+   "blocks": [
+    {
+     "type": "table",
+     "title": "Backed up at 56 days: cash-flow quality (oil out)",
+     "source": {
+      "duckdb": "{PACK}/evidence_scan/evidence_scan.duckdb",
+      "sql": "SELECT symbol, ind, mcap_b, class_short, class_mid, class_long, backed_up_short, backed_dn_short, backed_up_mid, backed_dn_mid, groups_up_mid, groups_dn_mid, why_up_mid, why_dn_mid, backed_up_long, backed_dn_long, why_up_long, contra, regime_up_mid, regime_dn_mid, ctx_up_mid, ctx_dn_mid, untrusted_n, close, up_t1_pct, t1_src, risk_kill_pct, t1_per_kill, up_street_pct, beta, rvol_20, tape_state, vs50, next_kind, next_date, earn_days, in_book, ai, quality FROM names WHERE class_long = 'BACKED_UP' AND NOT oil ORDER BY backed_up_long DESC, fam_up_long DESC",
+      "drop_missing_columns": true
+     },
+     "tone_field": "class_mid",
+     "screens": [
+      {
+       "label": "Defensive (beta < 0.8)",
+       "filters": {
+        "beta": "<0.8"
+       },
+       "group": "Risk",
+       "sort": "-backed_up_mid"
+      },
+      {
+       "label": "High beta (>= 1.5)",
+       "filters": {
+        "beta": ">=1.5"
+       },
+       "group": "Risk"
+      },
+      {
+       "label": "Print in 0-21 days",
+       "filters": {
+        "earn_days": "0..21"
+       },
+       "sort": "earn_days"
+      },
+      {
+       "label": "AI cluster",
+       "filters": {
+        "ai": "=True"
+       },
+       "group": "Segment"
+      },
+      {
+       "label": "Outside AI",
+       "filters": {
+        "ai": "=False"
+       },
+       "group": "Segment"
+      },
+      {
+       "label": "Two groups or more",
+       "filters": {
+        "groups_up_mid": ","
+       },
+       "explain": "groups_up_mid holds a comma: the up side comes from two or more independent evidence groups"
+      },
+      {
+       "label": "No contra read",
+       "filters": {
+        "contra": "="
+       }
+      },
+      {
+       "label": "Clean data",
+       "filters": {
+        "quality": "="
+       }
+      },
+      {
+       "label": "Levels known (T1 and kill)",
+       "filters": {
+        "risk_kill_pct": "!",
+        "up_t1_pct": ">0"
+       },
+       "sort": "-t1_per_kill"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Shorts",
+   "blocks": [
+    {
+     "type": "table",
+     "title": "Backed down at 28 days, or 3+ backed down concepts and none up ($2B+; a single cash-quality group is not a class)",
+     "source": {
+      "duckdb": "{PACK}/evidence_scan/evidence_scan.duckdb",
+      "sql": "SELECT symbol, ind, mcap_b, class_short, class_mid, class_long, backed_up_short, backed_dn_short, backed_up_mid, backed_dn_mid, groups_up_mid, groups_dn_mid, why_up_mid, why_dn_mid, backed_up_long, backed_dn_long, why_up_long, contra, regime_up_mid, regime_dn_mid, ctx_up_mid, ctx_dn_mid, untrusted_n, close, up_t1_pct, t1_src, risk_kill_pct, t1_per_kill, up_street_pct, beta, rvol_20, tape_state, vs50, next_kind, next_date, earn_days, in_book, ai, quality FROM names WHERE mcap_b >= 2 AND (class_mid = 'BACKED_DOWN' OR (backed_dn_mid >= 3 AND backed_up_mid = 0)) ORDER BY backed_dn_mid DESC, mcap_b DESC",
+      "drop_missing_columns": true
+     },
+     "tone_field": "class_mid",
+     "screens": [
+      {
+       "label": "High beta (>= 1.5)",
+       "filters": {
+        "beta": ">=1.5"
+       }
+      },
+      {
+       "label": "AI cluster",
+       "filters": {
+        "ai": "=True"
+       },
+       "group": "Segment"
+      },
+      {
+       "label": "Outside AI",
+       "filters": {
+        "ai": "=False"
+       },
+       "group": "Segment"
+      },
+      {
+       "label": "Clean data",
+       "filters": {
+        "quality": "="
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Conflicts",
+   "blocks": [
+    {
+     "type": "table",
+     "title": "Backed reads on both sides at 28 days",
+     "source": {
+      "duckdb": "{PACK}/evidence_scan/evidence_scan.duckdb",
+      "sql": "SELECT symbol, ind, mcap_b, class_short, class_mid, class_long, backed_up_short, backed_dn_short, backed_up_mid, backed_dn_mid, groups_up_mid, groups_dn_mid, why_up_mid, why_dn_mid, backed_up_long, backed_dn_long, why_up_long, contra, regime_up_mid, regime_dn_mid, ctx_up_mid, ctx_dn_mid, untrusted_n, close, up_t1_pct, t1_src, risk_kill_pct, t1_per_kill, up_street_pct, beta, rvol_20, tape_state, vs50, next_kind, next_date, earn_days, in_book, ai, quality FROM names WHERE class_mid = 'CONFLICT' ORDER BY backed_up_mid + backed_dn_mid DESC",
+      "drop_missing_columns": true
+     },
+     "tone_field": "class_mid"
+    }
+   ]
+  },
+  {
+   "label": "Book and named",
+   "blocks": [
+    {
+     "type": "table",
+     "title": "Book lines, named ids and theme members",
+     "source": {
+      "duckdb": "{PACK}/evidence_scan/evidence_scan.duckdb",
+      "sql": "SELECT symbol, ind, mcap_b, class_short, class_mid, class_long, backed_up_short, backed_dn_short, backed_up_mid, backed_dn_mid, groups_up_mid, groups_dn_mid, why_up_mid, why_dn_mid, backed_up_long, backed_dn_long, why_up_long, contra, regime_up_mid, regime_dn_mid, ctx_up_mid, ctx_dn_mid, untrusted_n, close, up_t1_pct, t1_src, risk_kill_pct, t1_per_kill, up_street_pct, beta, rvol_20, tape_state, vs50, next_kind, next_date, earn_days, in_book, ai, quality FROM names WHERE in_book OR named OR theme ORDER BY in_book DESC, book_usd DESC NULLS LAST, mcap_b DESC",
+      "drop_missing_columns": true
+     },
+     "tone_field": "class_mid"
+    }
+   ]
+  },
+  {
+   "label": "Reads",
+   "blocks": [
+    {
+     "type": "table",
+     "title": "Every read on the Book, named ids and theme members, with its record",
+     "source": {
+      "duckdb": "{PACK}/evidence_scan/evidence_scan.duckdb",
+      "sql": "SELECT symbol, horizon, family, \"group\", source, code, item, value, direction, status, t, record FROM reads WHERE symbol IN (SELECT symbol FROM names WHERE in_book OR named OR theme) ORDER BY symbol, horizon, status",
+      "drop_missing_columns": true
+     },
+     "tone_field": "status",
+     "screens": [
+      {
+       "label": "Backed",
+       "filters": {
+        "status": "BACKED|CELL|MEASURED"
+       },
+       "group": "Status"
+      },
+      {
+       "label": "Contra / untrusted",
+       "filters": {
+        "status": "CONTRA|UNTRUSTED|IND_DRIVEN"
+       },
+       "group": "Status"
+      },
+      {
+       "label": "Regime",
+       "filters": {
+        "status": "=REGIME"
+       },
+       "group": "Status"
+      },
+      {
+       "label": "28 days",
+       "filters": {
+        "horizon": "=mid"
+       },
+       "group": "Horizon"
+      },
+      {
+       "label": "7 days",
+       "filters": {
+        "horizon": "=short"
+       },
+       "group": "Horizon"
+      },
+      {
+       "label": "56 days",
+       "filters": {
+        "horizon": "=long"
+       },
+       "group": "Horizon"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Rules",
+   "blocks": [
+    {
+     "type": "table",
+     "title": "The measured features read per horizon and their record (signal lab factor_summary)",
+     "source": {
+      "duckdb": "{PACK}/evidence_scan/evidence_scan.duckdb",
+      "sql": "SELECT horizon, feature, label, family, verdict, status, sign, ic, ic_ind, t_nw, ic_h1, ic_h2, ic_recent, ic_up_mkt, ic_down_mkt, last_label_day FROM rules ORDER BY horizon, status, abs(t_nw) DESC",
+      "drop_missing_columns": true
+     },
+     "tone_field": "status"
+    }
+   ]
+  },
+  {
+   "label": "Quality",
+   "blocks": [
+    {
+     "type": "table",
+     "title": "Run checks",
+     "source": {
+      "duckdb": "{PACK}/evidence_scan/evidence_scan.duckdb",
+      "sql": "SELECT \"check\", value, flag, note FROM quality"
+     }
+    },
+    {
+     "type": "table",
+     "title": "Names with data flags among the Book, named ids and backed classes",
+     "source": {
+      "duckdb": "{PACK}/evidence_scan/evidence_scan.duckdb",
+      "sql": "SELECT symbol, ind, mcap_b, class_mid, quality, quality_n, dollar_vol_m, analysts, pack_row FROM names WHERE quality IS NOT NULL AND (in_book OR named OR class_mid IN ('BACKED_UP', 'BACKED_DOWN')) ORDER BY quality_n DESC, mcap_b DESC",
+      "drop_missing_columns": true
+     }
+    }
+   ]
+  }
+ ],
+ "guide": {
+  "intro": "Built by tv_scan_cli.py evidence-scan (generic_utils/evidence_scan.py, recipe config/generic_utils/evidence_scan.json) on the pack and the panel store, on demand (skill opportunity-scan). Read the Quality tab first (pack age, alpha model states, label ends), then the class tabs, then a name's Reads before acting.",
+  "sections": [
+   {
+    "title": "How a read is counted",
+    "items": [
+     "A store read fires in the top or bottom fifth of the newest store day on a feature the signal lab measured at that horizon; it counts as backed only with a STRONG / CONSISTENT verdict whose industry-neutral IC agrees.",
+     "Lanes, baskets and our list records count as backed only when their own record passes (t >= 2 and halves, or the basket lab's holdout verdict); a long lane whose record is negative reads CONTRA.",
+     "Model deciles count only in an OK / WEAK model state; otherwise UNTRUSTED.",
+     "Concepts count once (the ttm and fy versions of one measure); a class needs two independent evidence groups, so cash-flow quality seen through a feature, a lane and a basket is one group."
+    ]
+   },
+   {
+    "title": "What a class is not",
+    "items": [
+     "Not a score and not a course: it says which side the measured reads lean to and how independent they are.",
+     "REGIME reads (momentum, value, revisions, beta) flip with the market and are shown apart; CONTEXT reads (event risk, value, street, insiders, short volume) are unmeasured."
+    ]
+   }
+  ]
+ },
+ "ledger": {
+  "auto": true,
+  "entries": [
+   {
+    "group": "Evidence scan",
+    "rows": [
+     [
+      "class_short",
+      "Class of the 7-day reads (BACKED_UP / BACKED_DOWN / CONFLICT / MIXED / THIN; recipe classes)."
+     ],
+     [
+      "class_mid",
+      "Class of the 28-day reads."
+     ],
+     [
+      "class_long",
+      "Class of the 56-day reads."
+     ],
+     [
+      "BACKED_UP",
+      "Backed up concepts >= 2, leading the backed down by 2 or more, from two or more independent evidence groups."
+     ],
+     [
+      "BACKED_DOWN",
+      "The mirror of BACKED_UP on the down side."
+     ],
+     [
+      "CONFLICT",
+      "Two or more backed concepts on each side."
+     ],
+     [
+      "MIXED",
+      "Backed reads that do not meet a class (one group only, or a narrow lead)."
+     ],
+     [
+      "THIN",
+      "Fewer than two backed reads at the horizon."
+     ],
+     [
+      "backed_up_short",
+      "Backed up concepts at 7 days (one count per concept)."
+     ],
+     [
+      "backed_dn_short",
+      "Backed down concepts at 7 days."
+     ],
+     [
+      "backed_up_mid",
+      "Backed up concepts at 28 days."
+     ],
+     [
+      "backed_dn_mid",
+      "Backed down concepts at 28 days."
+     ],
+     [
+      "backed_up_long",
+      "Backed up concepts at 56 days."
+     ],
+     [
+      "backed_dn_long",
+      "Backed down concepts at 56 days."
+     ],
+     [
+      "groups_up_mid",
+      "Independent evidence groups with backed up reads at 28 days and none down (recipe groups: cash_quality, event, state, flow, lanes, baskets, lists, model, tape ...)."
+     ],
+     [
+      "groups_dn_mid",
+      "Independent evidence groups with backed down reads at 28 days and none up."
+     ],
+     [
+      "why_up_mid",
+      "Codes of the backed up reads at 28 days: a store feature (gm, sloan, fcf_g, debt_g ...), L:<lane>, AV:<avoid lane>, B:<basket>, list:<pack list>, dec<N>, print_cell, pointers7 / pointers28, beat_bar, det_cell."
+     ],
+     [
+      "why_dn_mid",
+      "Codes of the backed down reads at 28 days (same codes)."
+     ],
+     [
+      "why_up_long",
+      "Codes of the backed up reads at 56 days."
+     ],
+     [
+      "contra",
+      "Codes of reads whose own record says the opposite of their label (a long lane or our decile record with a negative excess)."
+     ],
+     [
+      "regime_up_mid",
+      "REGIME reads up at 28 days: features whose sign flips with the market's trailing month, signed by the current regime's IC; not backed."
+     ],
+     [
+      "regime_dn_mid",
+      "REGIME reads down at 28 days."
+     ],
+     [
+      "ctx_up_mid",
+      "Unmeasured context reads up at 28 days (value, street, insiders ...)."
+     ],
+     [
+      "ctx_dn_mid",
+      "Unmeasured context reads down at 28 days (event risk, letters, late filings ...)."
+     ],
+     [
+      "untrusted_n",
+      "Reads not counted because their source is not trusted now (model deciles outside an OK / WEAK state)."
+     ],
+     [
+      "up_t1_pct",
+      "Close to the first target, %: the pack's first target, else the 50-day overhead (t1_src)."
+     ],
+     [
+      "t1_src",
+      "Where the first target came from: board = the pack's levels; sma50 = the 50-day overhead for a name outside the levels set."
+     ],
+     [
+      "risk_kill_pct",
+      "Close down to the kill (the bounce kill when under the close, else the entry-book kill), %."
+     ],
+     [
+      "t1_per_kill",
+      "up_t1_pct / risk_kill_pct: the first target's distance per unit of distance to the kill; its own column, never blended with a class."
+     ],
+     [
+      "up_street_pct",
+      "Close to the street's mean target, %."
+     ],
+     [
+      "quality",
+      "Data flags: NO_PACK_ROW (under the pack's $2B board: store reads only), THIN_ANALYSTS (< 3), ILLIQUID (dollar volume < $5M), FEATURE_GAPS (> 40% of measured features missing), SPLIT_RECENT / SPIKE_RECENT (store flags in 10 days), VALUE_OUTLIER (peer gap beyond 150% or a non-positive P/E), PRINT_SOON (a print in 0-3 days: the class does not hold the print's binary risk)."
+     ],
+     [
+      "NO_PACK_ROW",
+      "The name is under the pack's $2B board: only store reads apply."
+     ],
+     [
+      "THIN_ANALYSTS",
+      "Fewer than three analysts."
+     ],
+     [
+      "ILLIQUID",
+      "Dollar volume under $5M a day."
+     ],
+     [
+      "FEATURE_GAPS",
+      "More than 40% of the measured features are missing on the newest store day."
+     ],
+     [
+      "SPLIT_RECENT",
+      "A split flag on the store in the last 10 days."
+     ],
+     [
+      "SPIKE_RECENT",
+      "A one-day bad-close flag on the store in the last 10 days."
+     ],
+     [
+      "VALUE_OUTLIER",
+      "Peer gap beyond 150% or a non-positive forward P/E: value reads unreliable (cyclical EPS)."
+     ],
+     [
+      "PRINT_SOON",
+      "A print in 0-3 days."
+     ],
+     [
+      "quality_n",
+      "Number of data flags."
+     ],
+     [
+      "dollar_vol_m",
+      "Dollar volume, $M a day (the store keeps its natural log)."
+     ],
+     [
+      "ai",
+      "In the AI cluster (lane book)."
+     ],
+     [
+      "pack_row",
+      "The name has a row on the pack's board."
+     ],
+     [
+      "horizon",
+      "short = 7 days, mid = 28 days, long = 56 days."
+     ],
+     [
+      "family",
+      "The read's family (quality, growth, print, state, lanes, baskets, lists, model, flow, momentum ...)."
+     ],
+     [
+      "group",
+      "The independent evidence group the read belongs to (recipe groups)."
+     ],
+     [
+      "source",
+      "Where the read comes from: store, lane_book, basket_lab, call_audit, alpha_model, print_night, beat_bar, deterioration, context."
+     ],
+     [
+      "code",
+      "Short code of the read (see why_up_mid)."
+     ],
+     [
+      "item",
+      "What the read is."
+     ],
+     [
+      "value",
+      "The value the read was taken from (the feature, the lane / basket / list excess, the decile, the cell mean); on the Run checks table, what the check read."
+     ],
+     [
+      "direction",
+      "up or down."
+     ],
+     [
+      "status",
+      "BACKED (measured and significant), CELL (a measured cell with t >= 2 or n >= the minimum), MEASURED (print-night pointer arrows), REGIME (sign flips with the market), IND_DRIVEN (significant but carried by industry mix), WEAK (record not significant), CONTRA (record has the other sign), UNTRUSTED (source state not trusted), CONTEXT (unmeasured)."
+     ],
+     [
+      "BACKED",
+      "Measured and significant on its own record."
+     ],
+     [
+      "CELL",
+      "A measured cell (t >= 2, or n at the minimum for the beat bar)."
+     ],
+     [
+      "MEASURED",
+      "Print-night pointer arrows (t, n, halves and hit agree by construction)."
+     ],
+     [
+      "REGIME",
+      "A feature whose sign flips with the market's trailing month."
+     ],
+     [
+      "IND_DRIVEN",
+      "Significant overall but the industry-neutral IC has the other sign."
+     ],
+     [
+      "WEAK",
+      "The record is not significant."
+     ],
+     [
+      "CONTRA",
+      "The read's own record has the other sign."
+     ],
+     [
+      "UNTRUSTED",
+      "The source is not trusted in its current state."
+     ],
+     [
+      "CONTEXT",
+      "Unmeasured context or review trigger."
+     ],
+     [
+      "record",
+      "The record behind the read (IC, t, halves; lane / basket / list excess; model state)."
+     ],
+     [
+      "feature",
+      "Signal-lab feature."
+     ],
+     [
+      "verdict",
+      "Signal-lab verdict: STRONG / CONSISTENT (significant, stable), REGIME (sign flips with the market), WEAK (not read)."
+     ],
+     [
+      "STRONG",
+      "|t| >= 3 with stable halves and regimes."
+     ],
+     [
+      "CONSISTENT",
+      "|t| >= 2 with stable halves and regimes."
+     ],
+     [
+      "sign",
+      "+1 = higher is better on the record, -1 = lower is better (REGIME: the current regime's sign)."
+     ],
+     [
+      "ic",
+      "Mean daily rank IC of the feature with the later excess."
+     ],
+     [
+      "ic_ind",
+      "Industry-neutral IC."
+     ],
+     [
+      "t_nw",
+      "Newey-West t of the daily IC."
+     ],
+     [
+      "ic_h1",
+      "IC in the first half of the store."
+     ],
+     [
+      "ic_h2",
+      "IC in the second half."
+     ],
+     [
+      "ic_recent",
+      "IC over the recent window."
+     ],
+     [
+      "ic_up_mkt",
+      "IC on days the market's trailing month was up."
+     ],
+     [
+      "ic_down_mkt",
+      "IC on days it was down."
+     ],
+     [
+      "last_label_day",
+      "Newest label day behind the record."
+     ],
+     [
+      "check",
+      "Run-level check."
+     ],
+     [
+      "flag",
+      "True = the check needs attention."
+     ],
+     [
+      "note",
+      "What the check read."
+     ]
+    ]
+   }
+  ]
+ }
+}

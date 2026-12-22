@@ -29,6 +29,26 @@ Code `generic_utils/lane_book.py`, recipe `config/generic_utils/lane_book.json` 
 - `timeline` / `weeks`: PACK/outlook events plus calendar rows the pack has not seen, with the lanes of the touched name; one row per week.
 - `capital`: NAV, cash, the floor (`cash_floor_pct`), cash above it and the starters / adds it buys at the hint sizes.
 
+## Frame fields, state lanes and the 22 Dec 2026 lanes
+
+The recipe can add fields a lane reads (absent = the frame is unchanged): `window_fields` (per name over every store row inside one split_seq: `hi60`, `lo60`, `n60`, `lo20`, `eps_rev_3m_l10`), `row_fields` (`dd60` = close vs the 60-file high, `up_lo60`, `up_lo20`) and `industry` (`ind_r1m` = the industry's median month on the floor, `ind_r1m_pr` = its rank among the day's industries, 0 = weakest). A lane's `side` can be `state`: measured and listed in `names.states`, counted neither as long nor avoid (the focus book drops avoid-lane names from its set, so a broad zone is a state).
+
+Added from the store research (22 Dec 2026, 29 Mar..22 Dec, in-sample):
+
+| Lane | Side | Record (28 days, excess) | Read |
+|---|---|---|---|
+| `peer_catchup` | long | +2.2 pp, t 3.9, both halves | Outside AI: cash-positive, 5-15 points behind its industry on the month in a top-40% industry, revisions at least as good as peers. Stronger the hotter the industry; laggards that burn cash lose (`catchup_cash_burn`). |
+| `peer_catchup_cheap` | long | +2.5, t 4.6 | The same, cheaper than its industry on forward earnings. |
+| `estimate_turn` | long | +2.5, t 2.7 | Revisions turned from cut to raised, 10%+ under the 60-file high. |
+| `dip_rising_estimates` | long | +2.0, t 3.5 | Outside AI, 15-35% under the 60-file high with estimates rising. |
+| `ai_deep_dip_rev` | long | +5.3, wide | AI 40%+ under with estimates rising: the rung where AI adds paid. |
+| `ai_mid_dip` | state | -4.0 | AI 15-40% under: the zone where adds lost (wait for the deep rung). |
+| `ai_bounce_zone` | state | -6.5 | AI 20%+ under, 12%+ off the 20-file low: the trim zone (dip lab rebuy record). |
+| `ai_dead_cat_cut` | avoid | -14.9 (thin) | AI bounce 25%+ off the low, still 25%+ under the high, estimates flat / cut: the short-side read. |
+| `catchup_cash_burn`, `rich_cut_rally` | avoid | -1.2 / -0.5 (56 days -6.8 / -2.7) | The catch-up mirror; a rally on cut estimates at a premium to peers. |
+
+The `ai` flag is the shared cluster (ai_buildout industries + hyperscalers + GOOG): NASDAQ:AMAT and NASDAQ:LRCX sit in Industrial Machinery, so these lanes read them as other (the dip lab counts them as AI through the chips_semicap theme).
+
 ## Pairs: what moves against what
 
 ```powershell

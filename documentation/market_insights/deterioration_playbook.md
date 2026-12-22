@@ -84,3 +84,35 @@ band, NASDAQ:GOOG only after the second close, new money into low-volatility qua
 - Up-month vs down-month cells have one or two independent periods each: re-measure after the next down month.
 - Margin and growth changes (`opm_chg_q`, `rev_yoy_chg_q`) are live-only; add them as panel features to test them.
 - Europe and ETFs are outside the US store (OMXCOP:NOVO_B, XETR:VUAA have no cell).
+
+## 6. Dips by cluster, ladders and sell-and-rebuy (22 Dec 2026, dip lab)
+
+Measured with `tv_scan_cli.py dip-lab` (PACK/dip_lab; depth = close vs the 60-file high, about 12 weeks, inside one
+split_seq; AI = ai_buildout + hyperscalers + chips_semicap). Store 29 Mar..22 Dec 2026, two AI drawdowns. The section-2
+reads use the 52-week high; these use the 60-file high, which follows a cycle's recent peak.
+
+1. **The AI cluster is its own regime.** AI adds 15-40% under the high lost (-3.1 to -5.7 pp at 28 days, -7.0 to -10.0
+   at 56), with estimates rising too (-1.2 to -3.6); deeper with estimates rising paid (40-50% under +2.0, 50%+ +14.9 at
+   28 days; thin, wide at 56). Outside AI the 15-35% dip with rising estimates paid (+2.1 / +3.1, 6 of 6 months). Section 1's "a drawdown with no letter is price: hold it"
+   holds outside AI; inside AI price-only damage kept falling through the middle zone.
+2. **Ladder, do not single-buy, do not wait for confirmation.** One AI buy at the first -20% lost -10.0% at 56 days; an
+   equal-dollar ladder at 20/30/40% lost -4.9% on the dollars deployed, and 44% of ladders filled every rung (the fall
+   reached -40%). The confirmed bounce (first 10-file high while 25% under) lost -14.0%. Put the rungs in as resting
+   limits the day the plan is written, the heaviest at the deep rung.
+3. **Trim AI bounces, rebuy lower.** Selling a part of an AI line 20%+ under its high after a 12% bounce off the 20-file
+   low, with a resting rebuy 10 / 15% lower, beat holding by 5.2 / 7.4 points of the line at 28 days (filled 74% / 59%),
+   in 6 of 8 months; +6.4 / +9.3 at 56 days. In a V-shaped month (April 2026) the rebuy did not fill and the miss was 30%+: trim a third, never the line.
+   Outside AI selling a 12% dip cost 1-2 points.
+4. **The operator's own record agrees** (execution ledger, 157 fills since 1 Sep): buys 35%+ under the high +4.1% at
+   28 days; every shallower bucket -5.6 to -10.2. 82% of the buy dollars went in at 0-35% under.
+5. **Size by the cluster's path, not the line's kill:** half of the AI -20% episodes went on to -40%; the neocloud basket's
+   worst weeks reach the memory lines (NASDAQ:MU 0.60, NASDAQ:SNDK 0.73 basket beta with the market held; downside
+   `baskets`).
+
+## 7. The day's move: what followed days like today (22 Dec 2026, dip lab day state)
+
+- A day is classed from its median moves (`config/generic_utils/dip_lab.json` `day_state`): market sharp down (<= -1.5%), market down (-1.0 to -1.5%), AI-only sell-off (`ai_rotation`: AI median <= -2.0% while the rest held >= -0.6%), AI down, market up (>= +1.0%), other.
+- After an AI-only sell-off (21 days): the AI names that fell most led the next week (+5.0 pp, +5.45 on heavy volume, t 3.4) and held no 28-day edge. Hold through the week, add nothing on the reaction day, and take the bounce as the window to trim a third where a sale is allowed (the sell-and-rebuy record in section 6).
+- After a moderate market down day (9 days): the AI names that fell most on heavy volume kept falling (-12.1 pp at 28 days, no day positive). That is the day the hedge triggers matter, not the add.
+- After a sharp market down day (5 days): the hardest hit led at 28 days (5 of 5 days): the one class where today's losers were the buy, and too few days to size on.
+- The newest store file can be an in-session scan: re-read the class after the close.

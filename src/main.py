@@ -739,8 +739,6 @@ def main():
     # ── Deep-dive agent (dossier + outside read + trajectory / band per horizon) ──
     # deep_dive_analysis_agent("NYSE:DOW")                                   # one name, headless agent
     # deep_dive_analysis_agent(["NYSE:DOW", "NYSE:LYB"], agent=False)        # data-only dossier + page
-    # deep_dive_analysis_agent(["NASDAQ:AMZN", "NASDAQ:GOOG", "NASDAQ:MSFT", "NASDAQ:NVDA"],
-    #                          question="Position how trading the Anthropic IPO could work for the market and the company")
 
     # ── ETF analysis (world primary listings) ─────────────────────────────
     # Fetch + v1 composite + active-management book + persist. Output:
@@ -773,6 +771,7 @@ def main():
     # storage location/table, non-fetched columns simply stay NULL for that run).
     # export_all_tradingview_fields_duckdb(chunk_size=300, timeout=90)
     export_focused_tradingview_fields_duckdb()
+
     # ── Outside flow: SEC filings, insider trades, FINRA short volume per store name and day ──
     # logs/tradingview_analysis/outside_flow/outside_flow.duckdb (features); read by tv_scan_cli.py basket-lab.
     # Its features follow the panel store's newest day (the refresh's panel-store step), so today's row arrives on

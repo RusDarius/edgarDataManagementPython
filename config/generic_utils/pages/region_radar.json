@@ -1,0 +1,1226 @@
+{
+ "name": "region-radar-{DAY}",
+ "page_key": "region_radar",
+ "requires": "{PACK}/region_radar/region_radar.duckdb",
+ "title": "Region radar {DAY}",
+ "subtitle": "Every listed stock at the floor in the all-fields scan, read by region and market (US, Europe, Japan, China & Hong Kong, Korea, Taiwan, India, ASEAN, Australia, Canada, Latin America, Middle East, Africa): where the money went over the week / month / quarter / year, which region x industry cells lead their region and the same US industry, which are building, what that leadership did next on the stored day files, every non-US name with its cell, valuation, street target, entry band and kill and its US line, and which project layer sees which region. Returns are in local currency (no FX). Each column is one read; nothing is summed.",
+ "sources_extra": [
+  "radar {PACK}/region_radar (tv_scan_cli.py region-radar --pack {PACK}; generic_utils/region_radar.py; config/generic_utils/region_radar.json)",
+  "snapshot: the newest all-fields run (every TradingView market); history: the stored all-fields day files, a checkpoint every 5 files; coverage: the pack's sources and folders, the panel store"
+ ],
+ "tone_map": {
+  "NEW": "good",
+  "ADD": "good",
+  "WATCH": "info",
+  "WAIT": "info",
+  "PASS": "neutral",
+  "AVOID": "bad",
+  "SHORT_WATCH": "warning",
+  "inside": "good",
+  "below_band": "info",
+  "above_band": "warning"
+ },
+ "tabs": [
+  {
+   "label": "Regions",
+   "blocks": [
+    {
+     "type": "callout",
+     "from": "update.banner"
+    },
+    {
+     "type": "stats",
+     "from": "pages.region_radar.blocks.stats"
+    },
+    {
+     "type": "callout",
+     "from": "pages.region_radar.blocks.read"
+    },
+    {
+     "type": "table",
+     "from": "pages.region_radar.blocks.watch"
+    },
+    {
+     "type": "table",
+     "title": "Regions: cap-weighted returns (local currency), breadth, valuation and street medians, and the gap to the US",
+     "source": {
+      "duckdb": "{PACK}/region_radar/region_radar.duckdb",
+      "sql": "SELECT label AS region, n, mcap_b, top_w, cw_d, cw_w1, cw_m1, cw_m3, cw_m6, cw_ytd, cw_y1, med_m1, m1_vs_us, m3_vs_us, ytd_vs_us, pct50, pct50_prev, d_pct50, pct50_vs_us, pct200, pct_hi, med_rsi, med_pe_fwd, pe_fill, med_pt_up, pt_fill, med_rev_g, med_eps_g, med_fcf_m, med_div_y, cw_m1_prev, path FROM regions WHERE level = 'region'",
+      "drop_missing_columns": true
+     }
+    },
+    {
+     "type": "table",
+     "title": "Markets inside each region (path = the market's 1M minus its region's at the last checkpoints)",
+     "source": {
+      "duckdb": "{PACK}/region_radar/region_radar.duckdb",
+      "sql": "SELECT region_label AS region, label AS market, n, mcap_b, top_w, cw_w1, cw_m1, cw_m3, cw_ytd, med_m1, m1_vs_us, pct50, pct50_prev, pct200, pct_hi, med_pe_fwd, pe_fill, med_pt_up, path FROM regions WHERE level = 'market'",
+      "drop_missing_columns": true
+     },
+     "sort": "-cw_m1"
+    },
+    {
+     "type": "chart",
+     "title": "Trailing 1M return by region at each checkpoint, cap-weighted, local currency (%): developed markets",
+     "source": {
+      "duckdb": "{PACK}/region_radar/region_radar.duckdb",
+      "sql": "SELECT as_of, us_m1, europe_m1, japan_m1, canada_m1, australia_nz_m1 FROM region_trend ORDER BY as_of"
+     },
+     "x": "as_of",
+     "series": [
+      [
+       "us_m1",
+       "US"
+      ],
+      [
+       "europe_m1",
+       "Europe"
+      ],
+      [
+       "japan_m1",
+       "Japan"
+      ],
+      [
+       "canada_m1",
+       "Canada"
+      ],
+      [
+       "australia_nz_m1",
+       "Australia & NZ"
+      ]
+     ],
+     "y_label": "%"
+    },
+    {
+     "type": "chart",
+     "title": "Trailing 1M return by region at each checkpoint, cap-weighted, local currency (%): Asia and emerging markets",
+     "source": {
+      "duckdb": "{PACK}/region_radar/region_radar.duckdb",
+      "sql": "SELECT as_of, china_hk_m1, korea_m1, taiwan_m1, india_m1, asean_m1, latam_m1, middle_east_m1, africa_m1 FROM region_trend ORDER BY as_of"
+     },
+     "x": "as_of",
+     "series": [
+      [
+       "china_hk_m1",
+       "China & HK"
+      ],
+      [
+       "korea_m1",
+       "Korea"
+      ],
+      [
+       "taiwan_m1",
+       "Taiwan"
+      ],
+      [
+       "india_m1",
+       "India"
+      ],
+      [
+       "asean_m1",
+       "ASEAN"
+      ],
+      [
+       "latam_m1",
+       "Latin America"
+      ],
+      [
+       "middle_east_m1",
+       "Middle East"
+      ],
+      [
+       "africa_m1",
+       "Africa"
+      ]
+     ],
+     "y_label": "%"
+    },
+    {
+     "type": "chart",
+     "title": "Share of names over the 50-day by region at each checkpoint (%)",
+     "source": {
+      "duckdb": "{PACK}/region_radar/region_radar.duckdb",
+      "sql": "SELECT as_of, us_p50, europe_p50, japan_p50, china_hk_p50, korea_p50, taiwan_p50, india_p50 FROM region_trend ORDER BY as_of"
+     },
+     "x": "as_of",
+     "series": [
+      [
+       "us_p50",
+       "US"
+      ],
+      [
+       "europe_p50",
+       "Europe"
+      ],
+      [
+       "japan_p50",
+       "Japan"
+      ],
+      [
+       "china_hk_p50",
+       "China & HK"
+      ],
+      [
+       "korea_p50",
+       "Korea"
+      ],
+      [
+       "taiwan_p50",
+       "Taiwan"
+      ],
+      [
+       "india_p50",
+       "India"
+      ]
+     ],
+     "y_label": "%"
+    },
+    {
+     "type": "list",
+     "from": "pages.region_radar.blocks.sources"
+    }
+   ]
+  },
+  {
+   "label": "Cells",
+   "blocks": [
+    {
+     "type": "callout",
+     "from": "pages.region_radar.blocks.cells_read"
+    },
+    {
+     "type": "table",
+     "title": "Region x industry: the cell against its own region and against the same US industry (cells with cell_min_names+ names)",
+     "source": {
+      "duckdb": "{PACK}/region_radar/region_radar.duckdb",
+      "sql": "SELECT region_label AS region, key AS industry, n, mcap_b, top_w, cw_w1, cw_m1, med_m1, xs_m1, xs_med_m1, xs_m3, xs_ytd, cw_m3, cw_ytd, pct50, pct200, pct_hi, med_rsi, us_n, us_cw_m1, us_med_m1, vs_us_m1, vs_us_med_m1, us_pct50, med_pe_fwd, pe_fill, us_med_pe_fwd, pe_vs_us, med_pt_up, med_rev_g, med_eps_g, med_fcf_m, largest FROM cells",
+      "drop_missing_columns": true
+     },
+     "sort": "-xs_m1",
+     "screens": [
+      {
+       "label": "Europe",
+       "filters": {
+        "region": "=Europe"
+       },
+       "group": "Region"
+      },
+      {
+       "label": "Japan",
+       "filters": {
+        "region": "=Japan"
+       },
+       "group": "Region"
+      },
+      {
+       "label": "China & HK",
+       "filters": {
+        "region": "=China & Hong Kong"
+       },
+       "group": "Region"
+      },
+      {
+       "label": "Korea",
+       "filters": {
+        "region": "=Korea"
+       },
+       "group": "Region"
+      },
+      {
+       "label": "Taiwan",
+       "filters": {
+        "region": "=Taiwan"
+       },
+       "group": "Region"
+      },
+      {
+       "label": "India",
+       "filters": {
+        "region": "=India"
+       },
+       "group": "Region"
+      },
+      {
+       "label": "US",
+       "filters": {
+        "region": "=US"
+       },
+       "group": "Region"
+      },
+      {
+       "label": "8+ names",
+       "filters": {
+        "n": ">7"
+       },
+       "explain": "Cells with at least 8 names: fewer names and one stock can be the cell."
+      },
+      {
+       "label": "Broad (largest name under 30% of cap)",
+       "filters": {
+        "top_w": "<30"
+       },
+       "explain": "The cap-weighted return is not one name's."
+      },
+      {
+       "label": "Leads its region, breadth 60%+",
+       "filters": {
+        "xs_m1": ">0",
+        "pct50": ">=60"
+       },
+       "sort": "-xs_m1"
+      },
+      {
+       "label": "Median beats the US industry by 5+ pp",
+       "filters": {
+        "vs_us_med_m1": ">5"
+       },
+       "sort": "-vs_us_med_m1"
+      },
+      {
+       "label": "Cheaper than the US industry",
+       "filters": {
+        "pe_vs_us": "<0"
+       },
+       "sort": "pe_vs_us"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Building",
+   "blocks": [
+    {
+     "type": "callout",
+     "from": "pages.region_radar.blocks.building_read"
+    },
+    {
+     "type": "table",
+     "title": "Cells whose lead over their region changed most since prev_files back (path oldest > newest)",
+     "source": {
+      "duckdb": "{PACK}/region_radar/region_radar.duckdb",
+      "sql": "SELECT region_label AS region, key AS industry, n, top_w, xs_m1, xs_m1_prev, d_xs_m1, pct50, pct50_prev, d_pct50, med_m1, cw_m1, path, vs_us_med_m1, pe_vs_us, med_pt_up, largest FROM cells WHERE d_xs_m1 IS NOT NULL",
+      "drop_missing_columns": true
+     },
+     "sort": "-d_xs_m1",
+     "screens": [
+      {
+       "label": "Europe",
+       "filters": {
+        "region": "=Europe"
+       },
+       "group": "Region"
+      },
+      {
+       "label": "Japan",
+       "filters": {
+        "region": "=Japan"
+       },
+       "group": "Region"
+      },
+      {
+       "label": "China & HK",
+       "filters": {
+        "region": "=China & Hong Kong"
+       },
+       "group": "Region"
+      },
+      {
+       "label": "Korea / Taiwan",
+       "filters": {
+        "region": "Korea|Taiwan"
+       },
+       "group": "Region"
+      },
+      {
+       "label": "Outside the US",
+       "filters": {
+        "region": "!US"
+       },
+       "group": "Region"
+      },
+      {
+       "label": "8+ names",
+       "filters": {
+        "n": ">7"
+       }
+      },
+      {
+       "label": "Breadth rising",
+       "filters": {
+        "d_pct50": ">0"
+       }
+      },
+      {
+       "label": "Fading (lead shrinking)",
+       "filters": {
+        "d_xs_m1": "<0"
+       },
+       "sort": "d_xs_m1"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Sectors",
+   "blocks": [
+    {
+     "type": "table",
+     "title": "Region x sector: the same reads one level up",
+     "source": {
+      "duckdb": "{PACK}/region_radar/region_radar.duckdb",
+      "sql": "SELECT region_label AS region, key AS sector, n, mcap_b, top_w, cw_w1, cw_m1, med_m1, xs_m1, xs_med_m1, xs_m3, cw_ytd, pct50, pct50_prev, d_pct50, us_cw_m1, us_med_m1, vs_us_med_m1, med_pe_fwd, us_med_pe_fwd, pe_vs_us, med_pt_up, path, largest FROM sectors",
+      "drop_missing_columns": true
+     },
+     "sort": "-xs_m1",
+     "screens": [
+      {
+       "label": "Europe",
+       "filters": {
+        "region": "=Europe"
+       },
+       "group": "Region"
+      },
+      {
+       "label": "Japan",
+       "filters": {
+        "region": "=Japan"
+       },
+       "group": "Region"
+      },
+      {
+       "label": "China & HK",
+       "filters": {
+        "region": "=China & Hong Kong"
+       },
+       "group": "Region"
+      },
+      {
+       "label": "Outside the US",
+       "filters": {
+        "region": "!US"
+       },
+       "group": "Region"
+      },
+      {
+       "label": "8+ names",
+       "filters": {
+        "n": ">7"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Names",
+   "blocks": [
+    {
+     "type": "callout",
+     "from": "pages.region_radar.blocks.names_read"
+    },
+    {
+     "type": "table",
+     "title": "Every name outside the US at the floor: tape, value, quality, street, its cell, the US industry, its US line and the entry book (prices in the quote currency)",
+     "source": {
+      "duckdb": "{PACK}/region_radar/region_radar.duckdb",
+      "sql": "SELECT symbol, company, region_label AS region, market, country, ind, mcap_b, close, chg, w1, m1, m3, ytd, y1, vs50, vs200, dd_hi, rsi, atrp, pe_fwd, pe_ttm, pb, ev_ebitda, div_y, street_px, pt_up, rec, analysts, rev_g, eps_g, opm, fcf_m, roe, roic, nd_ebitda, eps_surp, earn_next, cell_n, cell_m1, cell_xs_m1, cell_d_xs_m1, cell_pct50, us_ind_m1, pe_vs_cell, pe_vs_us_ind, us_line, in_book, sma_role, entry_low, entry_high, kill_px, trim_px, exit_target, mark_vs_band, rr_at_band FROM names",
+      "drop_missing_columns": true
+     },
+     "sort": "-mcap_b",
+     "extra_columns": [
+      "Course",
+      "Grade",
+      "Reason"
+     ],
+     "tone_field": "Course",
+     "extra_from": "courses",
+     "screens": [
+      {
+       "label": "Europe",
+       "filters": {
+        "region": "=Europe"
+       },
+       "group": "Region"
+      },
+      {
+       "label": "Japan",
+       "filters": {
+        "region": "=Japan"
+       },
+       "group": "Region"
+      },
+      {
+       "label": "China & HK",
+       "filters": {
+        "region": "=China & Hong Kong"
+       },
+       "group": "Region"
+      },
+      {
+       "label": "Korea",
+       "filters": {
+        "region": "=Korea"
+       },
+       "group": "Region"
+      },
+      {
+       "label": "Taiwan",
+       "filters": {
+        "region": "=Taiwan"
+       },
+       "group": "Region"
+      },
+      {
+       "label": "India",
+       "filters": {
+        "region": "=India"
+       },
+       "group": "Region"
+      },
+      {
+       "label": "Other EM",
+       "filters": {
+        "region": "ASEAN|Latin|Middle|Africa"
+       },
+       "group": "Region"
+      },
+      {
+       "label": "Canada / Australia",
+       "filters": {
+        "region": "Canada|Australia"
+       },
+       "group": "Region"
+      },
+      {
+       "label": "In a leading cell",
+       "filters": {
+        "cell_xs_m1": ">0"
+       }
+      },
+      {
+       "label": "Cell building",
+       "filters": {
+        "cell_d_xs_m1": ">0"
+       }
+      },
+      {
+       "label": "25%+ cheaper than the US industry",
+       "filters": {
+        "pe_vs_us_ind": "<-25"
+       },
+       "sort": "pe_vs_us_ind"
+      },
+      {
+       "label": "Street 20%+",
+       "filters": {
+        "pt_up": ">20"
+       },
+       "sort": "-pt_up"
+      },
+      {
+       "label": "FCF margin 10%+",
+       "filters": {
+        "fcf_m": ">10"
+       }
+      },
+      {
+       "label": "Net debt under 1.5x EBITDA",
+       "filters": {
+        "nd_ebitda": "<1.5"
+       }
+      },
+      {
+       "label": "In the band",
+       "filters": {
+        "mark_vs_band": "=inside"
+       },
+       "group": "Band"
+      },
+      {
+       "label": "Under the 50-day (reclaim)",
+       "filters": {
+        "sma_role": "=reclaim"
+       },
+       "group": "Band"
+      },
+      {
+       "label": "Has a US line",
+       "filters": {
+        "us_line": "!"
+       }
+      },
+      {
+       "label": "Near the 52-week high",
+       "filters": {
+        "dd_hi": ">-5"
+       },
+       "group": "Tape"
+      },
+      {
+       "label": "Washed out (RSI under 35)",
+       "filters": {
+        "rsi": "<35"
+       },
+       "group": "Tape"
+      },
+      {
+       "label": "$10B+",
+       "filters": {
+        "mcap_b": ">=10"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Record",
+   "blocks": [
+    {
+     "type": "callout",
+     "from": "pages.region_radar.blocks.record_read"
+    },
+    {
+     "type": "table",
+     "title": "Did leadership persist? Region x industry cells cut into quantiles of a signal at each checkpoint; fx = the cell's next-h-files return minus its region's (pp)",
+     "source": {
+      "duckdb": "{PACK}/region_radar/region_radar.duckdb",
+      "sql": "SELECT grp, signal, h, q, n_dates, n_indep, n_obs, mean_fx, date_mean_fx, hit, t_indep FROM record ORDER BY signal, grp, h, q",
+      "drop_missing_columns": true
+     },
+     "screens": [
+      {
+       "label": "1M lead",
+       "filters": {
+        "signal": "=xs_m1"
+       },
+       "group": "Signal"
+      },
+      {
+       "label": "3M lead",
+       "filters": {
+        "signal": "=xs_m3"
+       },
+       "group": "Signal"
+      },
+      {
+       "label": "Breadth",
+       "filters": {
+        "signal": "=pct50"
+       },
+       "group": "Signal"
+      },
+      {
+       "label": "Spreads only",
+       "filters": {
+        "q": "-"
+       }
+      },
+      {
+       "label": "Pooled non-US and the US check",
+       "filters": {
+        "grp": "=non_us|=us"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "label": "Coverage",
+   "blocks": [
+    {
+     "type": "callout",
+     "from": "pages.region_radar.blocks.coverage_read"
+    },
+    {
+     "type": "table",
+     "title": "Names at the floor per region in each project layer today (empty = the layer was not found for this pack)",
+     "source": {
+      "duckdb": "{PACK}/region_radar/region_radar.duckdb",
+      "sql": "SELECT label AS region, all_fields, prediction, edge, store, pack_tape, focus_book, earnings_week, global_tape, not_seen_by FROM coverage",
+      "drop_missing_columns": true
+     }
+    },
+    {
+     "type": "table",
+     "from": "pages.region_radar.blocks.coverage_layers"
+    },
+    {
+     "type": "list",
+     "from": "pages.region_radar.blocks.coverage_notes"
+    }
+   ]
+  }
+ ],
+ "guide": {
+  "intro": "Built by tv_scan_cli.py region-radar (generic_utils/region_radar.py, recipe config/generic_utils/region_radar.json) on the newest all-fields run and the stored day files, on demand (skill region-radar). Read Regions (where the money went, against the US), then Cells and Building (which industries inside a region lead it and the same US industry, and which are turning), then Names for the stocks in those cells with their levels, Record before treating a hot cell as an edge, and Coverage for what the rest of the project can and cannot see outside the US.",
+  "sections": [
+   {
+    "title": "Currency",
+    "text": "Every return is TradingView's Perf field or a close ratio in the name's quote currency. There is no FX in the data: a European name up 10% in EUR is not 10% in USD. The USD market cap sets the floor and the weights only (it does not track the price outside the US, so it cannot be a USD return)."
+   },
+   {
+    "title": "Cap-weighted vs median",
+    "text": "cw_* is cap-weighted, med_* the median name. Read top_w (the largest name's share of the cell's cap) before a cw number: a cell with top_w 40%+ is mostly one stock (on 21 Dec 2026, China & HK information-technology services was +47% cap-weighted, +7% for the median name, one name +304%). The US comparisons use both (vs_us_m1 cap-weighted, vs_us_med_m1 medians)."
+   },
+   {
+    "title": "Cells and building",
+    "text": "xs_m1 = the cell's 1M minus its region's; vs_us_* = the cell minus the same US industry. Building = xs_m1 now minus xs_m1 prev_files back (d_xs_m1) with breadth (pct50 then and now); path = xs_m1 at the last checkpoints, oldest first. A cell that leads its region and the US industry with broad breadth and top_w under 30% is where money is going in that market; it is a place to look, not a buy list."
+   },
+   {
+    "title": "Record",
+    "text": "At each checkpoint the cells are cut into quantiles of xs_m1, xs_m3 or pct50 inside a group (non_us pooled, each region, and the US as the check), and the next 5 / 20 files' return over the region is measured. t_indep uses checkpoints spaced the horizon apart (8 at 20 files on a store that starts in April 2026): direction, not proof. On 21 Dec 2026 none of the signals separated cells (t under 1.7 everywhere): a hot regional industry was not, on this record, an edge by itself."
+   },
+   {
+    "title": "Names and levels",
+    "text": "The entry book runs on every name (band, kill, trim, target = street price_target_1y) in the quote currency. us_line = a NYSE / NASDAQ / AMEX receipt or stock line of the same company (matched on the folded company name and country): the line a US account would trade. A name still needs a course in the Daily's one budget; the radar does not spend it."
+   },
+   {
+    "title": "Coverage",
+    "text": "The all-fields scan reads every market. The move-prediction and edge producers score the US, Europe, Canada and Mexico only (PREFERRED_MARKETS in src/constants/trading_view_constants.py has Asia and Australia commented out); the panel store and every measured study (signal lab, lane book, alpha model, rotation, sentiment, deterioration, focus book, ticket odds) are US-only; the global tape reads the US, Europe, Asia and Canada on today's change only. This page is the one place every region is read on every horizon."
+   }
+  ]
+ },
+ "ledger": {
+  "auto": true,
+  "entries": [
+   {
+    "group": "Region radar",
+    "rows": [
+     [
+      "region",
+      "Region of the listing exchange (recipe markets -> regions): US, Europe, Japan, China & Hong Kong, Korea, Taiwan, India, ASEAN & South Asia, Australia & NZ, Canada, Latin America, Middle East / Israel / Turkey, Africa, Other (an exchange the recipe does not map; read, not dropped)."
+     ],
+     [
+      "market",
+      "Market inside the region (a group of exchanges, e.g. Nordics = OMXSTO, OMXCOP, OMXHEX, OSL, OMXICE)."
+     ],
+     [
+      "industry",
+      "TradingView industry of the cell."
+     ],
+     [
+      "sector",
+      "TradingView sector of the cell."
+     ],
+     [
+      "n",
+      "Names at the floor in the row."
+     ],
+     [
+      "mcap_b",
+      "Market cap, USD billions (sum for a region / cell row)."
+     ],
+     [
+      "top_w",
+      "Largest name's share of the row's market cap, %. 40%+ = the cap-weighted numbers are mostly one stock."
+     ],
+     [
+      "cw_d",
+      "Cap-weighted change today, % (local currency)."
+     ],
+     [
+      "cw_w1",
+      "Cap-weighted 1-week return, % (Perf.W, local currency)."
+     ],
+     [
+      "cw_m1",
+      "Cap-weighted 1-month return, % (Perf.1M, local currency)."
+     ],
+     [
+      "cw_m3",
+      "Cap-weighted 3-month return, % (Perf.3M, local currency)."
+     ],
+     [
+      "cw_m6",
+      "Cap-weighted 6-month return, % (Perf.6M, local currency)."
+     ],
+     [
+      "cw_ytd",
+      "Cap-weighted year-to-date return, % (Perf.YTD, local currency)."
+     ],
+     [
+      "cw_y1",
+      "Cap-weighted 1-year return, % (Perf.Y, local currency)."
+     ],
+     [
+      "med_m1",
+      "Median name's 1-month return, %."
+     ],
+     [
+      "med_m3",
+      "Median name's 3-month return, %."
+     ],
+     [
+      "m1_vs_us",
+      "Row's cap-weighted 1M minus the US region's, pp."
+     ],
+     [
+      "m3_vs_us",
+      "Row's cap-weighted 3M minus the US region's, pp."
+     ],
+     [
+      "ytd_vs_us",
+      "Row's cap-weighted YTD minus the US region's, pp."
+     ],
+     [
+      "pct50",
+      "Share of the row's names over their 50-day average, %."
+     ],
+     [
+      "pct50_prev",
+      "pct50 at the checkpoint prev_files (20) day files back."
+     ],
+     [
+      "d_pct50",
+      "pct50 now minus pct50_prev, pp."
+     ],
+     [
+      "pct50_vs_us",
+      "Row's pct50 minus the US region's, pp."
+     ],
+     [
+      "pct200",
+      "Share of the row's names over their 200-day average, %."
+     ],
+     [
+      "pct_hi",
+      "Share of the row's names within near_high_pct (5%) of their 52-week high, %."
+     ],
+     [
+      "med_rsi",
+      "Median RSI(14) of the row's names."
+     ],
+     [
+      "med_pe_fwd",
+      "Median forward P/E of the row's names with a positive one (price_earnings_fwd through its substitutes)."
+     ],
+     [
+      "pe_fill",
+      "Share of the row's names with a positive forward P/E, % (thin outside the US and Europe: read the median with it)."
+     ],
+     [
+      "med_pt_up",
+      "Median street upside (price_target_1y over close, both in the quote currency), %."
+     ],
+     [
+      "pt_fill",
+      "Share of the row's names with a street target, %."
+     ],
+     [
+      "med_rev_g",
+      "Median revenue growth, year on year (ttm), %."
+     ],
+     [
+      "med_eps_g",
+      "Median diluted EPS growth, year on year (ttm), %."
+     ],
+     [
+      "med_fcf_m",
+      "Median free-cash-flow margin (ttm), %."
+     ],
+     [
+      "med_div_y",
+      "Median dividend yield, %."
+     ],
+     [
+      "cw_m1_prev",
+      "cw_m1 at the checkpoint prev_files back."
+     ],
+     [
+      "path",
+      "The read at the last path_points checkpoints, oldest > newest: xs_m1 for a cell or market (its 1M over its region), cw_m1 for a region."
+     ],
+     [
+      "xs_m1",
+      "Cell's cap-weighted 1M minus its region's, pp (a market row: the market minus its region)."
+     ],
+     [
+      "xs_med_m1",
+      "Cell's median 1M minus its region's median, pp."
+     ],
+     [
+      "xs_m3",
+      "Cell's cap-weighted 3M minus its region's, pp."
+     ],
+     [
+      "xs_ytd",
+      "Cell's cap-weighted YTD minus its region's, pp."
+     ],
+     [
+      "xs_m1_prev",
+      "xs_m1 at the checkpoint prev_files back."
+     ],
+     [
+      "d_xs_m1",
+      "xs_m1 now minus xs_m1_prev, pp: the cell's lead building (+) or fading (-)."
+     ],
+     [
+      "us_n",
+      "Names in the same industry in the US."
+     ],
+     [
+      "us_cw_m1",
+      "The same US industry's cap-weighted 1M, %."
+     ],
+     [
+      "us_med_m1",
+      "The same US industry's median 1M, %."
+     ],
+     [
+      "us_cw_m3",
+      "The same US industry's cap-weighted 3M, %."
+     ],
+     [
+      "us_pct50",
+      "The same US industry's share over the 50-day, %."
+     ],
+     [
+      "us_med_pe_fwd",
+      "The same US industry's median forward P/E."
+     ],
+     [
+      "vs_us_m1",
+      "Cell's cap-weighted 1M minus the same US industry's, pp."
+     ],
+     [
+      "vs_us_med_m1",
+      "Cell's median 1M minus the same US industry's median, pp (robust to one large name)."
+     ],
+     [
+      "vs_us_m3",
+      "Cell's cap-weighted 3M minus the same US industry's, pp."
+     ],
+     [
+      "pe_vs_us",
+      "Cell's median forward P/E over the same US industry's, % (negative = cheaper)."
+     ],
+     [
+      "largest",
+      "The cell's largest names by market cap with their 1M %, rounded."
+     ],
+     [
+      "w1",
+      "1-week return, % (Perf.W, local currency)."
+     ],
+     [
+      "m6",
+      "6-month return, % (Perf.6M, local currency)."
+     ],
+     [
+      "y1",
+      "1-year return, % (Perf.Y, local currency)."
+     ],
+     [
+      "dd_hi",
+      "Close vs the 52-week high, % (0 = at the high)."
+     ],
+     [
+      "pe_ttm",
+      "Trailing P/E."
+     ],
+     [
+      "pb",
+      "Price to book (fq)."
+     ],
+     [
+      "ev_ebitda",
+      "EV / EBITDA (ttm)."
+     ],
+     [
+      "div_y",
+      "Dividend yield, %."
+     ],
+     [
+      "rec",
+      "TradingView analyst rating mark (recommendation_mark): 1 = strong buy ... 5 = strong sell; lower is more bullish."
+     ],
+     [
+      "analysts",
+      "Analysts behind the rating (recommendation_total)."
+     ],
+     [
+      "rev_g",
+      "Revenue growth, year on year (ttm), %."
+     ],
+     [
+      "eps_g",
+      "Diluted EPS growth, year on year (ttm), %."
+     ],
+     [
+      "fcf_m",
+      "Free-cash-flow margin (ttm), %."
+     ],
+     [
+      "roe",
+      "Return on equity, %."
+     ],
+     [
+      "roic",
+      "Return on invested capital, %."
+     ],
+     [
+      "nd_ebitda",
+      "Net debt / EBITDA (fq), x."
+     ],
+     [
+      "eps_surp",
+      "Last quarter's EPS surprise, %."
+     ],
+     [
+      "earn_next",
+      "Next earnings date (TradingView)."
+     ],
+     [
+      "cell_n",
+      "Names in the name's region x industry cell."
+     ],
+     [
+      "cell_m1",
+      "The cell's cap-weighted 1M, %."
+     ],
+     [
+      "cell_xs_m1",
+      "The cell's xs_m1 (1M over its region), pp."
+     ],
+     [
+      "cell_d_xs_m1",
+      "The cell's d_xs_m1 (lead building + / fading -), pp."
+     ],
+     [
+      "cell_pct50",
+      "The cell's share over the 50-day, %."
+     ],
+     [
+      "us_ind_m1",
+      "The same US industry's cap-weighted 1M, %."
+     ],
+     [
+      "pe_vs_cell",
+      "Name's forward P/E over its cell's median, % (negative = cheaper than its regional peers)."
+     ],
+     [
+      "pe_vs_us_ind",
+      "Name's forward P/E over the same US industry's median, % (negative = cheaper than US peers)."
+     ],
+     [
+      "us_line",
+      "NYSE / NASDAQ / AMEX line of the same company (depositary receipt or a US stock line), matched on the folded company name and country; empty = none found."
+     ],
+     [
+      "in_book",
+      "True when the name is a Book line in the pack."
+     ],
+     [
+      "grp",
+      "Record group: non_us (every region but the US pooled), one region, or us (the check on the same data)."
+     ],
+     [
+      "signal",
+      "Record signal the cells were cut on: xs_m1 (1M over region), xs_m3 (3M over region) or pct50 (breadth)."
+     ],
+     [
+      "h",
+      "Record horizon in day files (5 = about a week, 20 = about a month)."
+     ],
+     [
+      "q",
+      "Quantile of the signal at the checkpoint (1 = lowest); 'Q5-Q1' = the top quantile minus the bottom per date."
+     ],
+     [
+      "n_dates",
+      "Checkpoints in the row."
+     ],
+     [
+      "n_indep",
+      "Checkpoints spaced the horizon apart (non-overlapping) behind t_indep."
+     ],
+     [
+      "n_obs",
+      "Cell-checkpoints in the row."
+     ],
+     [
+      "mean_fx",
+      "Mean next-h return of the row's cells over their region, pp (cell-checkpoints weighted equally)."
+     ],
+     [
+      "date_mean_fx",
+      "Mean over checkpoints of the per-date mean, pp (for Q5-Q1: the mean spread)."
+     ],
+     [
+      "hit",
+      "Share of the row's cells (Q5-Q1: of dates) with fx above 0."
+     ],
+     [
+      "t_indep",
+      "t of the per-date means over the non-overlapping checkpoints (empty under 3)."
+     ],
+     [
+      "all_fields",
+      "Coverage: names at the floor in the newest all-fields run (every TradingView market)."
+     ],
+     [
+      "prediction",
+      "Coverage: names at the floor in the pack's move-prediction run."
+     ],
+     [
+      "edge",
+      "Coverage: names at the floor in the pack's edge / upside candidates."
+     ],
+     [
+      "store",
+      "Coverage: names at the floor on the panel store's newest day (US $300M+ floor; feeds signal lab, lane book, alpha model, rotation, sentiment, deterioration, focus odds)."
+     ],
+     [
+      "pack_tape",
+      "Coverage: names on the pack's US $2B+ tape (board, movers, Build-50; Book lines added)."
+     ],
+     [
+      "focus_book",
+      "Coverage: names in the focus book's wide table at the floor."
+     ],
+     [
+      "earnings_week",
+      "Coverage: names on the earnings-week calendar (this week and the next two)."
+     ],
+     [
+      "global_tape",
+      "Coverage: names at the floor whose exchange the global tape reads (day change only)."
+     ],
+     [
+      "not_seen_by",
+      "Coverage layers that hold none of the region's names today."
+     ],
+     [
+      "seen_by",
+      "Coverage layers that hold at least one of the region's names today."
+     ],
+     [
+      "country",
+      "Company's country (TradingView), which can differ from the listing's region (a Dutch company listed in Milan)."
+     ],
+     [
+      "US",
+      "Region / market value: NASDAQ, NYSE and AMEX stock listings (receipts of foreign companies are their home listing's us_line, not US names)."
+     ],
+     [
+      "UK",
+      "Market value: the London Stock Exchange (LSE)."
+     ]
+    ]
+   },
+   {
+    "group": "Region radar: trend charts",
+    "rows": [
+     [
+      "us_m1",
+      "US: cap-weighted trailing 1M return at the checkpoint, % (local currency)."
+     ],
+     [
+      "europe_m1",
+      "Europe: cap-weighted trailing 1M return at the checkpoint, % (local currency)."
+     ],
+     [
+      "japan_m1",
+      "Japan: cap-weighted trailing 1M return at the checkpoint, % (local currency)."
+     ],
+     [
+      "china_hk_m1",
+      "China & Hong Kong: cap-weighted trailing 1M return at the checkpoint, % (local currency)."
+     ],
+     [
+      "korea_m1",
+      "Korea: cap-weighted trailing 1M return at the checkpoint, % (local currency)."
+     ],
+     [
+      "taiwan_m1",
+      "Taiwan: cap-weighted trailing 1M return at the checkpoint, % (local currency)."
+     ],
+     [
+      "india_m1",
+      "India: cap-weighted trailing 1M return at the checkpoint, % (local currency)."
+     ],
+     [
+      "asean_m1",
+      "ASEAN & South Asia: cap-weighted trailing 1M return at the checkpoint, % (local currency)."
+     ],
+     [
+      "australia_nz_m1",
+      "Australia & NZ: cap-weighted trailing 1M return at the checkpoint, % (local currency)."
+     ],
+     [
+      "canada_m1",
+      "Canada: cap-weighted trailing 1M return at the checkpoint, % (local currency)."
+     ],
+     [
+      "latam_m1",
+      "Latin America: cap-weighted trailing 1M return at the checkpoint, % (local currency)."
+     ],
+     [
+      "middle_east_m1",
+      "Middle East, Israel & Turkey: cap-weighted trailing 1M return at the checkpoint, % (local currency)."
+     ],
+     [
+      "africa_m1",
+      "Africa: cap-weighted trailing 1M return at the checkpoint, % (local currency)."
+     ],
+     [
+      "us_p50",
+      "US: share of names over the 50-day at the checkpoint, %."
+     ],
+     [
+      "europe_p50",
+      "Europe: share of names over the 50-day at the checkpoint, %."
+     ],
+     [
+      "japan_p50",
+      "Japan: share of names over the 50-day at the checkpoint, %."
+     ],
+     [
+      "china_hk_p50",
+      "China & Hong Kong: share of names over the 50-day at the checkpoint, %."
+     ],
+     [
+      "korea_p50",
+      "Korea: share of names over the 50-day at the checkpoint, %."
+     ],
+     [
+      "taiwan_p50",
+      "Taiwan: share of names over the 50-day at the checkpoint, %."
+     ],
+     [
+      "india_p50",
+      "India: share of names over the 50-day at the checkpoint, %."
+     ],
+     [
+      "asean_p50",
+      "ASEAN & South Asia: share of names over the 50-day at the checkpoint, %."
+     ],
+     [
+      "australia_nz_p50",
+      "Australia & NZ: share of names over the 50-day at the checkpoint, %."
+     ],
+     [
+      "canada_p50",
+      "Canada: share of names over the 50-day at the checkpoint, %."
+     ],
+     [
+      "latam_p50",
+      "Latin America: share of names over the 50-day at the checkpoint, %."
+     ],
+     [
+      "middle_east_p50",
+      "Middle East, Israel & Turkey: share of names over the 50-day at the checkpoint, %."
+     ],
+     [
+      "africa_p50",
+      "Africa: share of names over the 50-day at the checkpoint, %."
+     ]
+    ]
+   }
+  ]
+ }
+}

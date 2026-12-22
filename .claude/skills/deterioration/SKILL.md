@@ -59,6 +59,30 @@ The daily refresh runs it as the optional suite `deterioration` after week_plays
 - Cap the correlated cluster by NAV (industry `nav_pct_after` from capital-plan), not the line.
 - Fill `pages.deterioration` (verdicts `[[Symbol, NAV %, State, Verdict, Recovery path, Deterioration path, Levels, Why (data)]]`, `stats`, `read`, `concentration`, `path`, `rules`, the tab callouts, `sources`). Standing rules and evidence: `documentation/market_insights/deterioration_playbook.md`.
 
+## Dip lab (add, wait or trim on the way down)
+
+```powershell
+python src/generic_utils/tv_scan_cli.py dip-lab --pack PACK --ids NASDAQ:MU,NASDAQ:NVDA --line     # cells, plans, rebuy record, then each Book / named line
+python src/generic_utils/tv_scan_cli.py page --template dip_lab --day YYYYMMDD --judgment J --out-dir RUN_DIR --strict
+```
+
+`generic_utils/dip_lab.py`, recipe `config/generic_utils/dip_lab.json`, refresh suite `dip_lab` (after outlook; the board joins it as `dip_*`), page `dip_lab` (Book, Depth, Entry plans, Sell and rebuy, Names in a dip, Execution). Depth here is the close vs the **60-file high** (about 12 weeks; the deterioration study above uses the 52-week high), split by cluster (AI = ai_buildout + hyperscalers + chips_semicap, so NASDAQ:AMAT / NASDAQ:LRCX count) and estimate direction. A split restarts the window (NASDAQ:SNDK reads shallow after its split).
+
+What the store said (22 Dec 2026, in-sample, two AI drawdowns: April and October-November):
+
+1. **AI adds 15-40% under the high lost** (-3.1 to -5.7 pp at 28 days, -7.0 to -10.0 at 56; 0-2 of 7 months positive at 56), still -1.2 to -3.6 with estimates rising. **Deeper with estimates rising paid:** 40-50% under +2.0, 50%+ under +14.9 at 28 days (thin, wide at 56). Outside AI the 15-35% dip with estimates rising paid (+2.1 / +3.1, 6 of 6 months).
+2. **One buy at the first -20% lost more than a ladder** (AI, 56 days: -10.0% vs -4.9% on the dollars deployed; 44% of ladders filled every rung, i.e. the fall reached -40%). **The confirmed bounce lost** (first 10-file high while 25% under: -14.0%): waiting for confirmation bought the dead-cat bounce.
+3. **Selling an AI bounce in a downtrend with a resting rebuy 10-15% lower beat holding** (+5.2 / +7.4 points of the line at 28 days, filled 74% / 59%, 6 of 8 months; +6.4 / +9.3 at 56). Outside AI selling a dip cost 1.5-2.6 points (the dip recovered). April 2026 (V-shaped) is where the rebuy did not fill: the miss can be 30%+.
+
+Using it:
+
+- An add to an AI line goes on a **planned rung**: name the rung prices (`rung_<d>_px`) the day the plan is written and rest them as limits; a rung in a losing bucket (`rung_<d>_fx_28` < 0) moves deeper, it is not skipped. Size the deep rung, not the first one.
+- A trim into an AI bounce (`trigger` = bounce, `rb_*` record) is a **partial** trim (a third) with the rebuy resting at `rebuy_10_px` / `rebuy_15_px`; the polar and no-loss-sale rules still bind (a trim above the average cost is not a sale at a loss).
+- Outside AI, a 15-35% dip with estimates rising is an add candidate in the band; selling it early costs.
+- Quote the cell's n, months and halves with any mean; never sum it with another read.
+
+
+Day state (`day_cells`, page tab Day state): what followed days like today by class (`ai_rotation`, `mkt_down`, `mkt_sharp_down`, ...), cluster, the line's move tercile and volume tercile. On 22 Dec the AI names that fell most on an ai_rotation day led the next week (+5.45 pp on heavy volume, t 3.4) with no 28-day edge: hold through the window, add nothing on the reaction day, and trim a third into the bounce where a sale is allowed. On mkt_down days the AI names that fell most on heavy volume kept falling (-12.1 pp at 28 days): that is the day the hedge triggers matter.
 ## Generic vs domain
 
 The state labels, cells, joins and dollars are generic (recipe edges and letter rules are knobs, no ranking, no composite). Hold / cut / add, the cluster cap and the verdict text are judgment.

@@ -68,6 +68,70 @@ def week_label(day: date, scan_day: date) -> str:
     return f"W{(day - monday).days // 7}"
 
 
+def week_summaries(event_rows: Sequence[Mapping[str, Any]], scan_day: date, spec: Mapping[str, Any] | None = None) -> list[dict[str, Any]]:
+    """One row per calendar week W0..W(n-1) from the outlook's event rows: sessions left (closed days from the calendar
+    text), counts, the largest prints at or over the floor, Book prints, dated non-earnings events, and ``read``, a
+    sentence built only from those fields. A summary, no ranking beyond market cap order, no cutoff beyond
+    ``print_floor_b`` for the named prints (every print is counted in ``n_earnings``)."""
+    spec = dict(spec or {})
+    weeks = int(spec.get("weeks", 3))
+    closed_text, early_text = str(spec.get("closed_text", "markets closed")).lower(), str(spec.get("early_text", "early close")).lower()
+    top, floor_b, cut = int(spec.get("top_prints", 5)), float(spec.get("print_floor_b", 3.0)), int(spec.get("detail_chars", 90))
+    monday = scan_day - timedelta(days=scan_day.weekday())
+
+    def _d(iso: str) -> str:
+        return date.fromisoformat(iso).strftime("%d %b").lstrip("0")
+
+    def _short(text: Any) -> str:
+        s = " ".join(str(text or "").split())
+        return s if len(s) <= cut else s[: cut - 1].rstrip() + "…"
+
+    out: list[dict[str, Any]] = []
+    for w in range(weeks):
+        start, label = monday + timedelta(days=7 * w), f"W{w}"
+        rows = [e for e in event_rows if e.get("week") == label]
+        closed = sorted({e["date"] for e in rows if closed_text in str(e.get("detail") or "").lower()})
+        early = sorted({e["date"] for e in rows if early_text in str(e.get("detail") or "").lower()})
+        first = max(start, scan_day)
+        sessions = [d for d in (start + timedelta(days=i) for i in range(5)) if d >= first and d.isoformat() not in closed]
+        earn = [e for e in rows if e.get("kind") == "earnings"]
+        large = sorted((e for e in earn if (_f(e.get("mcap_b")) or 0) >= floor_b), key=lambda e: -(_f(e.get("mcap_b")) or 0))
+        book = [e for e in earn if e.get("in_book")]
+        other: dict[str, list[str]] = {}
+        for e in rows:
+            if e.get("kind") in {"earnings", "ex_dividend", "ipo_lockup"} or e["date"] in closed:
+                continue
+            key = f"{_d(e['date'])} {_short(e.get('detail'))}"
+            syms = other.setdefault(key, [])
+            if e.get("symbol") and e["symbol"] not in syms:
+                syms.append(str(e["symbol"]))
+        lockups = sorted({str(e["symbol"]) for e in rows if e.get("kind") == "ipo_lockup" and e.get("symbol")})
+        fmt = lambda e: f"{e['symbol']} {_d(e['date'])}" + (f" {e['slot']}" if e.get("slot") else "")
+        rec = {"week": label, "week_start": start.isoformat(), "week_end": (start + timedelta(days=4)).isoformat(),
+               "open_sessions": len(sessions), "closed_days": ", ".join(_d(d) for d in closed) or None,
+               "early_close": ", ".join(_d(d) for d in early) or None, "prints_week": len(earn), "n_prints_large": len(large),
+               "largest_prints": "; ".join(fmt(e) for e in large[:top]) or None,
+               "book_prints": "; ".join(fmt(e) for e in book) or None,
+               "dated_events": " | ".join(k + (f" ({', '.join(s)})" if s and len(s) <= 6 else f" ({len(s)} names)" if s else "")
+                                          for k, s in other.items()) or None,
+               "lockup_names": ", ".join(lockups) or None}
+        span = f"{_d(rec['week_start'])}-{_d(rec['week_end'])}"
+        days_txt = f"{rec['open_sessions']} session{'s' if rec['open_sessions'] != 1 else ''}" + (" left" if w == 0 else "")
+        marks = ([f"{x} closed" for x in (rec["closed_days"] or "").split(", ") if x]
+                 + [f"{x} early close" for x in (rec["early_close"] or "").split(", ") if x])
+        parts = [f"{label} {span}: {days_txt}" + (f" ({', '.join(marks)})" if marks else ""),
+                 f"{rec['prints_week']} prints, {rec['n_prints_large']} at ${floor_b:g}B+"
+                 + (f" (largest {rec['largest_prints']})" if rec["largest_prints"] else ""),
+                 f"Book prints: {rec['book_prints'] or 'none'}"]
+        if rec["dated_events"]:
+            parts.append(f"dated: {rec['dated_events']}")
+        if lockups:
+            parts.append(f"lock-ups: {rec['lockup_names']}")
+        rec["week_read"] = "; ".join(parts)
+        out.append(rec)
+    return out
+
+
 def column_order(recipe: Mapping[str, Any]) -> list[str]:
     return [f for _, fields in recipe.get("column_groups") or [] for f in fields]
 
@@ -306,6 +370,15 @@ def build_outlook(pack_dir: str | Path, *, recipe: Mapping[str, Any] | None = No
                            "detail": e.get("detail"), "status": e.get("status"), "source": e.get("source"), "read": e.get("read"),
                            "mcap_b": rec.get("mcap_b"), "in_book": bool(_f(rec.get("book_usd"))) if rec else None})
 
+    def _other_text(rows: list[dict[str, Any]]) -> str | None:
+        """One entry per distinct event text with its symbols listed once (an index change names ten ids, not ten copies)."""
+        by_detail: dict[str, list[str]] = {}
+        for e in rows:
+            syms = by_detail.setdefault(str(e.get("detail") or ""), [])
+            if e.get("symbol") and e["symbol"] not in syms:
+                syms.append(str(e["symbol"]))
+        return " | ".join(d + (f" ({', '.join(s)})" if s else "") for d, s in by_detail.items()) or None
+
     days: list[dict[str, Any]] = []
     top_n = int(recipe.get("names_per_day") or 8)
     for i in range(horizon + 1):
@@ -320,11 +393,12 @@ def build_outlook(pack_dir: str | Path, *, recipe: Mapping[str, Any] | None = No
                      "n_ipo_lockup": sum(1 for e in todays if e["kind"] == "ipo_lockup"),
                      "largest_earnings": " ".join(f"{e['symbol']} {e['slot']}" for e in earn[:top_n]) or None,
                      "book_earnings": " ".join(f"{e['symbol']} {e['slot']}" for e in earn if e.get("in_book")) or None,
-                     "other": " | ".join(f"{e['detail']}" + (f" ({e['symbol']})" if e.get("symbol") else "") for e in other) or None})
+                     "other": _other_text(other)})
 
     groups = [{"group": label, "n": len(fields), "columns": ", ".join(fields)} for label, fields in recipe.get("column_groups") or []]
+    weeks = week_summaries(event_rows, scan_day, recipe.get("week_summary"))
     return {
-        "names": names, "events": event_rows, "days": days, "groups": groups,
+        "names": names, "events": event_rows, "days": days, "weeks": weeks, "groups": groups,
         "spec": {"pack": pack.as_posix(), "scan_day": scan_day.isoformat(), "end": end.isoformat(), "horizon_days": horizon,
                  "day_file": db.as_posix(), "run_id": run_id, "catalyst_run": cat_run, "n_names": len(names),
                  "n_events": len(event_rows), "n_outside": len(outside), "n_levels": len(safety),
@@ -343,12 +417,15 @@ def write_outlook(payload: Mapping[str, Any], out_dir: str | Path) -> dict[str, 
         "events: earnings (day-file next release, slot BMO / AMC, ~ = inferred from the UTC hour), ex_dividend, ipo_lockup "
         "(offer date + lockup_days, estimated) and the OUTSIDE rows of config/generic_utils/catalyst_calendar.json (status, source).",
         "days: one row per session with events: counts, the largest earnings names by market cap, Book prints, other catalysts.",
+        "weeks: one row per calendar week (recipe week_summary.weeks): sessions left (closed days from the calendar text), print "
+        "counts, the largest prints at the floor, Book prints, dated non-earnings events, lock-ups, and read (a sentence built "
+        "from those fields only).",
         "Alpha, lens, tape, week-plays and earnings-week columns are joined unchanged from the pack; bounce_* only for names with an "
         "event inside levels_window_days, the Book and named ids. pack_lists empty = the name is on no pack list.",
         "No ranking, no cutoff beyond the universe floor, no composite, no course.",
     ]
     return write_run_export(out_dir, tool="generic_utils.catalyst_outlook",
-                            tables={k: payload[k] for k in ("names", "events", "days", "groups")},
+                            tables={k: payload[k] for k in ("names", "events", "days", "weeks", "groups") if k in payload},
                             sources={"pack": spec["pack"], "day_file": spec["day_file"]}, notes=notes, extra={"spec": spec},
                             duckdb_name="outlook.duckdb")
 

@@ -23,6 +23,7 @@
     ["config/holdings_scoring/", "Book config"],
     ["config/", "config (other)"],
     [".claude/skills/", "skills"],
+    [".claude/reference/", "CLAUDE.md"],
     [".claude/", ".claude (settings)"],
     [".cursor/", ".cursor"],
     ["documentation/patch_notes/", "patch notes"],
@@ -47,7 +48,7 @@
       "cli": "src/generic_utils/tv_scan_cli.py",
       "refresh": "config/generic_utils/daily_refresh.json",
       "catalog": "src/research_prompt/run_catalog.txt",
-      "CLAUDE.md": "CLAUDE.md"
+      "CLAUDE.md": ["CLAUDE.md", ".claude/reference/tools.md"]
     },
     "skills_dir": ".claude/skills",
     "tests_dir": "src/tests"
@@ -60,7 +61,7 @@
     "signal_skip": ["documentation/patch_notes/", ".claude/skills/patch-notes/", "config/generic_utils/patch_scan.json",
                     "src/generic_utils/patch_scan.py", "src/tests/test_patch_scan.py"],
     "guard_statuses": ["deprecated", "removal_requested", "removed", "retired"],
-    "reference_roots": ["src/", "config/", "scripts/", ".claude/skills/", ".cursor/rules/", "documentation/", "CLAUDE.md", "README.md"],
+    "reference_roots": ["src/", "config/", "scripts/", ".claude/skills/", ".claude/reference/", ".cursor/rules/", "documentation/", "CLAUDE.md", "README.md"],
     "reference_skip": ["documentation/patch_notes/"],
     "reference_suffixes": [".py", ".json", ".md", ".txt", ".mdc"],
     "max_file_bytes": 2000000

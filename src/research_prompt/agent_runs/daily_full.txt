@@ -27,6 +27,10 @@ Also follow, as the steps need them (read the SKILL.md only when you reach that 
    Yesterday's calls against today: python src/generic_utils/tv_scan_cli.py play-review --pack {PACK} --line
      (fills pages.week_plays.blocks.review_read / review_lessons: what filled, what ran above the band,
      which kill printed; check the holdings file against yesterday's plan and say what was not taken).
+   Our own record: {PACK}/call_audit/daily.log (about 3 KB; journal skill, Call audit): target / kill closes and limit fills
+     in the last two sessions, open calls near their kill or target, entries that ran away, limits still waiting with their
+     gap's measured record. A Book line AT RISK gets its course checked; a RAN AWAY entry gets a new level or is dropped,
+     with the reason. The deep read (call_audit/highlights.log, page call_audit) is on demand, not part of the Daily.
    Model and lab state: {PACK}/alpha_model/highlights.log (state per horizon) and {PACK}/signal_lab/highlights.log;
      the factor month (signal_lab factor_month, 7d) says which styles paid this month and whether the Book is on them.
    Event risk: {PACK}/event_risk/highlights.log (event risk, event-risk skill): every Book line's warn_level (WARN_STRONG / WARN / WATCH),

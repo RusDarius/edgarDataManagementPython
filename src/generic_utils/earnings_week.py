@@ -657,11 +657,12 @@ def build_earnings_week(
     calendar.sort(key=lambda r: (str(r.get("earn_utc") or "9"), -(_f(r.get("mcap")) or 0)))
     for rec in calendar:
         rec["named"] = rec["symbol"] in named
+    in_window = [r for r in calendar if str(r.get("week") or "").startswith("W")]
     return {
         "calendar": calendar,
         "prints": prints_rows,
-        "by_day": summarize([r for r in calendar if r.get("week") in {"W0", "W1"}], ("week", "earn_date", "earn_dow", "slot")),
-        "by_industry": summarize([r for r in calendar if r.get("week") in {"W0", "W1"}], ("week", "ind")),
+        "by_day": summarize(in_window, ("week", "earn_date", "earn_dow", "slot")),
+        "by_industry": summarize(in_window, ("week", "ind")),
         "spec": {"database": Path(database).as_posix(), "run_id": run_id,
                  "scan_at_utc": scan_at.isoformat() if scan_at else None, "week_start": start.isoformat(),
                  "week_end": end.isoformat(), "n": len(calendar), "n_prints": len(prints_rows),

@@ -23,7 +23,7 @@ judgment's. Distances are percent of the close (``*_pct``) or of the bounce band
 from __future__ import annotations
 
 import json
-from datetime import date
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from statistics import median
 from typing import Any, Callable, Mapping, Sequence
@@ -66,14 +66,38 @@ def _truthy(value: Any) -> bool:
     return str(value).strip().lower() in {"true", "1", "yes"}
 
 
-def scan_day_of(pack: Path) -> str:
-    """The pack's compile date (UTC), else today."""
+def _pack_head(pack: Path) -> dict[str, Any]:
     path = pack / "briefing_pack.json"
-    if path.exists():
-        created = str(json.loads(path.read_text(encoding="utf-8")).get("created_at_utc") or "")
-        if len(created) >= 10:
-            return created[:10]
-    return date.today().isoformat()
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
+def scan_day_of(pack: Path, head: Mapping[str, Any] | None = None) -> str:
+    """The pack's compile date (UTC), else today."""
+    created = str((_pack_head(pack) if head is None else head).get("created_at_utc") or "")
+    return created[:10] if len(created) >= 10 else date.today().isoformat()
+
+
+def scan_at_of(pack: Path, head: Mapping[str, Any] | None = None) -> datetime | None:
+    """UTC time of the all-fields scan the pack was compiled on (``sources.all_fields_created_at_utc``)."""
+    raw = str(((_pack_head(pack) if head is None else head).get("sources") or {}).get("all_fields_created_at_utc") or "")
+    try:
+        return datetime.fromisoformat(raw.replace(" ", "T")[:19]) if raw else None
+    except ValueError:
+        return None
+
+
+def before_us_open(at: datetime | None) -> bool:
+    """True when ``at`` (UTC, naive) is before the US cash open of its day: 13:30 UTC in US summer time (second
+    Sunday of March to the first Sunday of November), 14:30 otherwise."""
+    if at is None:
+        return False
+    y = at.year
+    mar = date(y, 3, 1)
+    dst_from = mar + timedelta(days=(6 - mar.weekday()) % 7 + 7)
+    nov = date(y, 11, 1)
+    dst_to = nov + timedelta(days=(6 - nov.weekday()) % 7)
+    open_utc = 13.5 if dst_from <= at.date() < dst_to else 14.5
+    return at.hour + at.minute / 60.0 < open_utc
 
 
 def market_day(tape: Sequence[Mapping[str, Any]]) -> float | None:
@@ -94,16 +118,22 @@ def pre_event(row: Mapping[str, Any]) -> dict[str, Any]:
             "eps_rev_3m_pre": _f(row.get("eps_rev_3m")), "pt_up_pre": _f(row.get("pt_up"))}
 
 
-def post_event(row: Mapping[str, Any], *, scan_day: str, mkt_day: float | None) -> dict[str, Any]:
+def post_event(row: Mapping[str, Any], *, scan_day: str, mkt_day: float | None, before_open: bool = False) -> dict[str, Any]:
     """A printed row on the print-event schema; react is empty when the reaction session is before the scan day.
 
     On the print night (reaction session after the scan day) the after-hours change stands in for the reaction,
     ``ah_read`` carries it for AMC rows, and the run-up / previous reaction still describe the set-up before
-    this print, so the row also lands in the set-up x reaction cell. On the reaction day they would include it.
+    this print, so the row also lands in the set-up x reaction cell. On the reaction morning before the US open
+    (``before_open``: the session's ``day`` change is still the previous session's, the pre-print day) the premarket
+    change stands in the same way. Once the reaction session trades, the run-up / previous reaction would include it.
     """
     on = str(row.get("react_on") or "")[:10]
     night = bool(on) and on > scan_day
-    react = _f(row.get("day")) if on == scan_day else _f(row.get("post_chg")) if night else None
+    morning = bool(on) and on == scan_day and before_open
+    if morning:
+        react = _f(row.get("pre_chg"))
+    else:
+        react = _f(row.get("day")) if on == scan_day else _f(row.get("post_chg")) if night else None
     react_fx = None if react is None or mkt_day is None else round(react - mkt_day, 3)
     amc = str(row.get("slot") or "").startswith("AMC")
     mix = row.get("surprise_mix") or None
@@ -111,8 +141,9 @@ def post_event(row: Mapping[str, Any], *, scan_day: str, mkt_day: float | None) 
         mix = None  # revenue actual not posted yet (earnings_week.revenue_posted): no mix cell until it is
     return {"eps_surprise": _f(row.get("last_surprise")), "rev_surprise": _f(row.get("rev_surprise")),
             "surprise_mix": mix, "react": react, "react_fx": react_fx,
-            "ah_read": _f(row.get("post_chg")) if night and amc else None,
-            "runup": _f(row.get("runup")) if night else None, "prev_react": _f(row.get("react_last")) if night else None}
+            "ah_read": _f(row.get("post_chg")) if night and amc else _f(row.get("pre_chg")) if morning and amc else None,
+            "runup": _f(row.get("runup")) if night or morning else None,
+            "prev_react": _f(row.get("react_last")) if night or morning else None}
 
 
 def attach_cells(rec: dict[str, Any], event: Mapping[str, Any] | None, phase: str, specs: Sequence[Mapping[str, Any]],
@@ -257,7 +288,10 @@ def build_week_plays(pack_dir: str | Path, *, recipe: Mapping[str, Any] | None =
     tape_rows = _csv(pack / "movers" / "us2b_tape.csv")
     tape = _by_symbol(tape_rows)
     mkt = market_day(tape_rows)
-    scan_day = scan_day_of(pack)
+    head = _pack_head(pack)
+    scan_day = scan_day_of(pack, head)
+    before_open = before_us_open(scan_at_of(pack, head))
+    del head
     book_rows = _csv(pack / "book_risk" / "book_risk.csv")
     book_ids = [str(r.get("symbol") or "") for r in book_rows if r.get("symbol")]
     specs = list(recipe.get("cells") or [])
@@ -274,7 +308,7 @@ def build_week_plays(pack_dir: str | Path, *, recipe: Mapping[str, Any] | None =
         if phase == "pre":
             return pre_event(row)
         if phase == "post":
-            return post_event(row, scan_day=scan_day, mkt_day=mkt)
+            return post_event(row, scan_day=scan_day, mkt_day=mkt, before_open=before_open)
         return None
 
     plays: list[dict[str, Any]] = []
@@ -323,7 +357,7 @@ def build_week_plays(pack_dir: str | Path, *, recipe: Mapping[str, Any] | None =
     month, month_ind = month_tables(list(live.values()), _by_symbol(_csv(pack / "gmv" / "lens_tape.csv")), recipe)
     return {
         "plays": plays, "book": book, "cells": cells, "month": month, "month_ind": month_ind,
-        "spec": {"pack": pack.as_posix(), "scan_day": scan_day, "mkt_day": mkt, "n_plays": len(plays),
+        "spec": {"pack": pack.as_posix(), "scan_day": scan_day, "before_open": before_open, "mkt_day": mkt, "n_plays": len(plays),
                  "n_book": len(book), "n_events": len(events), "alpha": bool(live), "lab": bool(cell_rows),
                  "entry_rows": len(entries), "safety_rows": len(safety), "levels_weeks": sorted(level_weeks),
                  "cells": specs, "tail_cell": tail_col},
@@ -343,7 +377,8 @@ def write_week_plays(payload: Mapping[str, Any], out_dir: str | Path) -> dict[st
         f"bounce_* / mos_* / trim_zone are generic_utils.safety_band with day-file history, for weeks {', '.join(spec['levels_weeks'])} and the Book: the buy-in-red band under the close and its kill.",
         "<col>_cell is the signal-lab print cell the row sits in now; <col>_mean / _t / _n (and _q10 / _q90 where the spec sets tails) are that cell's measured value of the spec's measure (recipe cells: hold_fx_28d or react_fx pre, drift_fx_28d or ah_to_close post). Print t-stats treat prints as independent: optimistic.",
         f"On the print night (AMC, reaction session after the scan day) the after-hours change stands in for the reaction in react_fx and the post cells; rx_tail_usd is the line's dollars times the {spec.get('tail_cell') or 'tail'} cell's 10th-percentile reaction (pre rows).",
-        "Cells need every input field; a missing field leaves the cell empty. A post row whose reaction session is before the scan day has no react_fx.",
+        "Cells need every input field; a missing field leaves the cell empty. A post row whose reaction session is before the scan day has no react_fx. "
+        f"On the reaction morning before the US open (before_open {spec.get('before_open')}) the premarket change stands in for the reaction, as the after-hours change does on the print night.",
         "q20_<h>_pct / q80_<h>_pct: alpha band against the close. bmid is the bounce band middle; bmid_vs_close_pct, bkill_vs_bmid_pct, street_vs_bmid_pct, q80_<h>_vs_bmid_pct are against it.",
         "month: every alpha live row (the 28d / 56d forecast, bands, drivers) with its GMV lens profile; month_ind: one row per industry "
         "(median pred_28d, mean decile, decile 10 / 1 shares, median trailing month and p_def, the three highest pred_28d names, Book names). A regime read, not a buy list.",

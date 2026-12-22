@@ -1,0 +1,28 @@
+{
+  "_note": "Pack digest (generic_utils/pack_digest.py, tv_scan_cli.py digest): which lines of each suite's highlights.log an agent reads first. head = the first n lines (each file's summary block); id_lines = later lines that name a Book or named id; keep = regexes for later lines (section headers, the week lines), keep_lines their cap; width = characters per line. Order = the Daily's reading order (regime first). Suites not listed get the default. Positions, ids and patterns only: nothing is ranked or filtered by value, and the full files stay in each suite folder.",
+  "width": 240,
+  "extra_head": 90,
+  "other_suites": true,
+  "skip": ["digest"],
+  "default": {"head": 6, "id_lines": 12, "keep": [], "keep_lines": 8},
+  "suites": [
+    {"name": "sentiment", "head": 14, "width": 420},
+    {"name": "global_tape", "head": 14},
+    {"name": "region_radar", "head": 16, "keep": ["^Ahead of the same US industry", "^Building"], "keep_lines": 2},
+    {"name": "intraday_lab", "head": 24, "id_lines": 14, "width": 220},
+    {"name": "focus_book", "head": 16},
+    {"name": "lane_book", "head": 37, "width": 150, "id_lines": 0, "keep": ["^industries leading", "^W[0-2] "], "keep_lines": 4},
+    {"name": "dip_lab", "head": 1, "id_lines": 22, "keep": ["^Book and named lines"], "keep_lines": 1},
+    {"name": "execution_ledger", "head": 8, "id_lines": 8},
+    {"name": "event_risk", "head": 20},
+    {"name": "hedge", "head": 2, "id_lines": 13, "width": 190},
+    {"name": "swing_hedge", "head": 2, "id_lines": 12},
+    {"name": "evidence_scan", "head": 6, "id_lines": 10, "keep": ["^[A-Z_]+ \\(\\d+\\):"], "keep_lines": 10},
+    {"name": "alpha_model", "head": 11},
+    {"name": "signal_lab", "head": 8},
+    {"name": "gmv", "head": 2, "id_lines": 10},
+    {"name": "call_audit", "head": 3, "keep": ["^(DISCOVERY|MISSED|PENDING|MODEL|READS)"], "keep_lines": 5},
+    {"name": "rotation_pairs", "head": 1, "id_lines": 6},
+    {"name": "anatomy", "head": 2, "id_lines": 4}
+  ]
+}

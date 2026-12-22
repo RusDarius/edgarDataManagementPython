@@ -59,6 +59,23 @@ class WeekPlaysEventTests(unittest.TestCase):
         attach_tail_usd(book, None)
         self.assertIsNone(book["rx_tail_usd"])
 
+    def test_reaction_morning_before_the_open_reads_premarket(self):
+        from datetime import datetime
+
+        from generic_utils.week_plays import before_us_open, post_event
+
+        # 18 Dec 2026, AMC print on the 17th: the premarket scan's `day` is still the pre-print session (+7.2)
+        row = {"react_on": "2026-12-18", "slot": "AMC", "day": "7.2", "pre_chg": "-5.9", "runup": "18.3", "react_last": "4.0"}
+        am = post_event(row, scan_day="2026-12-18", mkt_day=0.3, before_open=True)
+        self.assertEqual((am["react"], am["react_fx"], am["ah_read"], am["runup"], am["prev_react"]), (-5.9, -6.2, -5.9, 18.3, 4.0))
+        live = post_event(row, scan_day="2026-12-18", mkt_day=0.3)  # the session trades: its own change is the reaction
+        self.assertEqual((live["react"], live["ah_read"], live["runup"]), (7.2, None, None))
+        self.assertTrue(before_us_open(datetime(2026, 12, 18, 11, 50)))   # winter: open 14:30 UTC
+        self.assertFalse(before_us_open(datetime(2026, 12, 18, 14, 45)))
+        self.assertTrue(before_us_open(datetime(2026, 7, 1, 13, 10)))     # summer: open 13:30 UTC
+        self.assertFalse(before_us_open(datetime(2026, 7, 1, 13, 45)))
+        self.assertFalse(before_us_open(None))
+
     def test_cells_match_signal_lab_labels(self):
         from generic_utils.signal_lab import load_lab_recipe, print_cell_studies, print_cells
         from generic_utils.week_plays import attach_cells

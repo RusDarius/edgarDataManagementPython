@@ -173,6 +173,108 @@ class TestPanelStore(unittest.TestCase):
         self.assertEqual(fourth["summary"]["mult"], {"rows": 0, "days": 0})
 
 
+class TestDerivedRecipeKey(TestPanelStore):
+    def test_feature_recipe_change_rebuilds_derived(self):
+        from tempfile import TemporaryDirectory
+
+        import duckdb
+
+        from generic_utils.panel_store import update_store
+
+        with TemporaryDirectory() as tmp:
+            self._build(tmp)
+            recipe = self._recipe(tmp)
+            self.assertTrue(update_store(recipe)["derived"])
+            self.assertIsNone(update_store(recipe)["derived"])  # nothing new, same recipe: no rebuild
+            recipe["features"]["close_x2"] = {"family": "test", "sql": "b.close * 2", "label": "test"}
+            self.assertTrue(update_store(recipe)["derived"])  # the edited feature recipe rebuilds
+            con = duckdb.connect(recipe["path"], read_only=True)
+            self.assertIn("close_x2", [r[0] for r in con.execute("DESCRIBE features").fetchall()])
+            con.close()
+            self.assertIsNone(update_store(recipe)["derived"])
+
+    def test_ingest_labels_splits_prints_and_features(self):  # covered by TestPanelStore
+        pass
+
+    def test_backfill_new_columns_and_side_panel(self):  # covered by TestPanelStore
+        pass
+
+
+class TestFiscalYearRoll(unittest.TestCase):
+    """panel_store.build_fy_rolls: the next-FY forecast moving to the following year is not a revision."""
+
+    def _panel(self, series):
+        from datetime import date, timedelta
+
+        import duckdb
+
+        con = duckdb.connect()
+        con.execute("CREATE TABLE panel (symbol VARCHAR, as_of DATE, eps_nfy DOUBLE, rev_nfy DOUBLE, rev_fy DOUBLE, earn_last DOUBLE)")
+        start = date(2026, 9, 1)
+        for symbol, rows in series.items():
+            for k, (eps, rev, rev_fy, print_k) in enumerate(rows):
+                el = float(_epoch((start + timedelta(days=print_k)).isoformat() + "T21:00:00")) if print_k is not None else None
+                con.execute("INSERT INTO panel VALUES (?, ?, ?, ?, ?, ?)", [symbol, start + timedelta(days=k), eps, rev, rev_fy, el])
+        return con
+
+    def _read(self, con, symbol):
+        import math
+
+        rows = con.execute("SELECT fy_roll, eps_chain, rev_chain FROM fy_roll WHERE symbol = ? ORDER BY as_of", [symbol]).fetchall()
+        flags = [r[0] for r in rows]
+        rev = lambda i, j, c=1: math.exp(rows[j][c] - rows[i][c]) - 1 if rows[i][c] is not None and rows[j][c] is not None else None
+        return flags, rev
+
+    def test_roll_window_is_left_out_and_other_steps_kept(self):
+        from generic_utils.panel_store import build_fy_rolls
+
+        recipe = {"fy_roll": {"pad_files": 1, "max_print_lag_files": 10}}
+        con = self._panel({
+            # print on day 4, forecast rolls on day 4 (10 -> 15), annual revenue booked on day 5, a real revision on day 7
+            "NASDAQ:ROLL": [(10, 100, 90, 0), (10, 100, 90, 0), (10, 100, 90, 0), (10, 100, 90, 0), (15, 130, 90, 4),
+                            (15, 130, 100, 4), (15, 130, 100, 4), (16.5, 132, 100, 4), (16.5, 132, 100, 4)],
+            # no booking: every step is a revision
+            "NYSE:FLAT": [(10, 100, 90, 0), (10, 100, 90, 0), (11, 101, 90, 0), (11, 101, 90, 0)],
+            # a restatement 60 days after the print: only the booking file and its pad are flagged
+            "NYSE:RSTM": [(10, 100, 90, -60)] * 4 + [(10, 100, 90.5, -60), (11, 100, 90.5, -60), (12, 100, 90.5, -60)],
+            # the forecast rolls (day 2) before the print date (day 2) shows up, on the booking file (day 4)
+            "NASDAQ:LATE": [(1, 50, 40, -90), (1, 50, 40, -90), (2, 60, 40, -90), (2, 60, 40, -90), (2, 60, 50, 2),
+                            (2.2, 61, 50, 2)],
+            # the forecast is missing on the roll file: the step lands on the next file, still inside the window
+            "NYSE:GAP": [(10, 100, 90, 0), (10, 100, 90, 0), (10, 100, 90, 0), (None, None, 90, 3), (15, 130, 100, 3),
+                         (15, 130, 100, 3), (15, 130, 100, 3)],
+        })
+        build_fy_rolls(con, recipe)
+        flags, rev = self._read(con, "NASDAQ:ROLL")
+        self.assertEqual(flags, [0, 0, 0, 1, 1, 1, 1, 0, 0])  # print file 4 - 1 .. booking file 5 + 1
+        self.assertAlmostEqual(rev(0, 8), 0.10, places=9)  # only the day-7 revision
+        self.assertAlmostEqual(rev(0, 8, 2), 132 / 130 - 1, places=9)
+        self.assertAlmostEqual(rev(5, 8), 0.10, places=9)  # inside the new year: the plain ratio
+        flags, rev = self._read(con, "NYSE:FLAT")
+        self.assertEqual(flags, [0, 0, 0, 0])
+        self.assertAlmostEqual(rev(0, 3), 0.10, places=9)
+        flags, rev = self._read(con, "NYSE:RSTM")
+        self.assertEqual(flags, [0, 0, 0, 1, 1, 1, 0])
+        self.assertAlmostEqual(rev(0, 6), 12 / 11 - 1, places=9)  # the day-5 step sits in the pad, day 6 counts
+        flags, rev = self._read(con, "NASDAQ:LATE")
+        self.assertEqual(flags, [0, 1, 1, 1, 1, 1])  # from the print date (day 2) - 1 to the booking (day 4) + 1
+        self.assertAlmostEqual(rev(0, 5), 0.0, places=9)  # the day-5 step is in the pad too
+        flags, rev = self._read(con, "NYSE:GAP")
+        self.assertEqual(flags, [0, 0, 1, 1, 1, 1, 0])
+        self.assertAlmostEqual(rev(0, 6), 0.0, places=9)  # 10 -> (missing) -> 15 is the roll, left out
+
+    def test_store_features_identical_without_a_roll(self):
+        from generic_utils.panel_store import load_store_recipe
+
+        recipe = load_store_recipe()
+        for name in ("eps_rev_1m", "eps_rev_3m", "rev_rev_1m", "rev_rev_3m"):
+            self.assertIn("_chain", recipe["features"][name]["sql"])
+            self.assertIn(name + "_raw", recipe["audit_features"])
+        from generic_utils.panel_store import feature_names
+
+        self.assertFalse([f for f in feature_names(recipe) if f.endswith("_raw")])  # audit copies are not study features
+
+
 class TestSplitGuard(unittest.TestCase):
     """The panel store's second split rule (flat market cap) and the one-day spike flag, on a tiny in-memory panel."""
 

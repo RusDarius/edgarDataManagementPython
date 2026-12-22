@@ -1,0 +1,19 @@
+{
+ "name": "global_tape",
+ "description": "Global tape recipe (generic_utils/global_tape.py; tv_scan_cli.py global-tape). One all-fields run read by region: the US on its premarket change (or the session change with --us-field change), every other exchange on today's change at scan time (Europe live in its session, Asia closed). Floors are reading frames, not filters on a ranking: market cap for the region and industry cells, names per cell, market cap for the non-US mover rows, premarket turnover for the US premarket rows. No score, no order beyond the page.",
+ "floor_mcap_usd": 2000000000,
+ "movers_mcap_usd": 3000000000,
+ "cell_min_names": 4,
+ "largest_n": 3,
+ "us_field": "premarket_change",
+ "us_pre_min_turnover_usd": 500000,
+ "regions": [
+  {"key": "us", "label": "US", "us": true, "exchanges": ["NASDAQ", "NYSE", "AMEX"]},
+  {"key": "europe", "label": "Europe", "exchanges": ["LSE", "XETR", "EURONEXT", "SIX", "OMXSTO", "OMXCOP", "OMXHEX", "BME", "MIL", "OSL", "GPW", "VIE", "ATHEX", "OMXICE", "BVB"]},
+  {"key": "asia", "label": "Asia", "exchanges": ["TSE", "KRX", "TWSE", "TPEX", "HKEX", "SSE", "SZSE", "ASX", "NSE", "BSE", "SGX", "IDX", "SET", "MYX", "NZX"]},
+  {"key": "canada", "label": "Canada", "exchanges": ["TSX"]}
+ ],
+ "board_fields": ["ind", "in_book", "earn_date", "earn_slot", "bounce_low", "bounce_high", "bounce_kill", "first_target", "dec_28d", "pred_28d",
+                  "peer_gap_pct", "pt_up", "fv_upside_pct", "rsi", "vs50", "dd", "m1", "det", "eps_rev_3m", "warn_level", "last_surprise",
+                  "rev_surprise", "react_last", "pack_lists"]
+}

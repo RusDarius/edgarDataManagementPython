@@ -16,6 +16,7 @@
   "amc_from_hour_utc": 13,
   "levels_window_days": 21,
   "names_per_day": 8,
+  "week_summary": {"weeks": 3, "closed_text": "markets closed", "early_text": "early close", "top_prints": 5, "print_floor_b": 3, "detail_chars": 90, "description": "outlook weeks table (the brief Next 3 weeks tab): one row per calendar week W0..W(weeks-1); a calendar row whose text holds closed_text removes that session, early_text marks an early close; the largest top_prints prints at print_floor_b USD bn+ are named, every print is counted"},
   "calendar_path": "config/generic_utils/catalyst_calendar.json",
   "catalyst_probe_field": "recommendation_total",
   "catalyst_fields": {

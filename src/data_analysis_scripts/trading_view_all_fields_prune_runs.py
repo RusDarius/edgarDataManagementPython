@@ -13,6 +13,9 @@ Which runs stay (in this order, until ``keep`` are chosen):
    (``resolve_latest_and_full_all_fields_run_ids``); with ``prefer_open`` (default) the further full slots take
    open-hours full runs first. Full runs beyond ``max_full`` are dropped.
 2. The newest run, when it is a focused run: every reader takes it (panel store, pack compile, financial projection).
+   With ``keep_ends`` (default, operator rule of 18 Dec 2026) the day's first run is added on top of the picks below
+   (``first_of_day``), so every pruned day keeps its first and its last scan (``keep`` or ``keep + 1`` runs); a full
+   first run replaces the lowest extra full slot so ``max_full`` still holds.
 3. With ``prefer_open`` (default): open-hours focused runs (US cash session 09:30-16:00 New York,
    ``session_marks.us_phase`` = cash, weekdays; market holidays are not in the clock), newest first.
 4. Focused runs fill the slots left: ``strategy="spread"`` (default) takes the last focused run of each other US
@@ -134,12 +137,13 @@ def open_first(runs: Sequence[Any], phase: Any = lambda r: r.phase) -> list[Any]
 
 
 def choose_runs(runs: Sequence[RunInfo], keep: int = DEFAULT_KEEP, strategy: Strategy = "spread",
-                max_full: int = DEFAULT_MAX_FULL, prefer_open: bool = True) -> dict[str, str]:
+                max_full: int = DEFAULT_MAX_FULL, prefer_open: bool = True, keep_ends: bool = True) -> dict[str, str]:
     """run_id -> why it stays. Every run not in the result is dropped.
 
     The rules come first: the newest run, the newest full run, at most ``max_full`` full runs. With ``prefer_open``
     the slots left (the second full slot included) go to open-hours runs (``us_phase`` = cash), newest first, before
-    the phase spread or the newest of the rest."""
+    the phase spread or the newest of the rest. With ``keep_ends`` (default) the day's first run is added on top
+    (``first_of_day``; the newest run is the day's last), so a day keeps ``keep`` or ``keep + 1`` runs."""
     newest_first = sorted(runs, key=lambda r: (r.created_at_utc or datetime.min, r.run_id), reverse=True)
     chosen: dict[str, str] = {}
     if not newest_first:
@@ -172,6 +176,14 @@ def choose_runs(runs: Sequence[RunInfo], keep: int = DEFAULT_KEEP, strategy: Str
             break
         if run.run_id not in chosen:
             chosen[run.run_id] = "newest_rest"
+    first = newest_first[-1]
+    if keep_ends and first.run_id not in chosen:
+        # operator rule (18 Dec 2026): the day's first scan stays on top of the picks above (the newest is the last).
+        # A full first run takes the place of the lowest full slot instead, so ``max_full`` still holds.
+        extra = [r for r in newest_first if chosen.get(r.run_id, "").startswith("full_")]
+        if first.full and sum(1 for r in newest_first if r.run_id in chosen and r.full) >= max(1, min(max_full, keep)) and extra:
+            chosen.pop(extra[-1].run_id)
+        chosen[first.run_id] = "first_of_day"
     return chosen
 
 
@@ -190,7 +202,8 @@ def day_files(data_dir: Path = DATA_DIR, days: Sequence[str] | None = None) -> l
 
 
 def plan_day(database_path: Path, keep: int = DEFAULT_KEEP, strategy: Strategy = "spread",
-             today: str | None = None, max_full: int = DEFAULT_MAX_FULL, prefer_open: bool = True) -> DayPlan:
+             today: str | None = None, max_full: int = DEFAULT_MAX_FULL, prefer_open: bool = True,
+             keep_ends: bool = True) -> DayPlan:
     day = database_path.parent.name
     plan = DayPlan(day=day, database_path=database_path, size_before=database_path.stat().st_size)
     if day == (today or datetime.now(timezone.utc).strftime("%d_%m_%Y")):
@@ -210,7 +223,7 @@ def plan_day(database_path: Path, keep: int = DEFAULT_KEEP, strategy: Strategy =
     if len(plan.runs) <= keep and sum(1 for r in plan.runs if r.full) <= max_full:
         plan.keep = [r.run_id for r in plan.runs]
         return plan
-    plan.why = choose_runs(plan.runs, keep, strategy, max_full, prefer_open)
+    plan.why = choose_runs(plan.runs, keep, strategy, max_full, prefer_open, keep_ends)
     plan.keep = [r.run_id for r in plan.runs if r.run_id in plan.why]
     plan.drop = [r.run_id for r in plan.runs if r.run_id not in plan.why]
     return plan

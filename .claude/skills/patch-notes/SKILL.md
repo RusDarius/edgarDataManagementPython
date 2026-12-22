@@ -94,7 +94,7 @@ into the patch's Follow-ups, not into `lifecycle.json`.
 |---|---|
 | "Stop using X, use Y" (X keeps working) | Entry `deprecated` with `replaced_by` and `patterns`; Feature changes row; point the skills, prompts and `CLAUDE.md` at Y. The scan then flags new lines that use X |
 | "Remove X" and something still refers to it | Entry `removal_requested` (who, when, what must be true first). List the references from the register or `Grep`. Move them to the replacement in this patch or the next; remove X when none is left outside the `allow` files |
-| "Remove X" and nothing refers to it | Delete the module with its recipe, test file, CLI subcommand, refresh step, page template, Ledger keys and the words (skill, `CLAUDE.md`, run catalog, paste blocks): the six parts of a tool. Run `scan`: "Removed in this change set" must show no reference left. Entry `removed` |
+| "Remove X" and nothing refers to it | Delete the module with its recipe, test file, CLI subcommand, refresh step, page template, Ledger keys and the words (skill, the `CLAUDE.md` tool map and its `.claude/reference/tools.md` section, run catalog, paste blocks): the six parts of a tool. Run `scan`: "Removed in this change set" must show no reference left. Entry `removed` |
 | "Take X out of the Daily" (keep it) | Remove it from the default list (`templates`, a refresh step's default set); entry `on_demand`; say how to run it by name |
 | "Rename X to Y" | Rename, keep a reader for the old name where stored output carries it (old packs), say where; entry `renamed` |
 
@@ -117,7 +117,7 @@ their go-ahead.
 | Sample size overstated: overlapping windows, one name on many days | dossier analogs (0001 R8) |
 | An input stored without a check that a later reader silently skips | `sentiment-add --date` (0001 R20) |
 | A new `_f` / `_r` / `load_recipe` / `_lit` copy; an import of another module's underscore helper | baseline B2, B9 |
-| The six parts of a tool: module, recipe, CLI, refresh entry, tests, words (CLAUDE.md, skill, run catalog, Ledger) | the Wiring table in the inventory shows the blanks |
+| The six parts of a tool: module, recipe, CLI, refresh entry, tests, words (CLAUDE.md tool map + `.claude/reference/tools.md`, skill, run catalog, Ledger) | the Wiring table in the inventory shows the blanks |
 | Something removed or renamed that a reader, a prompt, a skill or a refresh step still names | "Removed in this change set"; the `er_letters` rename kept two fallback readers (0001) |
 | A statement in a note that was not checked against git | baseline B8 said a deleted script was still tracked (corrected in 0001's second pass) |
 | The invariants: no 0-100, no cutoffs in generic code, `EXCHANGE:TICKER`, one budget, OUTSIDE tagged, prices kept separate | `CLAUDE.md` |

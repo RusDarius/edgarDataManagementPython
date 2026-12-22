@@ -46,11 +46,11 @@ class StoragePruneRunnerTests(unittest.TestCase):
         months = self._months(res)
         self.assertEqual(int(months[("2026-10", "total")]["runs_drop"]), 0)
         nov_af = months[("2026-11", "allfields")]
-        self.assertEqual(int(nov_af["runs_drop"]), 3)
+        self.assertEqual(int(nov_af["runs_drop"]), 2)  # the first scan stays (keep_ends)
         self.assertEqual(int(nov_af["changed_by_open"]), 1)  # the old order kept the premarket run
         self.assertGreater(int(nov_af["freed"]), 0)
         nov_edge = months[("2026-11", "edge")]
-        self.assertEqual(int(nov_edge["runs_drop"]), 3)
+        self.assertEqual(int(nov_edge["runs_drop"]), 2)
         self.assertEqual(int(months[("2026-11", "total")]["freed"]),
                          int(nov_af["freed"]) + int(nov_edge["freed"]))
         report = (Path(res["out_dir"]) / "report.md").read_text(encoding="utf-8")
@@ -67,10 +67,10 @@ class StoragePruneRunnerTests(unittest.TestCase):
         con = duckdb.connect(str(self.db), read_only=True)
         runs = {r[0] for r in con.execute("SELECT run_id FROM run_metadata").fetchall()}
         con.close()
-        self.assertEqual(runs, {"post_1", "full_cash", "cash_3"})
+        self.assertEqual(runs, {"post_1", "full_cash", "cash_3", "pre_1"})
         self.assertEqual(list(self.data_dir.rglob("*.prune.bak")), [])
         self.assertFalse((self.roots["edge"] / "_prune_backup").exists())
-        self.assertEqual(len(list(self.roots["edge"].iterdir())), 3)
+        self.assertEqual(len(list(self.roots["edge"].iterdir())), 4)  # 3 picks + the first run (keep_ends)
         after = self._months(res)
         # read from _prune_log.jsonl (a tiny test file can come out one DuckDB block larger, so only non-zero)
         self.assertNotEqual(int(after[("2026-11", "allfields")]["freed_before"]), 0)

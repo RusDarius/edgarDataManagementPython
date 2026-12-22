@@ -126,7 +126,7 @@ def write_board(payload: Mapping[str, Any], out_dir: str | Path) -> dict[str, An
         "band_state = the close against the bounce band: below_kill / under_band (between the kill and the band low) / in_band / over_band; "
         "to_band_high_pct = % from the close to the band top (negative = above it); kill_dist_pct = % from the close to the bounce kill.",
         "bar_runup / bar_tape / bar_rev = the beat-bar positioning cell split per axis (T1 = the lowest tercile on the lab's past prints: "
-        "bar_rev T1 = estimates cut, bar_tape T1 = 3-month tape weakest). Empty when the cell fell back without that axis or the name does not print in W0 / W1.",
+        "bar_rev T1 = estimates cut, bar_tape T1 = 3-month tape weakest). Empty when the cell fell back without that axis or the name does not print in the beat-bar weeks (beat_bar.json weeks, W0-W2).",
         "Every column is its own read in its own order: no 0-100 composite, no ranking, no cutoff, no course.",
     ]
     return write_run_export(out_dir, tool="generic_utils.opportunity_board", tables={"names": payload["names"], "groups": payload["groups"]},

@@ -916,7 +916,8 @@ def build_page_spec(dd_dir: str | Path, judgment: Mapping[str, Any] | None = Non
         blocks.append(_tbl("Analogs (all floor / same industry)", db,
                            f"SELECT scope, horizon, n, n_dates, q10, q25, q50, q75, q90, xs_q50, hit_pct, xs_hit_pct FROM analogs WHERE symbol IN ('{s}', 'BASE (all floor name-days)') "
                            f"ORDER BY scope, horizon"))
-        blocks.append(_tbl("Nearest peers", db, f"SELECT * EXCLUDE (symbol) FROM peers WHERE symbol = '{s}'", optional=True))
+        # `lens` is also the focus book's letter-coded header (canvas_ledger letter_coded_headers); show the peer lens under its alias
+        blocks.append(_tbl("Nearest peers", db, f"SELECT * EXCLUDE (symbol) RENAME (lens AS peer_lens) FROM peers WHERE symbol = '{s}'", optional=True))
         cats = [c for c in n.get("catalysts") or [] if c.get("event")]
         if cats:
             blocks.append({"type": "table", "title": "Catalysts (agent, OUTSIDE)", "headers": ["Date", "Event", "Direction", "Source"],

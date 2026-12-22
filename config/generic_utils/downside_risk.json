@@ -20,5 +20,8 @@
   "cluster": {"label": "AI build-out (industries) + hyperscalers", "themes": ["ai_buildout", "hyperscalers"], "ids": ["GOOG"]},
   "level_fields": ["sma50", "sma200", "lo52", "bounce_kill", "kill_px"],
   "state_fields": ["dd", "det_seen", "cnt_cell", "cnt_fx_28d_q10", "cnt_p_dn_28d", "cnt_p_dn_56d", "cmkt_cell", "cmkt_fx_28d_q10",
-                   "cmkt_p_dn_28d", "cmkt_p_dn_56d", "let_cell", "let_p_dn_56d"]
+                   "cmkt_p_dn_28d", "cmkt_p_dn_56d", "let_cell", "let_p_dn_56d"],
+ "baskets": [
+  {"key": "neocloud", "label": "Neoclouds and AI data-center operators (the AI-credit crowd)", "theme": "neocloud", "min_members": 3, "worst_share": 0.1, "window_files": 5, "_note": "22 Dec 2026: NASDAQ:MU and NASDAQ:SNDK moved 0.8-1.0x this basket beyond the market; NASDAQ:NVDA and NASDAQ:GOOG 0.1-0.2x."}
+ ]
 }

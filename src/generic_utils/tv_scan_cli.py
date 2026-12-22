@@ -1385,6 +1385,78 @@ def _cmd_premarket_book(args: argparse.Namespace) -> dict[str, Any]:
     return payload
 
 
+def _cmd_global_tape(args: argparse.Namespace) -> dict[str, Any]:
+    from datetime import datetime, timezone
+    from generic_utils.global_tape import build_global_tape, load_recipe, summary_line
+    from generic_utils.run_export import write_run_export
+    from generic_utils.symbol_resolver import newest_all_fields
+
+    db, run = (Path(args.db), args.run) if args.db else newest_all_fields()
+    if db is None:
+        raise SystemExit("global-tape: no all-fields day DuckDB found")
+    board = args.board or (str(Path(args.pack) / "board" / "names.csv") if args.pack else None)
+    built = build_global_tape(db, run_id=args.run or run, board_csv=board, us_field=args.us_field, recipe=load_recipe(args.recipe))
+    out_dir = args.out_dir or (
+        Path(args.pack) / "global_tape" if args.pack else
+        Path(__file__).resolve().parents[2] / "logs" / "tradingview_analysis" / "global_tape"
+        / datetime.now(timezone.utc).strftime("%Y%m%d_%H%M"))
+    spec = built["spec"]
+    exported = write_run_export(
+        out_dir,
+        tool="tv_scan_cli.global_tape",
+        tables={k: built[k] for k in ("regions", "industries", "movers", "us_premarket")},
+        sources=spec,
+        notes=list(spec.get("notes") or []),
+        duckdb_name="global_tape.duckdb",
+    )
+    payload = {"spec": spec, "export": exported, "line": summary_line(spec)}
+    (Path(out_dir) / "highlights.log").write_text(payload["line"] + "\n", encoding="utf-8")  # the agent's read (one line)
+    if args.line or args.quiet:
+        print(payload["line"] + f" out={Path(out_dir).as_posix()}")
+    else:
+        print(_dumps(payload))
+    return payload
+
+
+def _cmd_region_radar(args: argparse.Namespace) -> dict[str, Any]:
+    from datetime import datetime, timezone
+    from generic_utils.region_radar import build_region_radar, highlight_lines, load_recipe
+    from generic_utils.run_export import write_run_export
+    from generic_utils.symbol_resolver import newest_all_fields
+
+    db, run = (Path(args.db), args.run) if args.db else newest_all_fields()
+    if db is None:
+        raise SystemExit("region-radar: no all-fields day DuckDB found")
+    pack = _resolve_pack_dir(args.pack) if args.pack else None
+    recipe = load_recipe(args.recipe)
+    built = build_region_radar(db, run_id=args.run or run, recipe=recipe, root=args.root, pack=pack,
+                               history=not args.no_history, floor=args.floor)
+    out_dir = args.out_dir or (
+        Path(pack) / "region_radar" if pack else
+        Path(__file__).resolve().parents[2] / "logs" / "tradingview_analysis" / "region_radar"
+        / datetime.now(timezone.utc).strftime("%Y%m%d_%H%M"))
+    spec = built["spec"]
+    names = ("regions", "cells", "sectors", "names", "region_trend", "cell_trend", "record", "coverage")
+    exported = write_run_export(
+        out_dir,
+        tool="tv_scan_cli.region_radar",
+        tables={k: built[k] for k in names},
+        sources={k: v for k, v in spec.items() if k != "notes"},
+        notes=list(spec.get("notes") or []),
+        duckdb_name="region_radar.duckdb",
+    )
+    lines = highlight_lines(built, recipe)
+    (Path(out_dir) / "highlights.log").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    line = (lines[0] + f" | cells {len(built['cells'])}, names {len(built['names'])}, record rows {len(built['record'])}"
+            + f" out={Path(out_dir).as_posix()}")
+    payload = {"spec": spec, "export": exported, "line": line}
+    if args.line or args.quiet:
+        print(line)
+    else:
+        print(_dumps(payload))
+    return payload
+
+
 def _cmd_export(args: argparse.Namespace) -> dict[str, Any]:
     from generic_utils.run_export import parse_table_specs, write_run_export
 
@@ -1574,6 +1646,31 @@ def _cmd_intraday(args: argparse.Namespace) -> dict[str, Any]:
     return payload
 
 
+def _cmd_intraday_lab(args: argparse.Namespace) -> dict[str, Any]:
+    from generic_utils.intraday_lab import build_intraday_lab, highlights_text, load_recipe, write_intraday_lab
+    from generic_utils.series import expand_ids, parse_csv_list
+
+    pack = _resolve_pack_dir(args.pack) if args.pack else None
+    ids = expand_ids(parse_csv_list(args.ids)) if args.ids else []
+    recipe = load_recipe(args.recipe)
+    payload = build_intraday_lab(recipe=recipe, pack=pack, ids=ids, cache=args.cache, rebuild=args.rebuild)
+    out = args.out_dir or (f"{pack}/intraday_lab" if pack else recipe.get("default_out") or "logs/tradingview_analysis/intraday_lab/latest")
+    exported = write_intraday_lab(payload, out)
+    spec = payload["spec"]
+    if args.line:
+        named = [r for r in payload["live"] if r.get("in_book") or r.get("named")]
+        print(_row_lines(named, ["chg", "gap", "from_open", "vwap_dist", "relvol_pace", "drift_today", "path_today", "to_close_up", "to_close_dn",
+                                 "next_day_up", "next_day_dn", "d5_up", "d5_dn", "risk_q10_d5", "risk_usd_d5", "pats", "band_state", "note"]))
+        print(highlights_text(payload), end="")
+    cache = spec["cache"]
+    print(f"live={spec['live_at']} ({spec['live_phase']}) lab_runs={spec['n_lab_runs']} session_days={spec['session_days']} "
+          f"close_days={spec['close_days']} arrows={spec['arrows']}/{spec['cells']} live_patterns={','.join(spec['live_patterns']) or '-'} "
+          f"cache_added={cache['added_runs']} skipped={len(cache['skipped'])} out={exported['out_dir']}")
+    if not args.quiet and not args.line:
+        print(_dumps({"spec": spec, "export": exported}))
+    return {"spec": spec, "export": exported}
+
+
 def _theme_or_ids(args: argparse.Namespace) -> list[str]:
     from generic_utils.name_levels import theme_ids
     from generic_utils.series import parse_csv_list
@@ -1642,8 +1739,12 @@ def _cmd_earnings_week(args: argparse.Namespace) -> dict[str, Any]:
                 "pe_nfy", "pe_nfy_vs_ind", "pe_nfy_vs_own", "eps_rev_3m", "react_hist", "lenses", "cons_w", "left", "rr"]
         print(_row_lines(named, cols))
     miss = f" missing={','.join(spec['missing_ids'])}" if spec["missing_ids"] else ""
-    weeks = {w: sum(1 for r in payload["calendar"] if r.get("week") == w) for w in ("W0", "W1")}
-    print(f"n={spec['n']} W0={weeks['W0']} W1={weeks['W1']} prints={spec['n_prints']}{miss} "
+    weeks: dict[str, int] = {}
+    for r in payload["calendar"]:
+        if str(r.get("week") or "").startswith("W"):
+            weeks[str(r["week"])] = weeks.get(str(r["week"]), 0) + 1
+    week_txt = " ".join(f"{w}={n}" for w, n in sorted(weeks.items(), key=lambda kv: int(kv[0][1:])))
+    print(f"n={spec['n']} {week_txt} prints={spec['n_prints']}{miss} "
           f"window={spec['week_start']}..{spec['week_end']} scan={spec['run_id']} out={exported['out_dir']}")
     if not args.quiet and not args.line:
         print(_dumps({"spec": spec, "export": exported}))
@@ -1910,6 +2011,68 @@ def _cmd_recovery_clock(args: argparse.Namespace) -> dict[str, Any]:
     if not args.quiet and not args.line:
         print(_dumps({"spec": spec, "export": exported}))
     return {"spec": spec, "export": exported}
+
+
+def _cmd_dip_lab(args: argparse.Namespace) -> dict[str, Any]:
+    from generic_utils.dip_lab import build_dip_lab, load_recipe, write_dip_lab
+
+    pack = _resolve_pack_dir(args.pack)
+    ids = _theme_or_ids(args) if (args.ids or args.theme) else []
+    payload = build_dip_lab(pack, recipe=load_recipe(args.recipe), ids=ids, store=args.store)
+    exported = write_dip_lab(payload, args.out_dir or f"{pack}/dip_lab")
+    spec = payload["spec"]
+    if args.line:
+        print(Path(exported["highlights"]).read_text(encoding="utf-8"))
+    miss = f" missing={','.join(spec['missing_ids'])}" if spec["missing_ids"] else ""
+    print(f"day={spec['day']} cells={spec['n_cells']} plans={spec['n_plans']} rebuy={spec['n_rebuy']} names={spec['n_names']}{miss} out={exported['out_dir']}")
+    if not args.quiet and not args.line:
+        print(_dumps({"spec": spec, "export": exported}))
+    return {"spec": spec, "export": exported}
+
+
+def _cmd_execution_ledger(args: argparse.Namespace) -> dict[str, Any]:
+    from generic_utils.execution_ledger import build_execution_ledger, load_recipe, write_execution_ledger
+
+    pack = _resolve_pack_dir(args.pack)
+    payload = build_execution_ledger(pack, recipe=load_recipe(args.recipe), since=args.since, store=args.store)
+    exported = write_execution_ledger(payload, args.out_dir or f"{pack}/execution_ledger")
+    spec = payload["spec"]
+    if args.line:
+        print(Path(exported["highlights"]).read_text(encoding="utf-8"))
+    print(f"fills={spec['n_fills']} runs={spec['runs']} since={spec.get('since')} store={spec.get('newest_store_day')} out={exported['out_dir']}")
+    if not args.quiet and not args.line:
+        print(_dumps({"spec": spec, "export": exported}))
+    return {"spec": spec, "export": exported}
+
+
+def _cmd_digest(args: argparse.Namespace) -> dict[str, Any]:
+    from generic_utils.pack_digest import build_digest, load_recipe, write_digest
+
+    pack = _resolve_pack_dir(args.pack)
+    ids = _theme_or_ids(args) if (args.ids or args.theme) else []
+    extra = [x for x in (args.extra or "").split(",") if x.strip()]
+    payload = build_digest(pack, recipe=load_recipe(args.recipe), ids=ids, extra_files=extra)
+    exported = write_digest(payload, args.out_dir or f"{pack}/digest")
+    spec = payload["spec"]
+    if args.print:
+        print(Path(exported["digest"]).read_text(encoding="utf-8"))
+    print(f"digest suites={spec['suites']} kept={spec['bytes_kept']}B of {spec['bytes_total']}B out={exported['digest']}")
+    return {"spec": spec, "export": exported}
+
+
+def _cmd_judgment_merge(args: argparse.Namespace) -> dict[str, Any]:
+    from generic_utils.json_merge import apply_patch_files
+
+    patches = list(args.patch or []) + ([args.json] if args.json else [])
+    if not patches:
+        raise SystemExit("needs --patch FILE (repeatable) and/or --json '{...}'")
+    res = apply_patch_files(args.judgment, patches, out=args.out, dry_run=args.dry_run, backup=not args.no_backup)
+    shown = res["paths"][: args.show]
+    more = f" (+{res['changed'] - len(shown)} more)" if res["changed"] > len(shown) else ""
+    print(f"judgment-merge changed={res['changed']} bytes={res['bytes']} out={res['out']}{' DRY RUN' if args.dry_run else ''}")
+    if shown:
+        print("  " + "; ".join(shown) + more)
+    return res
 
 
 def _cmd_cycle(args: argparse.Namespace) -> dict[str, Any]:
@@ -2560,6 +2723,65 @@ def _cmd_print_scorecard(args: argparse.Namespace) -> dict[str, Any]:
     return {"spec": spec, "export": exported}
 
 
+def _cmd_call_audit(args: argparse.Namespace) -> dict[str, Any]:
+    from datetime import datetime, timezone
+
+    from generic_utils.call_audit import build_call_audit, load_recipe, write_call_audit
+
+    out_dir = args.out_dir
+    if not out_dir:
+        out_dir = f"{_resolve_pack_dir(args.pack)}/call_audit" if args.pack else \
+            f"logs/tradingview_analysis/call_audit/{datetime.now(timezone.utc).strftime('%Y%m%d_%H%M')}"
+    recipe = load_recipe(args.recipe)
+    payload = build_call_audit(recipe, journal=args.journal, store=args.store, since=args.since)
+    exported = write_call_audit(payload, out_dir, recipe)
+    spec = payload["spec"]
+    if args.ids:
+        wanted = {i.strip().split(":")[-1].upper() for i in args.ids.split(",") if i.strip()}
+        rows = [r for r in payload["episodes"] if str(r["symbol"]).split(":")[-1].upper() in wanted]
+        print(_row_lines(rows, ["era", "family", "course", "d_call", "end_day", "px0", "entry_hi", "entry_src", "kill", "target", "verdict",
+                                "fill_day", "tgt_day", "kill_day", "whipsaw", "ran_pct", "mfe", "mae", "days_end", "sfx_end", "dfx_fill_end",
+                                "sfx_7", "sfx_28", "sfx_now"]))
+    elif args.full:
+        print(Path(exported["highlights"]).read_text(encoding="utf-8"))
+    elif args.line:
+        print(Path(exported["daily"]).read_text(encoding="utf-8"))
+    print(f"calls={spec['n_calls']} episodes={spec['n_episodes']} entries={spec['n_entries']} movers={spec['n_movers']} "
+          f"since={spec['since']} now={spec['now']} seconds={spec.get('seconds')} out={exported['out_dir']}")
+    if not args.quiet and not args.line and not args.full and not args.ids:
+        print(_dumps({"spec": spec, "export": exported}))
+    return {"spec": spec, "export": exported}
+
+
+def _cmd_evidence_scan(args: argparse.Namespace) -> dict[str, Any]:
+    from generic_utils.evidence_scan import build_evidence_scan, load_recipe, name_line, short_line, write_evidence_scan
+
+    pack = _resolve_pack_dir(args.pack)
+    recipe = load_recipe(args.recipe)
+    ids = [i.strip() for i in (args.ids or "").split(",") if i.strip()]
+    themes = [t.strip() for t in (args.theme or "").split(",") if t.strip()]
+    payload = build_evidence_scan(pack, recipe, ids=ids, themes=themes, store=args.store, floor=args.floor)
+    exported = write_evidence_scan(payload, args.out_dir or f"{pack}/evidence_scan", recipe)
+    spec = payload["spec"]
+    if args.screen:
+        by = {r["symbol"]: r for r in payload["names"]}
+        rows = [x for x in payload["screens"] if x["screen"] == args.screen and x["symbol"]]
+        print(f"{args.screen}: {len(rows)} names" + (f" ({rows[0]['label']})" if rows else ""))
+        for x in rows[: args.top]:
+            print(short_line(by[x["symbol"]]))
+    elif ids or themes:
+        for r in payload["names"]:
+            if r["named"] or r.get("theme"):
+                print(name_line(r))
+    elif args.line:
+        print(Path(exported["highlights"]).read_text(encoding="utf-8"))
+    print(f"names={spec['n_names']} reads={spec['n_reads']} store_day={spec['store_day']} regime_up={spec['regime_up']} "
+          f"seconds={spec['seconds']} out={exported['out_dir']}")
+    if not args.quiet and not args.line and not ids and not themes and not args.screen:
+        print(_dumps({"spec": spec, "export": exported}))
+    return {"spec": spec, "export": exported}
+
+
 def _cmd_print_brief(args: argparse.Namespace) -> dict[str, Any]:
     from generic_utils.print_brief import build_print_brief, load_recipe, write_print_brief
 
@@ -2691,10 +2913,32 @@ def _cmd_signal_lab(args: argparse.Namespace) -> dict[str, Any]:
     if args.last_day:
         lab["study"]["last_day"] = args.last_day
     studies = parse_csv_list(args.studies) or ["factor", "prints", "scans"]
-    payload = build_signal_lab(store=args.store, lab=lab, store_recipe=store_recipe, studies=studies)
     pack = None if args.pack == "none" else _resolve_pack_dir(args.pack)
     out_dir = args.out_dir or (f"{pack}/signal_lab" if pack else _stamp_dir("signal_lab").as_posix())
+    reuse = None
+    if args.reuse_day:
+        from generic_utils import suite_reuse
+        from generic_utils.panel_store import default_store_path
+
+        src = Path(__file__).resolve().parent
+        parts = {"lab": lab, "studies": studies,
+                 # print_pointers.surprise_mix feeds a study feature, so its code is part of the key too
+                 "code": suite_reuse.file_digest([src / "signal_lab.py", src / "panel_store.py", src / "suite_reuse.py",
+                                                  src / "print_pointers.py"])}
+        key, basis = suite_reuse.history_key(args.store or default_store_path(store_recipe), parts)
+        found = suite_reuse.find_reusable(out_dir, key)
+        if found is not None:
+            copied = suite_reuse.copy_reused(found, out_dir, key, basis)
+            print(f"reused={copied['reused_from']} items={copied['items']} key={key} completed_days={basis['store']['completed_days']} "
+                  f"newest_day={basis['newest_day']} out={copied['out_dir']}")
+            return {"reused": copied, "key": key}
+        reuse = (key, basis)
+    payload = build_signal_lab(store=args.store, lab=lab, store_recipe=store_recipe, studies=studies)
     exported = write_signal_lab(payload, out_dir, store=args.store)
+    if reuse:
+        from generic_utils import suite_reuse
+
+        suite_reuse.write_key(out_dir, reuse[0], reuse[1])
     spec = payload["spec"]
     verdicts = {}
     for row in payload["tables"].get("factor_summary") or []:
@@ -2764,10 +3008,14 @@ def _cmd_judgment_skeleton(args: argparse.Namespace) -> dict[str, Any]:
         prev_path = carry if carry.suffix == ".json" else judgment_path(args.carry_from)
         prev = load_json(prev_path)
         prev_day = str(prev.get("day") or (args.carry_from if carry.suffix != ".json" else ""))
-    skeleton = build_skeleton(args.day, pack=_resolve_pack_dir(args.pack), templates=templates, prev=prev, prev_day=prev_day)
+    skeleton = build_skeleton(args.day, pack=_resolve_pack_dir(args.pack), templates=templates, prev=prev, prev_day=prev_day,
+                              carry_all_scans=args.carry_all_scans)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(skeleton, indent=1, ensure_ascii=False), encoding="utf-8")
-    print(f"wrote {out.as_posix()}: carried courses={len(skeleton['courses'])} scans={len(skeleton['scans'])}")
+    kept = {str(s.get("name")) for s in skeleton["scans"]}
+    dropped = [str(s.get("name")) for s in (prev or {}).get("scans") or [] if str(s.get("name")) not in kept]
+    print(f"wrote {out.as_posix()}: carried courses={len(skeleton['courses'])} scans={len(skeleton['scans'])}"
+          + (f" (not carried, no template reads them: {', '.join(dropped)}; --carry-all-scans keeps them)" if dropped else ""))
     for key, page in skeleton["pages"].items():
         for block, shape in page["_shapes"].items():
             print(f"  pages.{key}.{'blocks.' if not shape.startswith('ids:') else ''}{block}: {shape}")
@@ -3783,6 +4031,47 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
     rc_p.add_argument("--quiet", action="store_true", help="Print the summary line only.")
     rc_p.set_defaults(func=_cmd_recovery_clock)
 
+    dl_p = sub.add_parser("dip-lab", help="Dip lab: what buying on the way down paid on the panel store by depth under the 60-file high, cluster (AI vs the rest) and estimate direction; ladder vs one buy, the knife vs the confirmed bounce; sell-and-rebuy plans vs holding; and each Book / named line's depth, rung prices with their record, trigger state and rebuy prices.")
+    dl_p.add_argument("--pack", default="latest")
+    dl_p.add_argument("--ids", default=None, help="Comma ids read beside the Book; bare tickers resolve.")
+    dl_p.add_argument("--theme", default=None, help="Comma theme names from config/generic_utils/themes.json.")
+    dl_p.add_argument("--store", default=None, help="Panel store DuckDB (panel_store.json path by default).")
+    dl_p.add_argument("--recipe", default=None, help="Default config/generic_utils/dip_lab.json.")
+    dl_p.add_argument("--out-dir", default=None, help="Default PACK/dip_lab.")
+    dl_p.add_argument("--line", action="store_true", help="Print highlights.log (cells, plans, rebuy, Book lines) and the summary.")
+    dl_p.add_argument("--quiet", action="store_true", help="Print the summary line only.")
+    dl_p.set_defaults(func=_cmd_dip_lab)
+
+    el_p = sub.add_parser("execution-ledger", help="Execution ledger: the operator's own fills rebuilt from the Book file history (holdings-scoring runs), each with its depth under the 60-file high, the journal call in force (on plan / above band / off plan / against), and what followed (7 / 28 days and to now, raw and vs the median name, signed by side); scorecard of the last 7 / 28 days.")
+    el_p.add_argument("--pack", default="latest")
+    el_p.add_argument("--since", default=None, help="First fill day (default: recipe since).")
+    el_p.add_argument("--store", default=None, help="Panel store DuckDB (panel_store.json path by default).")
+    el_p.add_argument("--recipe", default=None, help="Default config/generic_utils/execution_ledger.json.")
+    el_p.add_argument("--out-dir", default=None, help="Default PACK/execution_ledger.")
+    el_p.add_argument("--line", action="store_true", help="Print highlights.log (scorecard, depth, plan, latest fills) and the summary.")
+    el_p.add_argument("--quiet", action="store_true", help="Print the summary line only.")
+    el_p.set_defaults(func=_cmd_execution_ledger)
+
+    dg_p = sub.add_parser("digest", help="Pack digest: one compact read of every suite's highlights.log (the head of each, every line naming a Book or named id, recipe patterns; cut at the recipe width) with lines / bytes left out and each file's age against the pack; extra files (an UPDATE run's update.md) first. No ranking, no filter by value.")
+    dg_p.add_argument("--pack", default="latest")
+    dg_p.add_argument("--ids", default=None, help="Comma EXCHANGE:TICKER ids whose lines are kept beside the Book's (whole-token match).")
+    dg_p.add_argument("--theme", default=None, help="Theme ids (config/generic_utils/themes.json) kept like --ids.")
+    dg_p.add_argument("--extra", default=None, help="Comma text files put first (PATH or PATH::head_lines), e.g. RUN_DIR/update.md.")
+    dg_p.add_argument("--recipe", default=None, help="Default config/generic_utils/pack_digest.json.")
+    dg_p.add_argument("--out-dir", default=None, help="Default PACK/digest.")
+    dg_p.add_argument("--print", action="store_true", help="Print digest.md after the summary line.")
+    dg_p.set_defaults(func=_cmd_digest)
+
+    jm_p = sub.add_parser("judgment-merge", help="Apply JSON merge patches (RFC 7396: objects merge, null deletes, lists and scalars replace) to a day judgment instead of rewriting it; prints the changed paths. Keeps <name>.premerge.json beside it.")
+    jm_p.add_argument("--judgment", required=True)
+    jm_p.add_argument("--patch", action="append", help="Patch JSON file (repeatable, applied in order).")
+    jm_p.add_argument("--json", default=None, help="Inline patch JSON, applied after the files.")
+    jm_p.add_argument("--out", default=None, help="Write here instead of over the judgment.")
+    jm_p.add_argument("--dry-run", action="store_true", help="Print the changed paths, write nothing.")
+    jm_p.add_argument("--no-backup", action="store_true", help="Do not write <name>.premerge.json.")
+    jm_p.add_argument("--show", type=int, default=25, help="Changed paths to print (default 25).")
+    jm_p.set_defaults(func=_cmd_judgment_merge)
+
     cy_p = sub.add_parser("cycle", help="Cycle scenarios: k more boom years after the street's year 1, then an EPS drop d from the peak and a recovery to a normalized level, valued on owner cash and a through-cycle exit P/E; the drop each price already pays for and the boom years it needs; optional per-line price shocks in Book dollars.")
     cy_p.add_argument("--pack", default="latest")
     cy_p.add_argument("--ids", default=None, help="Comma ids read beside the Book; bare tickers resolve (US listings first).")
@@ -4063,6 +4352,39 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
     psc_p.add_argument("--quiet", action="store_true", help="Print the summary line only.")
     psc_p.set_defaults(func=_cmd_print_scorecard)
 
+    ca_p = sub.add_parser("call-audit", help="Call audit: every journal call grouped into recommendation episodes and audited on the panel store (entry fill at the published level, target or kill first, kill whipsaw, ran away, excess over the median US store name per (start, end) pair, verdict), by era (Cursor agent / Claude Code agent), family and course; what bubbled up (pack lists, lane-book and focus-book lanes) and what the judgment converted; the largest movers and whether we held, bought, watched, stood aside, listed or never saw them with their pre-move profile; which pack reads separated winners from losers; level and decile calibration; open episodes still waiting; the measured levers.")
+    ca_p.add_argument("--pack", default=None, help="Write into PACK/call_audit ('latest' = newest pack); default logs/tradingview_analysis/call_audit/<stamp>.")
+    ca_p.add_argument("--since", default=None, help="YYYY-MM-DD first call / list day (default recipe since).")
+    ca_p.add_argument("--recipe", default=None, help="Default config/generic_utils/call_audit.json.")
+    ca_p.add_argument("--journal", default=None, help="Default the journal recipe's path.")
+    ca_p.add_argument("--store", default=None, help="Default the panel store.")
+    ca_p.add_argument("--out-dir", default=None)
+    ca_p.add_argument("--ids", default=None, help="Comma ids (bare tickers match): one line per episode of these names.")
+    ca_p.add_argument("--line", action="store_true", help="Print daily.log (about 1-3 KB): target / kill closes and limit fills in the last "
+                      "sessions, open calls near their kill or target, entries that ran away, limits still waiting with their record.")
+    ca_p.add_argument("--full", action="store_true", help="Print highlights.log (about 10 KB): scorecards, discovery, missed movers, reads, deciles.")
+    ca_p.add_argument("--quiet", action="store_true", help="Print the summary line only.")
+    ca_p.set_defaults(func=_cmd_call_audit)
+
+    es_p = sub.add_parser("evidence-scan", help="Evidence scan: every US floor name read by every measured source (signal-lab features by verdict and "
+                          "industry-neutral IC, lane-book lanes, basket-lab baskets, the call audit's record of each pack list and model decile, the alpha "
+                          "model's state, print-night cells and pointers, the beat bar, deterioration cells; event risk, value, street and outside flow as "
+                          "context), each read with its own record, counted per horizon (7 / 28 / 56 days) and family into a class (BACKED_UP / "
+                          "BACKED_DOWN / CONFLICT / MIXED / THIN), with CONTRA reads, data-quality flags, levels and screens. Counts and labels only.")
+    es_p.add_argument("--pack", default="latest")
+    es_p.add_argument("--ids", default=None, help="Comma ids (bare tickers match) always kept, printed one line each.")
+    es_p.add_argument("--theme", default=None, help="Comma theme names from config/generic_utils/themes.json, printed one line each.")
+    es_p.add_argument("--floor", type=float, default=None, help="Market-cap floor (default recipe floor_mcap, $1B).")
+    es_p.add_argument("--recipe", default=None, help="Default config/generic_utils/evidence_scan.json.")
+    es_p.add_argument("--store", default=None, help="Panel store DuckDB (default the panel store).")
+    es_p.add_argument("--out-dir", default=None, help="Default PACK/evidence_scan.")
+    es_p.add_argument("--line", action="store_true", help="Print highlights.log (run checks, backed reads per horizon, every screen's top names).")
+    es_p.add_argument("--screen", default=None, help="Print one recipe screen in full (long_mid, long_short, long_long, catalyst, defensive, short_mid, "
+                      "short_quality, conflict, book, contra), one compact line per name.")
+    es_p.add_argument("--top", type=int, default=40, help="With --screen, the number of lines (default 40).")
+    es_p.add_argument("--quiet", action="store_true", help="Print the summary line only.")
+    es_p.set_defaults(func=_cmd_evidence_scan)
+
     pb_p = sub.add_parser("print-brief", help="Print brief: one card per print-night reporter (PACK/print_night): a short written read from the pack's numbers (into the print, value to peers and its own history, what the quarter has to show, the industry's prints this season, the pointers, the levels) and what to read on the print.")
     pb_p.add_argument("--pack", default="latest")
     pb_p.add_argument("--ids", default=None, help="Comma ids (bare tickers match): print their headlines (--line: every text).")
@@ -4108,6 +4430,10 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
     sl_p.add_argument("--store-recipe", default=None)
     sl_p.add_argument("--store", default=None)
     sl_p.add_argument("--no-update", action="store_true", help="Read the store as it is (the refresh producer already updated it).")
+    sl_p.add_argument("--reuse-day", action="store_true",
+                      help="Copy an earlier pack's signal_lab when the store's completed days, its derived recipe, this recipe and the code are "
+                           "unchanged (suite_reuse: the newest day's moving row is the only input left out; measured drift on 18 Dec 2026: "
+                           "IC <= 0.0022, no verdict change). Writes the key on a full run.")
     sl_p.add_argument("--line", action="store_true", help="Print the highlights digest.")
     sl_p.add_argument("--quiet", action="store_true")
     sl_p.set_defaults(func=_cmd_signal_lab)
@@ -4150,6 +4476,8 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
     sk_p.add_argument("--set", choices=["core", "all"], default="core", help="core = brief + board + movers; all = every page's blocks.")
     sk_p.add_argument("--out", default=None, help="Default logs/canvases/<day>/judgment.json.")
     sk_p.add_argument("--force", action="store_true")
+    sk_p.add_argument("--carry-all-scans", action="store_true",
+                      help="Carry every recorded scan (default: only scans a selected template reads, or marked keep).")
     sk_p.set_defaults(func=_cmd_judgment_skeleton)
 
     pa_p = sub.add_parser("page-all", help="Render every day template (+ extras) with one judgment; one line per page.")
@@ -4194,6 +4522,22 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
     intra_p.add_argument("--out-dir", required=True)
     intra_p.add_argument("--quiet", action="store_true")
     intra_p.set_defaults(func=_cmd_intraday)
+
+    il_p = sub.add_parser(
+        "intraday-lab",
+        help="Intraday lab: every all-fields run of every day file (premarket, session, after-hours) on the US floor, the session's path, "
+        "and what each intraday state (gap, move since the open, VWAP, volume pace, stretch, premarket / after-hours move) did next to the open, "
+        "the close, overnight, the next day and 5 days, in excess of the floor; arrows only where t on days, halves and hit agree. No course, no 0-100.",
+    )
+    il_p.add_argument("--pack", default="latest", help="Pack for the Book and board joins and the default output (PACK/intraday_lab).")
+    il_p.add_argument("--ids", default=None, help="Comma ids kept on the live table (EXCHANGE:TICKER or bare).")
+    il_p.add_argument("--recipe", default=None, help="Default config/generic_utils/intraday_lab.json.")
+    il_p.add_argument("--cache", default=None, help="Run cache DuckDB (default: the recipe's cache).")
+    il_p.add_argument("--rebuild", action="store_true", help="Drop the run cache and read every day file again.")
+    il_p.add_argument("--out-dir", default=None, help="Default PACK/intraday_lab.")
+    il_p.add_argument("--line", action="store_true", help="One line per Book / named id, the highlights, then the summary.")
+    il_p.add_argument("--quiet", action="store_true", help="Print the summary line only.")
+    il_p.set_defaults(func=_cmd_intraday_lab)
 
     safety_p = sub.add_parser(
         "safety-band",
@@ -4304,6 +4648,44 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
     pre_p.add_argument("--out-dir", default=None)
     pre_p.add_argument("--quiet", action="store_true")
     pre_p.set_defaults(func=_cmd_premarket_book)
+
+    gt_p = sub.add_parser(
+        "global-tape",
+        help="One all-fields run by region: the US premarket (or session) change, Europe live / Asia closed on today's change, "
+        "region x industry cells, non-US movers with tape context, and US premarket names with the pack board's bands. "
+        "Rows only; recipe floors (config/generic_utils/global_tape.json).",
+    )
+    gt_p.add_argument("--db", default=None, help="All-fields day DuckDB (default: the newest).")
+    gt_p.add_argument("--run", default=None, help="Run id in that file (default: the newest by created_at_utc).")
+    gt_p.add_argument("--pack", default=None, help="Pack dir: board/names.csv overlays the US premarket rows; output PACK/global_tape.")
+    gt_p.add_argument("--board", default=None, help="Board names CSV (overrides --pack's).")
+    gt_p.add_argument("--us-field", default=None, help="US change field: premarket_change (recipe default), change (the session), or auto "
+                      "(premarket before the US cash open, the session change from the open on; the daily refresh uses it).")
+    gt_p.add_argument("--recipe", default=None)
+    gt_p.add_argument("--out-dir", default=None)
+    gt_p.add_argument("--line", action="store_true")
+    gt_p.add_argument("--quiet", action="store_true")
+    gt_p.set_defaults(func=_cmd_global_tape)
+
+    rr_p = sub.add_parser(
+        "region-radar",
+        help="Every listed stock in the all-fields day files read by region and market (US, Europe, Japan, China & HK, Korea, "
+        "Taiwan, India, ASEAN, Australia, Canada, Latin America, Middle East, Africa): returns day to year in local currency, breadth, "
+        "valuation and street medians, region x industry / sector cells beside the same US industry, the cells' path over the stored "
+        "day files, the measured record of region x industry leadership, every non-US name with the entry book's band / kill and its "
+        "US listing, and which project layer sees which region. Rows only; recipe config/generic_utils/region_radar.json.",
+    )
+    rr_p.add_argument("--db", default=None, help="All-fields day DuckDB (default: the newest).")
+    rr_p.add_argument("--run", default=None, help="Run id in that file (default: the newest by created_at_utc).")
+    rr_p.add_argument("--pack", default=None, help="Pack dir (or 'latest'): Book flags, the coverage layers; output PACK/region_radar.")
+    rr_p.add_argument("--root", default=None, help="All-fields day-file root for the history (default: the project's).")
+    rr_p.add_argument("--floor", type=float, default=None, help="Market-cap floor in USD for the region / cell reads (recipe default).")
+    rr_p.add_argument("--no-history", action="store_true", help="Snapshot only: no checkpoints, _prev / path columns or record.")
+    rr_p.add_argument("--recipe", default=None)
+    rr_p.add_argument("--out-dir", default=None)
+    rr_p.add_argument("--line", action="store_true")
+    rr_p.add_argument("--quiet", action="store_true")
+    rr_p.set_defaults(func=_cmd_region_radar)
 
     exp_p = sub.add_parser(
         "export",

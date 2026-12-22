@@ -49,20 +49,20 @@ class ChooseTests(unittest.TestCase):
     def test_spread_keeps_newest_full_and_premarket(self):
         from data_analysis_scripts.trading_view_all_fields_prune_runs import choose_runs
 
-        chosen = choose_runs(self._runs(), keep=3, prefer_open=False)
+        chosen = choose_runs(self._runs(), keep=3, prefer_open=False, keep_ends=False)
         self.assertEqual(chosen, {"post_1": "newest", "full_cash": "newest_full", "pre_2": "last_pre"})
 
     def test_open_hours_fill_the_free_slot(self):
         from data_analysis_scripts.trading_view_all_fields_prune_runs import choose_runs
 
-        chosen = choose_runs(self._runs(), keep=3)
+        chosen = choose_runs(self._runs(), keep=3, keep_ends=False)
         self.assertEqual(chosen, {"post_1": "newest", "full_cash": "newest_full", "cash_3": "open_hours"})
 
     def test_open_hours_then_spread_when_room(self):
         from data_analysis_scripts.trading_view_all_fields_prune_runs import choose_runs
 
         # five slots: the rules (2), both open-hours focused runs, then the premarket phase
-        chosen = choose_runs(self._runs(), keep=5)
+        chosen = choose_runs(self._runs(), keep=5, keep_ends=False)
         self.assertEqual(chosen, {"post_1": "newest", "full_cash": "newest_full", "cash_3": "open_hours",
                                   "cash_2": "open_hours", "pre_2": "last_pre"})
 
@@ -72,29 +72,29 @@ class ChooseTests(unittest.TestCase):
         full = ("pre_1", "full_cash", "post_1")
         runs = [RunInfo(r, at, 3500 if r in full else 250, 50) for r, at, _ in RUNS]
         runs.append(RunInfo("full_post_old", datetime(2026, 11, 18, 21, 30), 3500, 50))
-        chosen = choose_runs(runs, keep=3)
+        chosen = choose_runs(runs, keep=3, keep_ends=False)
         # newest full (post_1) is a rule; the second full slot goes to the open-hours full run, not the later post one
         self.assertEqual(chosen, {"post_1": "newest_full", "full_cash": "full_2", "cash_3": "open_hours"})
-        old = choose_runs(runs, keep=3, prefer_open=False)
+        old = choose_runs(runs, keep=3, prefer_open=False, keep_ends=False)
         self.assertEqual(old, {"post_1": "newest_full", "full_post_old": "full_2", "cash_3": "last_cash"})
 
     def test_no_open_runs_falls_back_to_spread(self):
         from data_analysis_scripts.trading_view_all_fields_prune_runs import RunInfo, choose_runs
 
         runs = [RunInfo(r, at, 250, 50) for r, at, _ in RUNS if not r.startswith(("cash", "full"))]
-        self.assertEqual(choose_runs(runs, keep=2), {"post_1": "newest", "pre_2": "last_pre"})
+        self.assertEqual(choose_runs(runs, keep=2, keep_ends=False), {"post_1": "newest", "pre_2": "last_pre"})
 
     def test_newest_strategy(self):
         from data_analysis_scripts.trading_view_all_fields_prune_runs import choose_runs
 
-        chosen = choose_runs(self._runs(), keep=3, strategy="newest")
+        chosen = choose_runs(self._runs(), keep=3, strategy="newest", keep_ends=False)
         self.assertEqual(set(chosen), {"post_1", "full_cash", "cash_3"})
 
     def test_two_full_plus_one_focused(self):
         from data_analysis_scripts.trading_view_all_fields_prune_runs import RunInfo, choose_runs
 
         runs = [RunInfo(r, at, 3500 if r in ("pre_1", "full_cash", "cash_2") else 250, 50) for r, at, _ in RUNS]
-        chosen = choose_runs(runs, keep=3)
+        chosen = choose_runs(runs, keep=3, keep_ends=False)
         # three full scans: the newest two stay, the newest (focused) run takes the third slot
         self.assertEqual(chosen, {"full_cash": "full_2", "cash_2": "newest_full", "post_1": "newest"})
 
@@ -102,22 +102,46 @@ class ChooseTests(unittest.TestCase):
         from data_analysis_scripts.trading_view_all_fields_prune_runs import RunInfo, choose_runs
 
         runs = [RunInfo(r, at, 3500 if r in ("full_cash", "post_1") else 250, 50) for r, at, _ in RUNS]
-        self.assertEqual(choose_runs(runs, keep=3, prefer_open=False),
+        self.assertEqual(choose_runs(runs, keep=3, prefer_open=False, keep_ends=False),
                          {"post_1": "newest_full", "full_cash": "full_2", "pre_2": "last_pre"})
-        self.assertEqual(choose_runs(runs, keep=3), {"post_1": "newest_full", "full_cash": "full_2", "cash_3": "open_hours"})
+        self.assertEqual(choose_runs(runs, keep=3, keep_ends=False), {"post_1": "newest_full", "full_cash": "full_2", "cash_3": "open_hours"})
 
     def test_three_focused_when_no_full(self):
         from data_analysis_scripts.trading_view_all_fields_prune_runs import RunInfo, choose_runs
 
         runs = [RunInfo(r, at, 250, 50) for r, at, _ in RUNS]
-        self.assertEqual(choose_runs(runs, keep=3, prefer_open=False),
+        self.assertEqual(choose_runs(runs, keep=3, prefer_open=False, keep_ends=False),
                          {"post_1": "newest", "cash_3": "last_cash", "pre_2": "last_pre"})
-        self.assertEqual(choose_runs(runs, keep=3), {"post_1": "newest", "cash_3": "open_hours", "cash_2": "open_hours"})
+        self.assertEqual(choose_runs(runs, keep=3, keep_ends=False), {"post_1": "newest", "cash_3": "open_hours", "cash_2": "open_hours"})
 
     def test_keep_one_still_keeps_newest_full(self):
         from data_analysis_scripts.trading_view_all_fields_prune_runs import choose_runs
 
-        self.assertEqual(set(choose_runs(self._runs(), keep=1)), {"post_1", "full_cash"})
+        self.assertEqual(set(choose_runs(self._runs(), keep=1, keep_ends=False)), {"post_1", "full_cash"})
+
+    def test_keep_ends_adds_the_first_scan_on_top(self):
+        from data_analysis_scripts.trading_view_all_fields_prune_runs import choose_runs
+
+        # operator rule (18 Dec 2026): the day's first scan stays beside the old picks (the newest is the last)
+        chosen = choose_runs(self._runs(), keep=3)
+        self.assertEqual(chosen, {"post_1": "newest", "full_cash": "newest_full", "cash_3": "open_hours",
+                                  "pre_1": "first_of_day"})
+
+    def test_keep_ends_first_already_kept(self):
+        from data_analysis_scripts.trading_view_all_fields_prune_runs import RunInfo, choose_runs
+
+        runs = [RunInfo(r, at, 3500 if r == "pre_1" else 250, 50) for r, at, _ in RUNS]
+        chosen = choose_runs(runs, keep=3)
+        self.assertEqual(len(chosen), 3)
+        self.assertEqual(chosen["pre_1"], "newest_full")
+
+    def test_keep_ends_full_first_run_respects_max_full(self):
+        from data_analysis_scripts.trading_view_all_fields_prune_runs import RunInfo, choose_runs
+
+        runs = [RunInfo(r, at, 3500 if r in ("pre_1", "full_cash", "post_1") else 250, 50) for r, at, _ in RUNS]
+        chosen = choose_runs(runs, keep=3)
+        self.assertEqual(chosen, {"post_1": "newest_full", "pre_1": "first_of_day", "cash_3": "open_hours"})
+        self.assertLessEqual(sum(1 for r in runs if r.run_id in chosen and r.full), 2)
 
 
 class ApplyTests(unittest.TestCase):
@@ -144,16 +168,16 @@ class ApplyTests(unittest.TestCase):
             per_run = dict(con.execute("SELECT run_id, count(*) FROM all_fields_rows GROUP BY 1").fetchall())
             reports = con.execute("SELECT count(*) FROM generated_reports").fetchone()[0]
             con.close()
-            self.assertEqual(runs, {"post_1", "full_cash", "cash_3"})
-            self.assertEqual(per_run, {"post_1": 50, "full_cash": 50, "cash_3": 50})
-            self.assertEqual(reports, 3)
-            self.assertEqual(sorted(p.name for p in (db.parent / "runs").iterdir()), ["cash_3", "full_cash", "post_1"])
+            self.assertEqual(runs, {"post_1", "full_cash", "cash_3", "pre_1"})  # pre_1: the day's first scan (keep_ends)
+            self.assertEqual(per_run, {"post_1": 50, "full_cash": 50, "cash_3": 50, "pre_1": 50})
+            self.assertEqual(reports, 4)
+            self.assertEqual(sorted(p.name for p in (db.parent / "runs").iterdir()), ["cash_3", "full_cash", "post_1", "pre_1"])
             self.assertTrue((db.parent / "parquet" / "all_fields_rows.parquet").exists())
             self.assertFalse(db.with_name(db.name + ".prune.tmp").exists())
             self.assertEqual(small.stat().st_size, small_bytes)
             log = (root / PRUNE_LOG_NAME).read_text(encoding="utf-8").strip().splitlines()
             self.assertEqual(len(log), 1)
-            self.assertEqual(sorted(json.loads(log[0])["dropped"]), ["cash_2", "pre_1", "pre_2"])
+            self.assertEqual(sorted(json.loads(log[0])["dropped"]), ["cash_2", "pre_2"])
 
     def test_estimate_and_measure_write_nothing(self):
         from data_analysis_scripts.trading_view_all_fields_prune_runs import estimate_all_fields_prune
@@ -168,9 +192,9 @@ class ApplyTests(unittest.TestCase):
             after = sorted((p.relative_to(root).as_posix(), p.stat().st_size) for p in root.rglob("*") if p.is_file())
             self.assertEqual(before, after)
             self.assertEqual(list(Path(scratch).iterdir()), [])
-            self.assertEqual((est["days"], est["runs_dropped"]), (2, 4))
+            self.assertEqual((est["days"], est["runs_dropped"]), (1, 2))  # 17 Nov: 3 picks + its first scan = all 4
             day18 = next(r for r in est["per_day"] if r["day"] == "18_11_2026")
-            self.assertEqual((day18["mix_before"], day18["mix_after"]), ("1F+5f", "1F+2f"))
+            self.assertEqual((day18["mix_before"], day18["mix_after"]), ("1F+5f", "1F+3f"))
             self.assertGreater(est["focused_bytes_per_row"]["db"], 0)
             self.assertEqual(meas["method"], "measured")
             m18 = next(r for r in meas["per_day"] if r["day"] == "18_11_2026")
@@ -183,8 +207,8 @@ class ApplyTests(unittest.TestCase):
             three_full = [(r, at, 3500) for r, at, _ in RUNS[:3]]
             db = _make_day(Path(tmp), "18_11_2026", three_full)
             plan = plan_day(db, today="19_11_2026")
-            self.assertEqual(plan.drop, ["pre_1"])
-            self.assertEqual(sorted(plan.keep), ["full_cash", "pre_2"])
+            self.assertEqual(plan.drop, ["pre_2"])  # the first scan (full) takes the second full slot
+            self.assertEqual(sorted(plan.keep), ["full_cash", "pre_1"])
 
     def test_skips_today_and_locked(self):
         from data_analysis_scripts.trading_view_all_fields_prune_runs import plan_day

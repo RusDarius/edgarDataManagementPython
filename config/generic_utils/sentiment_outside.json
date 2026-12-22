@@ -954,6 +954,159 @@
    "source": "Swingfolio morning 11 Dec: January WTI -5.84% premarket on Iran de-escalation hopes (House resolution limiting military action; other outlets -5 to -7%)",
    "link": "https://swingfolio.com/daily/us/2026-12-11/morning",
    "read": "Front-month WTI crude; an inflation-expectations input"
+  },
+  {
+   "date": "2026-12-14",
+   "kind": "bitcoin_usd",
+   "value": 46870.0,
+   "unit": "",
+   "source": "Company Chronicle / TipRanks premarket 14 Dec",
+   "link": "https://thecompanychronicle.com/story/before-the-bell-december-14-2026",
+   "read": ""
+  },
+  {
+   "date": "2026-12-14",
+   "kind": "brent_usd",
+   "value": 85.89,
+   "unit": "",
+   "source": "Company Chronicle / TipRanks premarket 14 Dec",
+   "link": "https://thecompanychronicle.com/story/before-the-bell-december-14-2026",
+   "read": ""
+  },
+  {
+   "date": "2026-12-14",
+   "kind": "gold_usd",
+   "value": 3709.0,
+   "unit": "",
+   "source": "Company Chronicle / TipRanks premarket 14 Dec",
+   "link": "https://thecompanychronicle.com/story/before-the-bell-december-14-2026",
+   "read": ""
+  },
+  {
+   "date": "2026-12-14",
+   "kind": "index_futures_premarket",
+   "value": 0.19,
+   "unit": "",
+   "source": "Company Chronicle / TipRanks premarket 14 Dec",
+   "link": "https://thecompanychronicle.com/story/before-the-bell-december-14-2026",
+   "read": ""
+  },
+  {
+   "date": "2026-12-14",
+   "kind": "wti_usd",
+   "value": 78.21,
+   "unit": "",
+   "source": "Company Chronicle / TipRanks premarket 14 Dec",
+   "link": "https://thecompanychronicle.com/story/before-the-bell-december-14-2026",
+   "read": ""
+  },
+  {
+   "date": "2026-12-15",
+   "kind": "fed_jan_hike_odds",
+   "value": 85.0,
+   "unit": "",
+   "source": "OUTSIDE 15 Dec close (single-source figures; CNBC for the 10-year and hike odds)",
+   "link": "https://www.cnbc.com/2026/12/15/treasury-yields-wholesale-inflation-data.html",
+   "read": ""
+  },
+  {
+   "date": "2026-12-15",
+   "kind": "ppi_core_mom",
+   "value": 0.4,
+   "unit": "",
+   "source": "CNBC live 15 Dec: November core PPI +0.4% m/m vs +0.2% expected",
+   "link": "https://www.cnbc.com/2026/12/14/stock-market-today-live-updates.html",
+   "read": ""
+  },
+  {
+   "date": "2026-12-15",
+   "kind": "ppi_mom",
+   "value": -0.1,
+   "unit": "",
+   "source": "CNBC live 15 Dec: November PPI -0.1% m/m (consensus -0.1 to -0.2)",
+   "link": "https://www.cnbc.com/2026/12/14/stock-market-today-live-updates.html",
+   "read": ""
+  },
+  {
+   "date": "2026-12-15",
+   "kind": "spx_close_pct",
+   "value": -1.3,
+   "unit": "",
+   "source": "OUTSIDE 15 Dec close (single-source figures; CNBC for the 10-year and hike odds)",
+   "link": "https://www.cnbc.com/2026/12/15/treasury-yields-wholesale-inflation-data.html",
+   "read": ""
+  },
+  {
+   "date": "2026-12-15",
+   "kind": "us10y_yield",
+   "value": 4.83,
+   "unit": "",
+   "source": "OUTSIDE 15 Dec close (single-source figures; CNBC for the 10-year and hike odds)",
+   "link": "https://www.cnbc.com/2026/12/15/treasury-yields-wholesale-inflation-data.html",
+   "read": ""
+  },
+  {
+   "date": "2026-12-15",
+   "kind": "vix_close",
+   "value": 25.4,
+   "unit": "",
+   "source": "OUTSIDE 15 Dec close (single-source figures; CNBC for the 10-year and hike odds)",
+   "link": "https://www.cnbc.com/2026/12/15/treasury-yields-wholesale-inflation-data.html",
+   "read": ""
+  },
+  {
+   "date": "2026-12-16",
+   "kind": "index_futures_premarket",
+   "value": 0.8,
+   "unit": "",
+   "source": "Yahoo Finance live 16 Dec premarket (S&P futures; Nasdaq-100 +1.1%)",
+   "link": "https://finance.yahoo.com/markets/live/stock-market-today-wednesday-december-16-dow-sp-500-nasdaq-093640971.html",
+   "read": ""
+  },
+  {
+   "date": "2026-12-16",
+   "kind": "nasdaq_futures_premarket_pct",
+   "value": 1.1,
+   "unit": "",
+   "source": "Yahoo Finance live 16 Dec premarket",
+   "link": "https://finance.yahoo.com/markets/live/stock-market-today-wednesday-december-16-dow-sp-500-nasdaq-093640971.html",
+   "read": ""
+  },
+  {
+   "date": "2026-12-21",
+   "kind": "cnn_fear_greed",
+   "value": 40.0,
+   "unit": "index",
+   "source": "CNN via aktiencheck",
+   "link": "https://aktiencheck.de/en/artikel/angst-und-gier-index-heute-22-12-2026",
+   "read": "CNN Fear & Greed close 21 Dec: 40 (Fear), up from 24 a week earlier; breadth component 45 neutral"
+  },
+  {
+   "date": "2026-12-21",
+   "kind": "us10y_close",
+   "value": 5.02,
+   "unit": "pct",
+   "source": "Trading Economics / dailyletter",
+   "link": "https://tradingeconomics.com/united-states/government-bond-yield/news/611472",
+   "read": "10-year Treasury closed 5.02%, first close over 5% since 8 Dec; 2-year 4.86%"
+  },
+  {
+   "date": "2026-12-21",
+   "kind": "vix_close",
+   "value": 17.0,
+   "unit": "pts",
+   "source": "dailyletter / Benzinga",
+   "link": "https://benzinga.com/markets/market-summary/26/12/64365740/dow-rises-over-200-points-records-gains-for-fourth-session-greed-index-remains-in-fear-zone",
+   "read": "VIX close 21 Dec about 17.0, fourth straight decline"
+  },
+  {
+   "date": "2026-12-22",
+   "kind": "fedwatch_jan_hike",
+   "value": 84.0,
+   "unit": "pct",
+   "source": "CME FedWatch via FinScans",
+   "link": "https://finscans.com/news/2026/12/22/us-dollar-index-holds-above-10600-as-markets-price-85",
+   "read": "Odds of a 25 bp January hike 83-85%; March second hike about 60%"
   }
  ]
 }

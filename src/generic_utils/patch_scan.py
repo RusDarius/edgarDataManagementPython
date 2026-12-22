@@ -310,7 +310,8 @@ def wiring_rows(new_modules: Sequence[str], recipe: Mapping[str, Any]) -> list[d
     """For each new module: its test file, recipe, CLI subcommands, and where the working tree mentions it (refresh graph,
     run catalog, CLAUDE.md, skills). A blank cell is a fact, not a verdict: a helper module needs no skill."""
     cfg = recipe.get("wiring") or {}
-    mentions = {k: _read(v) for k, v in (cfg.get("mentions") or {}).items()}
+    # a mention may name one file or a list (CLAUDE.md + .claude/reference/tools.md: the tool notes moved there on 18 Dec 2026)
+    mentions = {k: (_read(v) if isinstance(v, str) else "\n".join(_read(x) for x in v)) for k, v in (cfg.get("mentions") or {}).items()}
     aliases = cli_aliases(mentions.get("cli"))
     # one space for every run of whitespace: an indented JSON argv list then reads `tv_scan_cli.py", "board"` on one line
     mentions = {k: " ".join(v.split()) + " " for k, v in mentions.items() if k != "cli"}

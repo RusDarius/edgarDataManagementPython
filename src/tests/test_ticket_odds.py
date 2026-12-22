@@ -76,3 +76,57 @@ class TicketOddsTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TicketOddsFastReadTests(unittest.TestCase):
+    def test_fast_read_matches_mask_read(self) -> None:
+        """Random walks with symbol, split and calendar gaps: the cached first-hit read equals the mask read."""
+        import numpy as np
+
+        from generic_utils.ticket_odds import _evaluate_masks, build_paths, evaluate, summarize
+
+        rng = np.random.default_rng(7)
+        sym, day, close, seg, start = [], [], [], [], []
+        for code in range(40):
+            d, px, sg = 0, 100.0, 0
+            for i in range(int(rng.integers(20, 90))):
+                d += int(rng.choice([1, 1, 1, 3, 9]))  # weekends and the odd data gap
+                if rng.random() < 0.01:
+                    sg += 1  # a split starts a new segment
+                px *= math.exp(rng.normal(0.0, 0.03))
+                sym.append(code)
+                day.append(d)
+                close.append(px)
+                seg.append(sg)
+                start.append(rng.random() < 0.5)
+        sig = rng.uniform(0.01, 0.06, len(sym))
+        paths = build_paths(sym, day, close, seg, sig, start, h_max=40)
+        cases = 0
+        for _ in range(120):
+            sign = int(rng.choice([1, -1]))
+            sig_t = float(rng.uniform(0.01, 0.05))
+            x_fill = float(rng.choice([0.0, 0.5, -rng.uniform(0.1, 1.5)]))
+            x_target = max(x_fill, 0.0) + float(rng.uniform(0.2, 3.0))
+            x_kill = min(x_fill, 0.0) - float(rng.uniform(0.2, 3.0))
+            for h in (10, 25, 40):
+                kw = dict(x_fill=x_fill, x_target=x_target, x_kill=x_kill, sig_t=sig_t, sign=sign, h=h, tol=2)
+                fast, ref = evaluate(paths, **kw), _evaluate_masks(paths, **kw)
+                np.testing.assert_array_equal(fast["state"], ref["state"])
+                np.testing.assert_allclose(fast["profit"], ref["profit"], equal_nan=True)
+                np.testing.assert_allclose(fast["days"], ref["days"], equal_nan=True)
+                mask = paths["sig"] >= sig_t
+                a = summarize(fast, mask, paths, size=5000, cash_pct=0.5, mark_order=x_fill >= 0)
+                b = summarize(ref, mask, paths, size=5000, cash_pct=0.5, mark_order=x_fill >= 0)
+                self.assertEqual(a, b)
+                cases += 1
+        self.assertEqual(cases, 360)
+        self.assertIsNotNone(paths["_cache"][("window", 25)])
+
+    def test_last_day_of_run_vectorised(self) -> None:
+        import numpy as np
+
+        from generic_utils.ticket_odds import build_paths
+
+        paths = build_paths([0, 0, 0, 1, 1], [1, 2, 5, 1, 3], [1, 1, 1, 1, 1], [0, 0, 1, 0, 0], np.full(5, 0.01),
+                            [True] * 5, h_max=10)
+        self.assertEqual(list(paths["seen"]), [1, 0, 0, 2, 0])

@@ -934,3 +934,48 @@ class TestHoldingsScoringAnalysisIntegration(unittest.TestCase):
             run_id=etf_result["run_id"],
         )
         self.assertEqual(source.run_id, etf_result["run_id"])
+
+
+class TestEtfListingMatch(unittest.TestCase):
+    """A held line with an exchange takes its own listing's close, never a sibling listing's (22 Dec 2026:
+    XETR:VUAA was marked from LSE:VUAA, a USD line read as GBP, because the join kept whichever row came last)."""
+
+    def _db(self, tmp: str) -> Path:
+        import duckdb
+
+        path = Path(tmp) / "etf.duckdb"
+        con = duckdb.connect(str(path))
+        con.execute("CREATE TABLE raw_scan_rows (run_id VARCHAR, symbol VARCHAR, exchange VARCHAR, close DOUBLE, description VARCHAR)")
+        con.execute("CREATE TABLE etf_book_rows (run_id VARCHAR, symbol VARCHAR, description VARCHAR)")
+        rows = [("r1", "EURONEXT:VUAA", "EURONEXT", 132.26), ("r1", "XETR:VUAA", "XETR", 132.255), ("r1", "LSE:VUAA", "LSE", 141.46),
+                ("r1", "LSE:ONLYL", "LSE", 10.0), ("r1", "XETR:TWOX", "XETR", 20.0), ("r1", "LSE:TWOX", "LSE", 21.0)]
+        con.executemany("INSERT INTO raw_scan_rows VALUES (?, ?, ?, ?, 'fund')", rows)
+        con.executemany("INSERT INTO etf_book_rows VALUES (?, ?, 'fund')", [(r[0], r[1]) for r in rows])
+        con.close()
+        return path
+
+    def test_exact_listing_wins_and_ambiguous_bare_is_not_guessed(self):
+        from data_analysis_scripts.trading_view_holdings_scoring_analysis import (
+            MatchedHolding,
+            MovePredictionSource,
+            _fetch_etf_book_rows,
+            _fetch_etf_raw_close_rows,
+        )
+
+        with TemporaryDirectory() as tmp:
+            source = MovePredictionSource(database_path=self._db(tmp), run_id="r1", created_at_utc=None, suite_name=None, profile_names=[])
+            matched = [
+                MatchedHolding(holding=HoldingConfig(ticker="VUAA", symbol="XETR:VUAA"), db_symbol="XETR:VUAA", scan_symbol="XETR:VUAA"),
+                MatchedHolding(holding=HoldingConfig(ticker="ONLYL"), db_symbol="ONLYL", scan_symbol="ONLYL"),
+                MatchedHolding(holding=HoldingConfig(ticker="TWOX"), db_symbol="TWOX", scan_symbol="TWOX"),
+                MatchedHolding(holding=HoldingConfig(ticker="NOPE", symbol="XETR:NOPE"), db_symbol="XETR:NOPE", scan_symbol="XETR:NOPE"),
+            ]
+            raw = _fetch_etf_raw_close_rows(source, matched)
+            self.assertEqual(raw["XETR:VUAA"]["raw_symbol"], "XETR:VUAA")
+            self.assertAlmostEqual(raw["XETR:VUAA"]["close"], 132.255)
+            self.assertEqual(raw["ONLYL"]["raw_symbol"], "LSE:ONLYL")  # bare line, one listing: taken
+            self.assertIsNone((raw.get("TWOX") or {}).get("close"))  # bare line, two listings: not guessed
+            self.assertIsNone(raw["XETR:NOPE"]["close"])  # listed line, no own row: no sibling fallback
+            book = _fetch_etf_book_rows(source, matched)
+            self.assertEqual(book["XETR:VUAA"]["symbol"], "XETR:VUAA")
+            self.assertNotIn("TWOX", {k for k, v in book.items() if v.get("symbol")})
